@@ -1,0 +1,29 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { getQueryClient } from '#/lib/queryProvider'
+import { queryKeys } from '#/lib/hooks/query/keys'
+import { getPortfoliosFn } from '#/lib/server/functions/portfolio'
+import PageContainer from '#/components/container/pageContainer'
+import PortfolioList from '#/components/portfolio/portfolioList'
+
+export const Route = createFileRoute('/_authenticated/portfolio/')({
+  loader: () =>
+    getQueryClient().ensureQueryData({
+      queryKey: queryKeys.portfolios,
+      queryFn: getPortfoliosFn,
+    }),
+  component: RouteComponent,
+})
+
+function RouteComponent() {
+  return (
+    <PageContainer>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1>내 포트폴리오</h1>
+          <p className="text-gray-600 mt-1">저장된 포트폴리오를 관리하세요</p>
+        </div>
+      </div>
+      <PortfolioList />
+    </PageContainer>
+  )
+}
