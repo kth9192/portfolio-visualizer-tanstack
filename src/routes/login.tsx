@@ -35,11 +35,11 @@ function LoginPage() {
   }
 
   return (
-    <section className="flex justify-center items-center h-screen bg-gray-50">
+    <section className="flex justify-center items-center h-screen bg-background">
       <div className="flex flex-col w-full max-w-sm mx-auto">
         <div className="text-center mb-12">
-          <h1 className="text-3xl font-light text-gray-900 mb-3">Welcome!</h1>
-          <div className="w-12 h-0.5 bg-blue-600 mx-auto"></div>
+          <h1 className="text-3xl font-medium text-foreground mb-3">Welcome!</h1>
+          <div className="w-12 h-0.5 bg-primary mx-auto"></div>
         </div>
 
         {process.env.NODE_ENV === 'development' && (
@@ -52,8 +52,8 @@ function LoginPage() {
           ) : (
             <Button
               type="button"
-              variant="ghost"
-              className="w-full h-10 underline py-5 shadow bg-white hover:text-white hover:bg-black transition-colors"
+              variant="outline"
+              className="w-full"
               onClick={handleGuestLogin}
             >
               가입없이 로그인하기

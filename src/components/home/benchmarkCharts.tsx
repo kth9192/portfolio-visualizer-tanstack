@@ -105,7 +105,7 @@ function BenchmarkCharts() {
   return (
     <div className="flex flex-col">
       {benchmarkLoading ? (
-        <div className="flex flex-col items-center justify-center w-full gap-4 bg-white rounded-lg shadow-sm border border-gray-200 p-12">
+        <div className="flex flex-col items-center justify-center w-full gap-4 bg-card rounded-lg border border-border p-12">
           <CustomSpinner />
         </div>
       ) : (

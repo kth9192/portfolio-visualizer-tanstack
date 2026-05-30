@@ -21,8 +21,8 @@ function PortfolioPresets() {
   }
 
   return (
-    <div className="flex flex-col w-full bg-white rounded-lg shadow-sm p-4">
-      <h2 className="text-xl font-bold text-gray-900 mb-6">
+    <div className="flex flex-col w-full bg-card rounded-lg border border-border p-4">
+      <h2 className="text-xl font-bold text-foreground mb-6">
         📋 추천 포트폴리오
       </h2>
 
@@ -30,12 +30,12 @@ function PortfolioPresets() {
         {PORTFOLIO_PRESETS.map((preset) => (
           <li
             key={preset.name}
-            className="flex items-center justify-between p-2 border-b last:border-b-0 border-gray-200"
+            className="flex items-center justify-between p-2 border-b last:border-b-0 border-border"
           >
             <div className="flex items-center">
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                  <p className=" font-semibold">{preset.name}</p>
+                  <p className="font-semibold">{preset.name}</p>
                   <CustomTag
                     content={riskTypeToKorean(preset.riskType)}
                     className={twMerge(
@@ -52,13 +52,13 @@ function PortfolioPresets() {
                     )}
                   />
                 </div>
-                <p className="text-xs text-gray-500">{preset.description}</p>
+                <p className="text-xs text-muted-foreground">{preset.description}</p>
                 <ul className="flex items-center gap-1 text-sm">
                   {preset.assets.map((asset) =>
                     isLoading ? (
                       <CustomSpinner key={`${loadingKey}-${asset.symbol}`} />
                     ) : (
-                      <li key={asset.symbol} className="text-gray-400">
+                      <li key={asset.symbol} className="text-muted-foreground">
                         <CustomTooltip
                           contentClass="bg-black text-white p-2 rounded-md"
                           content={
@@ -99,7 +99,7 @@ function PortfolioPresets() {
             <Button
               size="icon"
               variant="ghost"
-              className="rounded-full hover:bg-blue-50 text-blue-600 hover:text-blue-700 w-10 h-10 group transition-all duration-200"
+              className="hover:bg-muted text-primary w-10 h-10 group transition-all duration-200"
               aria-label="포트폴리오 분석 시작"
               onClick={() => handlePresetClick(preset)}
             >

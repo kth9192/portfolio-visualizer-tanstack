@@ -6,7 +6,7 @@ interface PageContainerProps {
 
 function PageContainer({ children }: PageContainerProps) {
   return (
-    <section className="flex flex-col w-full 2xl:w-4/5 gap-6 p-6">
+    <section className="flex flex-col w-full max-w-[1200px] mx-auto gap-6 p-6">
       {children}
     </section>
   );

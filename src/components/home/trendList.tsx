@@ -61,7 +61,7 @@ function TrendList() {
 
   return (
     <div className="flex flex-col w-full gap-6 ">
-      <h2 className="text-xl font-bold text-gray-900">🔥 시장 현황</h2>
+      <h2 className="text-xl font-bold text-foreground">🔥 시장 현황</h2>
 
       <div className="flex gap-2">
         <Button
@@ -69,7 +69,7 @@ function TrendList() {
           size="icon"
           onClick={() => scrollTo('left')}
           disabled={!canScrollLeft}
-          className="h-8 w-8 border border-gray-200"
+          className="h-8 w-8"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -78,7 +78,7 @@ function TrendList() {
           size="icon"
           onClick={() => scrollTo('right')}
           disabled={!canScrollRight}
-          className="h-8 w-8 border border-gray-200"
+          className="h-8 w-8"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -92,22 +92,22 @@ function TrendList() {
         style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
       >
         {trendsLoading ? (
-          <div className="flex flex-col items-center justify-center w-full gap-4 bg-white rounded-lg shadow-sm border border-gray-200 p-12">
+          <div className="flex flex-col items-center justify-center w-full gap-4 bg-card rounded-lg border border-border p-12">
             <CustomSpinner />
           </div>
         ) : trendsError ? (
           <p>{trendsError.message}</p>
         ) : (
           <ol
-            className="flex  gap-4  items-stretch"
+            className="flex gap-4 items-stretch"
             onMouseDown={handleMouseDown}
           >
             {dataSource.map((trend) => (
               <li
                 key={trend.symbol}
                 className={twMerge(
-                  'flex w-[320px] flex-col gap-4 bg-white rounded-lg shadow-sm p-4 border border-gray-200 flex-shrink-0 flex-grow-0',
-                  'hover:bg-gray-100 hover:shadow-lg hover:border-gray-300 transition-all duration-300 ease-in-out ',
+                  'flex w-[320px] flex-col gap-4 bg-card rounded-lg p-4 border border-border flex-shrink-0 flex-grow-0',
+                  'hover:bg-muted transition-colors duration-200',
                 )}
                 onMouseDown={(e) => e.stopPropagation()}
               >

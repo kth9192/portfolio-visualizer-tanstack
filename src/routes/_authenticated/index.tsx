@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_authenticated/')({
   component: Home,
 })
 
-export function Home() {
+function Home() {
   return (
     <PageContainer>
       <TitleComponent />
@@ -19,8 +19,8 @@ export function Home() {
       <PortfolioPresets />
       <TrendList />
 
-      <div className="flex flex-col w-full bg-white rounded-lg shadow-sm p-4">
-        <h2 className="text-xl font-bold text-gray-900">🎯 벤치마크</h2>
+      <div className="flex flex-col w-full bg-card rounded-lg border border-border p-4">
+        <h2 className="text-xl font-bold text-foreground mb-4">🎯 벤치마크</h2>
         <BenchmarkCharts />
       </div>
     </PageContainer>
