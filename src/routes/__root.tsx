@@ -3,7 +3,9 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import appCss from '../styles.css?url'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { getQueryClient } from '#/lib/queryProvider'
+import { TooltipProvider } from '#/components/ui/tooltip'
 
 function NotFound() {
   return (
@@ -40,7 +42,7 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const queryClient = new QueryClient()
+  const queryClient = getQueryClient()
 
   return (
     <html lang="en">
@@ -49,7 +51,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <QueryClientProvider client={queryClient}>
-          {children}
+          <TooltipProvider>
+            {children}
+          </TooltipProvider>
         </QueryClientProvider>
         <TanStackDevtools
           config={{

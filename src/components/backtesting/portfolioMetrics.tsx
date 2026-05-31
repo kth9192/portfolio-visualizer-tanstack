@@ -270,7 +270,7 @@ function PortfolioMetrics({
 
   return (
     <div ref={metricsRef} className="flex flex-col gap-6 mb-4">
-      <div className="flex justify-center items-center bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="flex justify-center items-center bg-card rounded-xl border border-border p-6">
         {backtestingLoading ? (
           <CustomSpinner className=" my-6" />
         ) : backtestingError ? (
@@ -278,7 +278,7 @@ function PortfolioMetrics({
             백테스트 중 오류가 발생했습니다
           </p>
         ) : portfolioSimulationData.length === 0 ? (
-          <div className="w-full text-center border-2 border-dashed border-gray-300 rounded-lg p-6 mx-auto text-gray-500">
+          <div className="w-full text-center border-2 border-dashed border-border rounded-xl p-6 mx-auto text-muted-foreground">
             백테스트 결과가 표시됩니다.
           </div>
         ) : (
@@ -332,8 +332,8 @@ function PortfolioMetrics({
                     { locale: ko },
                   )
 
-                  let tooltipContent = `<div class="p-3 bg-white shadow-lg rounded-lg ">
-                      <div class="font-semibold text-gray-800 mb-3 text-center">${date}</div>
+                  let tooltipContent = `<div class="p-3 bg-white border border-gray-200 rounded-xl" style="font-family:Inter,sans-serif;font-size:13px;">
+                      <div class="font-semibold text-gray-900 mb-2 text-center">${date}</div>
                       <div class="space-y-2">
                       `
 
@@ -349,8 +349,8 @@ function PortfolioMetrics({
 
                     if (!isNaN(value)) {
                       tooltipContent += `
-                          <div class="flex items-center justify-between">
-                            <span class="text-sm font-medium text-gray-700">${seriesName}:</span>
+                          <div class="flex items-center justify-between gap-4">
+                            <span class="text-xs text-gray-600">${seriesName}:</span>
                             <span class="ml-2 font-bold " style="color:${seriesColor}">${value.toFixed(
                               2,
                             )}%</span>
@@ -369,10 +369,10 @@ function PortfolioMetrics({
                 curve: 'smooth',
               },
               grid: {
-                borderColor: '#e7e7e7',
+                borderColor: '#e2e2e7',
                 row: {
-                  colors: ['#f3f3f3', 'transparent'],
-                  opacity: 0.5,
+                  colors: ['transparent', 'transparent'],
+                  opacity: 0,
                 },
               },
             }}
@@ -383,26 +383,26 @@ function PortfolioMetrics({
       </div>
 
       {portfolioSimulationData.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold mb-4">성과 지표</h2>
+        <div className="bg-card rounded-xl border border-border p-6">
+          <h2 className="text-lg font-medium tracking-tight mb-4">성과 지표</h2>
 
           <ul className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <li className="p-3 bg-gray-50 rounded-lg">
-              <h3 className="text-sm font-medium text-gray-600">시작 금액</h3>
-              <p className="text-lg font-medium text-gray-900">
+            <li className="p-4 bg-muted rounded-xl">
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">시작 금액</h3>
+              <p className="text-lg font-medium text-foreground">
                 ${formatWithCommas(watch('initialAmount'))}
               </p>
             </li>
 
-            <li className="p-3 bg-gray-50 rounded-lg">
-              <h3 className="text-sm font-medium text-gray-600">최종 금액</h3>
-              <p className="text-lg font-medium text-gray-900">
+            <li className="p-4 bg-muted rounded-xl">
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">최종 금액</h3>
+              <p className="text-lg font-medium text-foreground">
                 ${formatWithCommas(Math.round(metrics.finalAmount))}
               </p>
             </li>
 
-            <li className="p-3 bg-gray-50 rounded-lg">
-              <h3 className="text-sm font-medium text-gray-600">누적 수익률</h3>
+            <li className="p-4 bg-muted rounded-xl">
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">누적 수익률</h3>
               <p
                 className={twMerge(
                   'text-lg font-medium',
@@ -484,7 +484,7 @@ function PortfolioMetrics({
                   <InfoIcon className="size-3 " />
                 </CustomTooltip>
               </div>
-              <p className="text-lg font-medium text-gray-900">
+              <p className="text-lg font-medium text-foreground">
                 {(metrics.volatility * 100).toFixed(2)}%
               </p>
             </li>
@@ -523,9 +523,9 @@ function PortfolioMetrics({
               </p>
             </li>
 
-            <li className="p-3 bg-gray-50 rounded-lg">
-              <h3 className="text-sm font-medium text-gray-600">분석 기간</h3>
-              <p className="text-lg font-medium text-gray-900">
+            <li className="p-4 bg-muted rounded-xl">
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">분석 기간</h3>
+              <p className="text-lg font-medium text-foreground">
                 {differenceInYears(
                   watch('setting.endDate'),
                   watch('setting.startDate'),

@@ -19,8 +19,8 @@ function Home() {
       <PortfolioPresets />
       <TrendList />
 
-      <div className="flex flex-col w-full bg-card rounded-lg border border-border p-4">
-        <h2 className="text-xl font-bold text-foreground mb-4">🎯 벤치마크</h2>
+      <div className="flex flex-col w-full bg-card rounded-xl border border-border p-6">
+        <h2 className="text-xl font-medium text-foreground tracking-tight mb-4">벤치마크 비교</h2>
         <BenchmarkCharts />
       </div>
     </PageContainer>

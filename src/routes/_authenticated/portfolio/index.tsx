@@ -19,8 +19,8 @@ function RouteComponent() {
     <PageContainer>
       <div className="flex justify-between items-center">
         <div>
-          <h1>내 포트폴리오</h1>
-          <p className="text-gray-600 mt-1">저장된 포트폴리오를 관리하세요</p>
+          <h1 className="text-3xl font-medium tracking-tight">내 포트폴리오</h1>
+          <p className="text-sm text-muted-foreground mt-1">저장된 포트폴리오를 관리하세요</p>
         </div>
       </div>
       <PortfolioList />

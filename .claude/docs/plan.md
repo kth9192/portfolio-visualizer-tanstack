@@ -7,26 +7,46 @@
 
 ---
 
-## 현황
+## 설계 결정 사항
 
-| 항목 | 현재 상태 |
-|------|-----------|
-| 폰트 | Geist Variable (body), Fraunces (display), Pretendard |
-| 색상 | teal/sea 테마 — `--lagoon`, `--sea-ink`, `--palm` 등 커스텀 변수 |
-| 테마 방식 | `styles.css`에 CSS 변수 + Tailwind v4 `@theme inline` |
-| 컴포넌트 | shadcn/ui 기반 (`src/components/ui/`) |
-| 반응형 | 미정의 (Tailwind 기본 breakpoints) |
-| 그림자 | `island-shell`, `feature-card` 등 글라스모피즘 스타일 |
+### Two-mode Canvas 재해석 (SPA 컨텍스트)
 
----
+Revolut 마케팅 사이트의 dark/light 전환을 SPA 앱에서 다음과 같이 해석:
 
-## 디자인 원칙 요약 (DESIGN.md → 적용 규칙)
+| 영역 | Canvas Mode | 적용 근거 |
+|------|-------------|-----------|
+| 로그인 페이지 | `canvas-dark` (full page) | 첫인상, 브랜드 히어로 |
+| GNB 사이드바 | `canvas-dark` (항상) | `bg-sidebar: #000000` 유지 |
+| 메인 콘텐츠 영역 | `canvas-light` (기본) | 데이터 가독성 우선 |
+| 특별 강조 섹션 | `canvas-dark` (선택적) | 빈 상태 CTA 등 필요시만 |
 
-1. **두 모드 캔버스** — `canvas-dark` (#000) 스토리텔링, `canvas-light` (#fff) 카탈로그. 섹션 단위 풀블리드 전환.
-2. **폰트** — 헤드라인: Inter Display 또는 Geist (Aeonik Pro 대체), 본문: Inter. Fraunces/Pretendard 제거.
-3. **Primary CTA** — 흰 pill on 다크 캔버스. `--primary`는 코발트 바이올렛 `#494fdf`으로 재정의.
-4. **그림자 없음** — `box-shadow` 대신 `surface-elevated` (#16181a) 로 depth 표현.
-5. **Border-radius** — 버튼 `9999px`, 카드 `20px`, 인풋 `12px`.
+### 컴포넌트 규격 결정
+
+| 컴포넌트 | 현재 | 목표 |
+|----------|------|------|
+| Button default | `h-9` (36px) | `h-12` (48px) |
+| Button lg | `h-12` | `h-14` (56px) |
+| Button sm | `h-7` | `h-9` (36px) |
+| Card radius | `rounded-lg` | `rounded-xl` (20px) |
+| Input height | `h-14` (56px) | 유지 |
+
+### 차트 전략
+
+- 앱 기본이 light canvas이므로 차트도 light 유지
+- 툴팁: `bg-card rounded-lg border border-border` (shadow 제거)
+- grid 색상: `#e2e2e7` (border 토큰)
+- ApexCharts는 JS에서 색상 설정 → `getComputedStyle()`로 CSS 변수 값 추출하거나 상수 관리
+
+### 하드코딩 색상 교체 원칙
+
+| 하드코딩 | Semantic Token |
+|----------|----------------|
+| `bg-white` | `bg-background` 또는 `bg-card` |
+| `text-gray-900` | `text-foreground` |
+| `text-gray-600` | `text-muted-foreground` |
+| `border-gray-200` | `border-border` |
+| `bg-gray-50` | `bg-muted` |
+| `bg-gray-100` | `bg-secondary` |
 
 ---
 
@@ -34,157 +54,213 @@
 
 ### Phase 1 — 디자인 토큰 (CSS 변수 교체) ✅
 
-**파일:** `src/styles.css`
+**파일:** `src/styles.css` — **완료**
 
-#### 1-1. 폰트 교체
-- Google Fonts에서 **Inter** 로드 (이미 system-level 또는 추가)
-- `--font-sans` → `'Inter', sans-serif`
-- `--font-heading` → `'Inter', sans-serif` (Aeonik Pro 대체)
-- Fraunces `@import` 제거, Pretendard `@font-face` 제거 (파일은 유지, 참조만 제거)
-
-#### 1-2. 색상 토큰 교체
-현재 sea/teal 변수들을 DESIGN.md 토큰으로 교체:
-
-```css
-:root {
-  /* Brand */
-  --rv-primary: #494fdf;
-  --rv-primary-bright: #4f55f1;
-  --rv-primary-deep: #3a40c4;
-  --rv-on-primary: #ffffff;
-
-  /* Canvas */
-  --rv-canvas-light: #ffffff;
-  --rv-canvas-dark: #000000;
-  --rv-surface-soft: #f4f4f4;
-  --rv-surface-elevated: #16181a;
-  --rv-surface-deep: #0a0a0a;
-
-  /* Text */
-  --rv-ink: #191c1f;
-  --rv-body: #1f2226;
-  --rv-mute: #505a63;
-  --rv-stone: #8d969e;
-  --rv-on-dark: #ffffff;
-  --rv-on-dark-mute: rgba(255,255,255,0.72);
-  --rv-faint: #c9c9cd;
-
-  /* Dividers */
-  --rv-hairline-light: #e2e2e7;
-  --rv-hairline-dark: rgba(255,255,255,0.12);
-  --rv-divider-soft: rgba(255,255,255,0.06);
-
-  /* Accent (illustration only) */
-  --rv-accent-teal: #00a87e;
-  --rv-accent-pink: #e61e49;
-  --rv-accent-danger: #e23b4a;
-  --rv-link: #376cd5;
-}
-```
-
-shadcn 변수도 Revolut 팔레트로 리매핑:
-
-```css
-:root {
-  --background: var(--rv-canvas-light);
-  --foreground: var(--rv-ink);
-  --primary: var(--rv-primary);
-  --primary-foreground: var(--rv-on-primary);
-  --secondary: var(--rv-surface-soft);
-  --secondary-foreground: var(--rv-ink);
-  --muted: var(--rv-surface-soft);
-  --muted-foreground: var(--rv-mute);
-  --border: var(--rv-hairline-light);
-  --input: var(--rv-hairline-light);
-  --destructive: var(--rv-accent-danger);
-  --radius: 12px;  /* rounded-md 기준 */
-}
-
-.dark {
-  --background: var(--rv-canvas-dark);
-  --foreground: var(--rv-on-dark);
-  --card: var(--rv-surface-elevated);
-  --card-foreground: var(--rv-on-dark);
-  --primary: var(--rv-canvas-light);      /* dark mode CTA = white pill */
-  --primary-foreground: var(--rv-canvas-dark);
-  --border: var(--rv-hairline-dark);
-}
-```
-
-#### 1-3. body 배경 교체
-기존 radial-gradient 배경 제거 → 단색 `background-color: var(--background)`.
-`body::before`, `body::after` 글라스/그리드 overlay 제거.
-
-#### 1-4. border-radius scale
-```css
-@theme inline {
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
-  /* full은 Tailwind rounded-full로 처리 */
-}
-```
+- Inter 폰트 로드 ✅
+- Revolut 색상 토큰 CSS 변수 정의 ✅
+- shadcn 변수 리매핑 ✅
+- `.dark` 모드 토큰 ✅
+- border-radius scale (`--radius-sm/md/lg/xl`) ✅
+- 배경 radial-gradient 제거, 단색 배경 ✅
 
 ---
 
-### Phase 2 — shadcn/ui 컴포넌트 variant 업데이트
+### Phase 2 — shadcn/ui 기반 컴포넌트 규격 조정
 
 #### 2-1. Button (`src/components/ui/button.tsx`)
-기존 variant 유지하되 Revolut 스타일로 값 조정:
-- 모든 버튼 `rounded-full`, default size height 48px
-- `default`: primary(#494fdf) 배경
-- `outline`: border 1px, rounded-full
-- `secondary`: surface-soft 배경
-- `ghost`: 기존 유지
+
+- `default` size: `h-9` → `h-12` (48px)
+- `lg` size: `h-12` → `h-14` (56px)
+- `sm` size: `h-7` → `h-9` (36px)
+- `icon` size: `size-9` → `size-12`
+- `icon-sm` size: `size-7` → `size-9`
 
 #### 2-2. Card (`src/components/ui/card.tsx`)
-- `rounded-lg` (20px), 그림자 제거, border `--border` 유지
 
-#### 2-3. Input (`src/components/ui/input.tsx`)
-- height 56px, `rounded-md` (12px)
+- `rounded-lg` → `rounded-xl` (20px) 확인/수정
 
-#### 2-4. Badge (`src/components/ui/badge.tsx`)
-- `default`: primary 배경, rounded-full
-- `secondary`: surface-soft 배경, rounded-full
-- `outline`: border, rounded-full
+#### 2-3. Badge (`src/components/ui/badge.tsx`)
+
+- `rounded-full` 확인
+- variant 색상 Revolut 토큰으로 정리
 
 ---
 
-### Phase 3 — 레이아웃 컴포넌트 업데이트
+### Phase 3 — GNB Sidebar Polish
 
-#### 3-1. GNB Sidebar (`src/components/gnbSidebar.tsx`)
-- 배경: `bg-sidebar` (#000), 텍스트: `text-sidebar-foreground`
-- 높이: 64px
+**파일:** `src/components/gnb.tsx`
 
-#### 3-2. PageContainer (`src/components/container/pageContainer.tsx`)
-- max-width 1200px, 수직 padding 유지
+#### 3-1. Active 라우트 표시
 
-#### 3-3. Login 페이지 (`src/routes/login.tsx`)
-- 검정 배경 hero, 버튼 primary variant
+- `Link` 컴포넌트에 `activeProps` 추가 또는 `useMatchRoute()` 활용
+- Active 스타일: `bg-sidebar-accent` + 좌측 코발트 accent bar (3px, `bg-primary`)
+- 중첩 라우트 (`/portfolio/$id`) 에서 부모 (`/portfolio`)도 active 처리 확인
 
----
+#### 3-2. 레이아웃 Polish
 
-### Phase 4 — Home 컴포넌트 업데이트
-
-**파일들:** `src/components/home/`
-- shadcn Card, Button variant 활용해 Revolut 느낌으로 Tailwind 클래스 조정
+- 네비게이션 아이템 높이 통일 (`h-11` = 44px)
+- 텍스트 스타일: `text-sm font-medium` (현재 `font-semibold`에서 완화)
+- 아이콘 크기: 닫힌 상태 `size-6` (24px)
+- padding: `px-4` → `px-6`으로 로고 영역 여유 추가
 
 ---
 
-## 작업 순서
+### Phase 4 — 로그인 페이지 (Full Dark Canvas)
 
-1. **Phase 1** — `styles.css` 토큰 교체 ✅
-2. **Phase 2** — shadcn 컴포넌트 variant 조정
-3. **Phase 3** — 레이아웃 컴포넌트
-4. **Phase 4** — Home 컴포넌트
+**파일:** `src/routes/login.tsx`
+
+- 최상위에 `dark` 클래스 추가 (full page dark canvas)
+- `bg-background` (dark에서 `#000000`) 유지
+- 헤딩: `text-foreground` (dark에서 `#ffffff`), `text-3xl font-medium tracking-tight`
+- 게스트 로그인 버튼: `variant="default"` (dark에서 흰 pill on 검정)
+- Google 로그인 버튼: `variant="outline"` (dark에서 border-white/12)
+- 버튼 size: `size="lg"` (56px)
+- 레이아웃: 중앙 정렬, `max-w-md`
+
+---
+
+### Phase 5 — Home Dashboard
+
+**파일들:** `src/components/home/`, `src/routes/_authenticated/index.tsx`
+
+#### 5-1. TitleComponent (`src/components/home/titleComponent.tsx`)
+
+- 헤딩: `text-3xl font-medium tracking-tight`
+- 서브텍스트: `text-sm text-muted-foreground tracking-wide`
+- 게스트 알림: `Badge` 컴포넌트로 교체
+
+#### 5-2. PortfolioPresets (`src/components/home/portfolioPresets.tsx`)
+
+- 이모지 `📋` → Lucide `Layers` 또는 `LayoutGrid` 아이콘으로 교체
+- Risk 태그: `Badge` 컴포넌트 사용
+- 각 preset hover: `bg-muted` 배경
+- ArrowRight 버튼: `variant="ghost"` + hover `bg-muted`
+
+#### 5-3. PortfolioList (`src/components/home/portfolioList.tsx`)
+
+- 하드코딩 색상 제거 → semantic token
+- 빈 상태 CTA: `Button size="lg"`
+- 카드 내부 패딩: `p-6`
+
+#### 5-4. BenchmarkCharts (`src/components/home/benchmarkCharts.tsx`)
+
+- 이모지 `🎯` → Lucide `Target` 아이콘
+- 차트 툴팁: `bg-card rounded-lg border border-border` (shadow 제거)
+- grid 색상: `#e2e2e7`
+
+#### 5-5. Index 페이지 레이아웃 (`src/routes/_authenticated/index.tsx`)
+
+- 섹션 간 간격: `space-y-8`
+
+---
+
+### Phase 6 — Backtesting Page
+
+**파일들:** `src/components/backtesting/`, `src/routes/_authenticated/backtesting/index.tsx`
+
+#### 6-1. 페이지 타이틀 스타일
+
+- `text-gray-900` → `text-foreground`
+- `text-gray-600` → `text-muted-foreground`
+- `tracking-tight` 추가
+
+#### 6-2. PortfolioBuilder (`src/components/backtesting/portfolioBuilder.tsx`)
+
+- `bg-white` → `bg-card`
+- `border-gray-200` → `border-border`
+- `text-gray-700/600` → semantic tokens
+- 빈 상태 dashed border: `border-border`
+
+#### 6-3. PortfolioMetrics (`src/components/backtesting/portfolioMetrics.tsx`)
+
+- `bg-white` → `bg-card`
+- `border-gray-200` → `border-border`
+- `bg-gray-50` → `bg-muted`
+- `text-gray-600/700/800/900` → semantic tokens
+- 성과 지표 카드: `rounded-xl` 적용
+- 툴팁: `bg-card border border-border rounded-lg` (shadow 제거)
+- grid 색상: `var(--border)`
+
+#### 6-4. PortfolioSetting (`src/components/backtesting/portfolioSetting.tsx`)
+
+- 동일 하드코딩 색상 교체 패턴 적용
+
+---
+
+### Phase 7 — Market Page
+
+**파일들:** `src/components/market/`, `src/routes/_authenticated/market/index.tsx`
+
+#### 7-1. CardTicker (`src/components/market/cardTicker.tsx`)
+
+- `border-gray-200` → `border-border`
+- `text-black bg-white` → `text-foreground bg-card`
+- hover: `bg-foreground text-background` (반전 효과)
+
+#### 7-2. CapSortedTable (`src/components/market/capSortedTable.tsx`)
+
+- `bg-gray-100` → `bg-muted`
+- `border-gray-100` → `border-border`
+
+#### 7-3. 나머지 Market 컴포넌트
+
+- `raiseCard.tsx`, `lowerCard.tsx`, `hotCard.tsx`, `marketTrendTable.tsx`
+- 하드코딩 색상 확인 후 교체
+
+#### 7-4. 페이지 타이틀
+
+- `tracking-tight` 추가, semantic token 교체
+
+---
+
+### Phase 8 — Portfolio Page
+
+**파일들:** `src/components/portfolio/`, `src/routes/_authenticated/portfolio/`
+
+#### 8-1. PortfolioListItem (`src/components/portfolio/portfolioListItem.tsx`)
+
+- `bg-white` → `bg-card`
+- `border-gray-200` → `border-border`
+- `text-gray-900/600/500` → semantic tokens
+- `shadow-sm hover:shadow-md` → 제거, hover 시 `border-ring` 또는 `bg-muted/50`
+
+#### 8-2. 포트폴리오 인덱스 (`src/routes/_authenticated/portfolio/index.tsx`)
+
+- h1 스타일: `text-3xl font-medium tracking-tight`
+- `text-gray-600` → `text-muted-foreground`
+
+---
+
+### Phase 9 — 차트 및 전역 레이아웃
+
+#### 9-1. LineChart 기본 옵션 (`src/components/chart/lineChart.tsx`)
+
+- `fontFamily`: `'Inter', sans-serif`
+- 로딩 fallback: `bg-gray-200` → `bg-muted`
+- 기본 grid 색상: `#e2e2e7`
+
+#### 9-2. PageContainer (`src/components/container/pageContainer.tsx`)
+
+- 반응형 패딩: `p-4 md:p-6 lg:p-8` 고려
+
+---
+
+## 구현 순서
+
+```
+Phase 1 (완료) → Phase 2 (기반) → Phase 3 (GNB) → Phase 4 (로그인)
+                                                          ↓
+                          Phase 5 (홈) → Phase 6-8 (나머지 페이지, 병렬 가능)
+                                                          ↓
+                                              Phase 9 (차트, 전역)
+```
 
 ---
 
 ## 리스크 및 주의사항
 
-- **Aeonik Pro 미사용**: 라이선스 필요 → Inter Display 또는 Geist로 대체. letter-spacing -1% 적용 필수.
-- **기존 dark mode 변수**: 현재 `.dark` 클래스 기반 → 그대로 유지하되 토큰만 교체.
-- **shadcn oklch 색상**: 현재 `--primary: oklch(0.205 0 0)` — hex로 리매핑 시 oklch 계산 필요하거나 hex로 직접 override.
-- **chart 색상**: ApexCharts 차트 내부 색상은 컴포넌트 레벨에서 별도 처리.
-- **island-shell / feature-card**: 기존 CSS 클래스 사용 컴포넌트 모두 교체 필요 (grep 필요).
+- **Button size 변경**: `h-9` → `h-12`로 바꾸면 기존 레이아웃이 깨질 수 있음. 모든 버튼 사용처 확인 후 필요시 `size="sm"` 명시.
+- **TanStack Router active 상태**: 중첩 라우트(`/portfolio/$id`)에서 부모(`/portfolio`)도 active로 표시될 수 있음. `exact` 옵션 또는 `useMatchRoute()` 활용.
+- **ApexCharts CSS 변수**: JS에서 색상 설정이므로 CSS 변수 직접 사용 불가. `getComputedStyle()`로 런타임 추출 필요.
+- **dark mode 토글 없음**: 로그인 페이지만 `dark` 클래스 하드코딩. 추후 시스템 연동 시 구조 변경 필요.
+- **Aeonik Pro 미사용**: Inter로 대체, `letter-spacing: -0.02em` 적용 필수.

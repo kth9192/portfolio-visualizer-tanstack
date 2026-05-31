@@ -3,12 +3,12 @@ import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
 import { useId } from 'react'
 import { twMerge } from 'tailwind-merge'
-import CustomTag from '../tag/customTag'
 import { riskTypeToKorean } from '#/interface/enum/riskType'
 import CustomSpinner from '../spinner/customSpinner'
 import CustomTooltip from '../tooltip/customTooltip'
 import { Button } from '../ui/button'
-import { ArrowRight } from 'lucide-react'
+import { Badge } from '../ui/badge'
+import { ArrowRight, Layers } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 
 function PortfolioPresets() {
@@ -21,10 +21,13 @@ function PortfolioPresets() {
   }
 
   return (
-    <div className="flex flex-col w-full bg-card rounded-lg border border-border p-4">
-      <h2 className="text-xl font-bold text-foreground mb-6">
-        📋 추천 포트폴리오
-      </h2>
+    <div className="flex flex-col w-full bg-card rounded-xl border border-border p-6">
+      <div className="flex items-center gap-2 mb-6">
+        <Layers className="size-5 text-muted-foreground" />
+        <h2 className="text-xl font-medium text-foreground tracking-tight">
+          추천 포트폴리오
+        </h2>
+      </div>
 
       <ul>
         {PORTFOLIO_PRESETS.map((preset) => (
@@ -35,22 +38,18 @@ function PortfolioPresets() {
             <div className="flex items-center">
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                  <p className="font-semibold">{preset.name}</p>
-                  <CustomTag
-                    content={riskTypeToKorean(preset.riskType)}
-                    className={twMerge(
-                      'text-white',
-                      preset.riskType === 'VERY_LOW'
-                        ? 'bg-blue-500'
-                        : preset.riskType === 'LOW'
-                          ? 'bg-cyan-500'
-                          : preset.riskType === 'MEDIUM'
-                            ? 'bg-green-500'
-                            : preset.riskType === 'HIGH'
-                              ? 'bg-yellow-500'
-                              : 'bg-red-500',
-                    )}
-                  />
+                  <p className="font-medium">{preset.name}</p>
+                  <Badge
+                    variant={
+                      preset.riskType === 'VERY_LOW' || preset.riskType === 'LOW'
+                        ? 'secondary'
+                        : preset.riskType === 'MEDIUM'
+                          ? 'outline'
+                          : 'destructive'
+                    }
+                  >
+                    {riskTypeToKorean(preset.riskType)}
+                  </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">{preset.description}</p>
                 <ul className="flex items-center gap-1 text-sm">

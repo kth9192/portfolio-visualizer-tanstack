@@ -18,15 +18,15 @@ function CustomTooltip({
   disable,
 }: CustomTooltipProps) {
   if (disable) {
-    return <div>{trigger}</div>
+    return <>{trigger}</>
   }
 
   return (
     <Tooltip>
-      <TooltipTrigger
-        className={cn('cursor-pointer w-fit max-w-full truncate', triggerClass)}
-      >
-        {trigger}
+      <TooltipTrigger asChild>
+        <span className={cn('cursor-pointer w-fit max-w-full truncate inline-flex', triggerClass)}>
+          {trigger}
+        </span>
       </TooltipTrigger>
       <TooltipContent className={cn('', contentClass)}>
         <div>{content}</div>

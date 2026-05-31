@@ -67,8 +67,8 @@ function PortfolioList() {
       </div>
     </div>
   ) : portfolios && portfolios.length > 0 ? (
-    <div className="flex flex-col w-full gap-6 bg-card rounded-lg border border-border p-4">
-      <h2 className="text-xl font-bold text-foreground">포트폴리오 목록</h2>
+    <div className="flex flex-col w-full gap-6 bg-card rounded-xl border border-border p-6">
+      <h2 className="text-xl font-medium text-foreground tracking-tight">내 포트폴리오</h2>
 
       <ol className="flex flex-col gap-4">
         {portfolios.map((portfolio) => (
@@ -139,13 +139,13 @@ function PortfolioList() {
       </ol>
     </div>
   ) : (
-    <div className="flex flex-col w-full gap-6 bg-card rounded-lg border border-border p-4">
-      <p className="text-lg text-muted-foreground mb-8 mx-auto">
+    <div className="flex flex-col w-full items-center gap-6 bg-card rounded-xl border border-border p-10">
+      <p className="text-sm text-muted-foreground text-center max-w-xs leading-relaxed">
         과거 데이터를 기반으로 포트폴리오 성과를 미리 확인하고, 데이터 기반의
-        투자 결정을 내려보세요!
+        투자 결정을 내려보세요.
       </p>
-      <Button className="w-full mx-auto" onClick={handleMoveToCreatePortfolio}>
-        포트폴리오 추가하기
+      <Button size="lg" className="w-full max-w-xs" onClick={handleMoveToCreatePortfolio}>
+        포트폴리오 만들기
       </Button>
     </div>
   )

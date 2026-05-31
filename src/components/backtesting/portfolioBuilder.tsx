@@ -80,14 +80,14 @@ function PortfolioBuilder() {
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col w-full gap-6 bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="flex flex-col w-full gap-6 bg-card rounded-xl border border-border p-6">
         <ol className="flex flex-col gap-4">
-          <h3 className="text-lg font-semibold mb-3">포트폴리오 구성</h3>
+          <h3 className="text-lg font-medium tracking-tight mb-1">포트폴리오 구성</h3>
 
           <li className="info-row">
             <label
               htmlFor="portfolioName"
-              className="text-gray-700 text-sm font-medium"
+              className="text-sm font-medium text-foreground"
             >
               포트폴리오 이름
             </label>
@@ -95,14 +95,14 @@ function PortfolioBuilder() {
               type="text"
               id="portfolioName"
               placeholder="포트폴리오의 제목을 입력하세요"
-              className="border border-gray-300 px-2 py-1 rounded w-1/2"
+              className="w-1/2"
               {...register('name')}
             />
           </li>
           <li className="info-row">
             <label
-              htmlFor="portfolioName"
-              className="text-gray-700 text-sm font-medium"
+              htmlFor="description"
+              className="text-sm font-medium text-foreground"
             >
               설명
             </label>
@@ -110,14 +110,14 @@ function PortfolioBuilder() {
               type="text"
               id="description"
               placeholder="포트폴리오의 설명을 입력하세요"
-              className="border border-gray-300 px-2 py-1 rounded w-1/2"
+              className="w-1/2"
               {...register('description')}
             />
           </li>
           <li className="info-row">
             <label
               htmlFor="initialAmount"
-              className="text-gray-700 text-sm font-medium"
+              className="text-sm font-medium text-foreground"
             >
               시작 금액($)
             </label>
@@ -125,18 +125,18 @@ function PortfolioBuilder() {
               id="initialAmount"
               type="number"
               placeholder="포트폴리오의 시작 금액(달러)을 입력하세요"
-              className="border border-gray-300 px-2 py-1 rounded w-1/2"
+              className="w-1/2"
               {...register('initialAmount', { valueAsNumber: true })}
             />
           </li>
         </ol>
 
         <div className="info-row">
-          <span className="text-sm font-medium text-gray-700">ETF 선택</span>
+          <span className="text-sm font-medium text-foreground">ETF 선택</span>
           {isLoading ? (
-            <div>loading...</div>
+            <div className="text-sm text-muted-foreground">로딩 중...</div>
           ) : isError ? (
-            <div>error</div>
+            <div className="text-sm text-destructive">오류가 발생했습니다</div>
           ) : (
             <CustomSelect
               items={(etfList ?? [])
@@ -150,44 +150,40 @@ function PortfolioBuilder() {
                   value: etf.symbol,
                   label: `${etf.symbol} - ${etf.shortName}`,
                 }))}
-              triggerClass="w-1/2 "
+              triggerClass="w-1/2"
               mode="single"
               placeholder="ETF를 선택하세요"
               onSelect={(value) => handleETFSelect(value)}
             />
           )}
         </div>
-        <div className="flex flex-col gap-2 ">
-          <div className="flex justify-between">
-            <div className="flex flex-row justify-between items-center">
-              <h4 className="text-sm font-medium text-gray-700">
-                선택된 ETF ({watch('assets').length}개)
-              </h4>
-            </div>
-            <div className="flex flex-row  items-center gap-2 text-sm text-gray-700">
-              <div className="space-x-2">
-                <span>총 비중:</span>
+        <div className="flex flex-col gap-2">
+          <div className="flex justify-between items-center">
+            <h4 className="text-sm font-medium text-foreground">
+              선택된 ETF ({watch('assets').length}개)
+            </h4>
+            <div className="flex items-center gap-3 text-sm">
+              <div className="space-x-1">
+                <span className="text-muted-foreground">총 비중:</span>
                 <span
                   className={twMerge(
                     'font-semibold',
                     Math.abs(totalWeight * 100 - 100) < 0.0001
-                      ? 'text-green-500'
-                      : 'text-red-500',
+                      ? 'text-green-600'
+                      : 'text-destructive',
                   )}
                 >
                   {Math.round(totalWeight * 100 * 100) / 100}%
                 </span>
               </div>
               {watch('assets').length > 0 && (
-                <div className="flex gap-2">
-                  <Button
-                    onClick={resetWeights}
-                    variant="outline"
-                    className="text-sm hover:bg-blue-600 hover:text-white"
-                  >
-                    비중 초기화
-                  </Button>
-                </div>
+                <Button
+                  onClick={resetWeights}
+                  variant="outline"
+                  size="sm"
+                >
+                  비중 초기화
+                </Button>
               )}
             </div>
           </div>
@@ -196,11 +192,11 @@ function PortfolioBuilder() {
             {watch('assets').map((asset) => (
               <li
                 key={asset.symbol}
-                className="flex items-center justify-between p-3 rounded-lg border border-gray-500"
+                className="flex items-center justify-between p-3 rounded-xl border border-border"
               >
                 <div className="flex flex-col">
-                  <span className="font-medium">{asset.symbol}</span>
-                  <span className="text-sm text-gray-600">
+                  <span className="font-medium text-sm">{asset.symbol}</span>
+                  <span className="text-xs text-muted-foreground">
                     {
                       etfList?.find((info) => info.symbol === asset.symbol)
                         ?.longName
@@ -218,11 +214,13 @@ function PortfolioBuilder() {
                       e.currentTarget.value &&
                       updateWeight(asset.symbol, Number(e.currentTarget.value))
                     }
+                    className="w-20"
                   />
-                  <span className="text-sm text-gray-500">%</span>
+                  <span className="text-sm text-muted-foreground">%</span>
                   <Button
                     onClick={() => removeAsset(asset.symbol)}
                     variant="destructive"
+                    size="sm"
                     title="제거"
                   >
                     X
@@ -233,15 +231,15 @@ function PortfolioBuilder() {
           </ul>
 
           {watch('assets').length === 0 && (
-            <div className="text-center py-8 text-gray-500 border-2 border-dashed border-gray-300 rounded-lg">
+            <div className="text-center py-8 text-muted-foreground border-2 border-dashed border-border rounded-xl">
               <p>ETF를 선택해서 포트폴리오를 구성해보세요</p>
             </div>
           )}
         </div>
       </div>
 
-      <div className="flex flex-col bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h4 className="font-semibold text-lg text-gray-700  mb-3 ">
+      <div className="flex flex-col bg-card rounded-xl border border-border p-6">
+        <h4 className="text-lg font-medium tracking-tight mb-4">
           포트폴리오 비중
         </h4>
         {watch('assets').length > 0 &&
@@ -265,33 +263,33 @@ function PortfolioBuilder() {
                   enabled: true,
                   custom: function ({ series, seriesIndex, w }) {
                     const ticker = w.config.labels[seriesIndex]
-                    return `<div class="p-3 shadow-lg rounded-lg bg-white">
-                                            <div class="font-semibold text-gray-800">${ticker}</div>
+                    return `<div class="p-3 border border-gray-200 rounded-xl bg-white" style="font-family:Inter,sans-serif;font-size:13px;">
+                                            <div class="font-semibold text-gray-900">${ticker}</div>
                                             <div class="flex items-center mt-1">
-                                              <span class="font-medium text-gray-600">비중 : </span>
-                                              <span class="ml-1 font-bold text-blue-600">${series[seriesIndex]}%</span>
+                                              <span class="text-gray-600">비중: </span>
+                                              <span class="ml-1 font-bold" style="color:#494fdf">${series[seriesIndex]}%</span>
                                             </div>
                                           </div>`
                   },
                 },
                 colors: [
-                  '#008FFB',
-                  '#00E396',
-                  '#FEB019',
-                  '#FF4560',
-                  '#775DD0',
-                  '#3F51B5',
-                  '#546E7A',
-                  '#D4526E',
-                  '#8D5B4C',
-                  '#F86624',
+                  '#494fdf',
+                  '#00a87e',
+                  '#376cd5',
+                  '#ec7e00',
+                  '#e61e49',
+                  '#007bc2',
+                  '#428619',
+                  '#936d62',
+                  '#b09000',
+                  '#505a63',
                 ],
               }}
             />
           </div>
         ) : (
-          <div className="flex-1 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg h-80 py-8">
-            <p className="text-gray-500">비중을 설정하면 차트가 표시됩니다</p>
+          <div className="flex-1 flex items-center justify-center border-2 border-dashed border-border rounded-xl h-80">
+            <p className="text-muted-foreground text-sm">비중을 설정하면 차트가 표시됩니다</p>
           </div>
         )}
       </div>

@@ -18,26 +18,26 @@ function PortfolioListItem({ portfolio }: PortfolioListItemProps) {
   const { mutate: deletePortfolio, isPending, deletingId } = useDeletePortfolio()
 
   return (
-    <div className="flex flex-col bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200 p-6">
+    <div className="flex flex-col bg-card rounded-xl border border-border hover:border-ring/50 transition-colors duration-200 p-6">
       <div className="flex justify-between items-start">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-3">
             <h3
-              className="text-xl font-bold text-gray-900 cursor-pointer"
+              className="text-xl font-medium text-foreground tracking-tight cursor-pointer hover:text-primary transition-colors"
               onClick={() => navigate({ to: '/portfolio/$id', params: { id: portfolio.id } })}
             >
               {portfolio.name}
             </h3>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground border border-border">
               {rebalanceFrequencyToKorean(portfolio.setting.rebalanceFrequency)}
             </span>
           </div>
 
           {portfolio.description && (
-            <p className="text-gray-600 mb-4 max-w-2xl">{portfolio.description}</p>
+            <p className="text-muted-foreground mb-4 max-w-2xl text-sm">{portfolio.description}</p>
           )}
 
-          <div className="flex items-center gap-6 text-sm text-gray-500">
+          <div className="flex items-center gap-6 text-sm text-muted-foreground">
             <div className="flex items-center gap-1">
               <DollarSign className="size-4" />
               <span>{formatWithCommas(portfolio.initialAmount)}</span>
@@ -54,7 +54,7 @@ function PortfolioListItem({ portfolio }: PortfolioListItemProps) {
 
           <ul className="flex gap-2 text-sm mt-2">
             {portfolio.assets.map((asset) => (
-              <li key={asset.id} className="text-gray-600">
+              <li key={asset.id} className="text-muted-foreground">
                 {asset.symbol} ({asset.weight * 100}%)
               </li>
             ))}

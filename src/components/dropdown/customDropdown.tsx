@@ -1,4 +1,4 @@
-import React from "react";
+import React from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,24 +6,24 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+} from "../ui/dropdown-menu"
 
 interface DropdownItem {
-  label: string;
-  value: string | number;
-  disabled?: boolean;
-  separator?: boolean;
+  label: string
+  value: string | number
+  disabled?: boolean
+  separator?: boolean
 }
 
 interface CustomDropdownProps {
-  trigger: React.ReactNode;
-  triggerClass?: string;
-  items: DropdownItem[];
-  contentClass?: string;
-  label?: string;
-  onSelect?: (value: string | number) => void;
-  align?: "start" | "center" | "end";
-  side?: "top" | "right" | "bottom" | "left";
+  trigger: React.ReactNode
+  triggerClass?: string
+  items: DropdownItem[]
+  contentClass?: string
+  label?: string
+  onSelect?: (value: string | number) => void
+  align?: "start" | "center" | "end"
+  side?: "top" | "right" | "bottom" | "left"
 }
 
 function CustomDropdown({
@@ -37,24 +37,22 @@ function CustomDropdown({
   side = "bottom",
 }: CustomDropdownProps) {
   const handleSelect = (value: string | number) => {
-    onSelect?.(value);
-  };
+    onSelect?.(value)
+  }
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={triggerClass} asChild>
+      <DropdownMenuTrigger asChild className={triggerClass}>
         {trigger}
       </DropdownMenuTrigger>
-      <DropdownMenuContent 
+      <DropdownMenuContent
         className={`min-w-40 ${contentClass}`}
         align={align}
         side={side}
       >
         {label && (
           <>
-            <DropdownMenuLabel className="text-pbaa-textlight-caption">
-              {label}
-            </DropdownMenuLabel>
+            <DropdownMenuLabel>{label}</DropdownMenuLabel>
             <DropdownMenuSeparator />
           </>
         )}
@@ -64,7 +62,7 @@ function CustomDropdown({
             <DropdownMenuItem
               onSelect={() => handleSelect(item.value)}
               disabled={item.disabled}
-              className="cursor-pointer text-pbaa-textlight-primary hover:bg-pbaa-hoverMenu focus:bg-pbaa-hoverMenu"
+              className="cursor-pointer"
             >
               {item.label}
             </DropdownMenuItem>
@@ -72,7 +70,7 @@ function CustomDropdown({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  )
 }
 
-export default CustomDropdown;
+export default CustomDropdown

@@ -34,8 +34,8 @@ function PortfolioSetting() {
   }, [date])
 
   return (
-    <div className="flex flex-col bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-      <h3 className="text-lg font-semibold mb-4">백테스팅 설정</h3>
+    <div className="flex flex-col bg-card rounded-xl border border-border p-6">
+      <h3 className="text-lg font-medium tracking-tight mb-4">백테스팅 설정</h3>
       <div className="space-y-4">
         <FormField
           control={control}
@@ -72,7 +72,7 @@ function PortfolioSetting() {
         />
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             리밸런싱 주기
           </label>
 

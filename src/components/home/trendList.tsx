@@ -40,8 +40,8 @@ function TrendList() {
     return changePercent > 0
       ? 'text-green-600'
       : changePercent < 0
-        ? 'text-red-600'
-        : 'text-gray-600'
+        ? 'text-destructive'
+        : 'text-muted-foreground'
   }
 
   const {
@@ -61,7 +61,7 @@ function TrendList() {
 
   return (
     <div className="flex flex-col w-full gap-6 ">
-      <h2 className="text-xl font-bold text-foreground">🔥 시장 현황</h2>
+      <h2 className="text-xl font-medium text-foreground tracking-tight">시장 현황</h2>
 
       <div className="flex gap-2">
         <Button
@@ -123,7 +123,7 @@ function TrendList() {
                         }
                       </div>
                     }
-                    triggerClass="text-gray-500  text-sm cursor-help"
+                    triggerClass="text-muted-foreground text-sm cursor-help"
                     contentClass="bg-black fill-black"
                   >
                     <span>
@@ -157,17 +157,15 @@ function TrendList() {
                       )}
                     >
                       <span>
-                        <span>📈</span>+
-                        {(
+                        +{(
                           trend.prices[1].adj_close - trend.prices[0].adj_close
                         ).toFixed(2)}
                         $
                       </span>
                     </div>
                   ) : (
-                    <div className="flex ml-auto gap-2 text-red-500 font-medium text-lg">
+                    <div className="flex ml-auto gap-2 text-destructive font-medium text-lg">
                       <span>
-                        <span>📉</span>
                         {(
                           trend.prices[1].adj_close - trend.prices[0].adj_close
                         ).toFixed(2)}
