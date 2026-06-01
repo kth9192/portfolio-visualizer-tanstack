@@ -7,6 +7,41 @@
 
 ---
 
+## 구현 제약사항 ⚠️
+
+### 인라인 스타일 금지
+
+`style={{ ... }}` 또는 `style="..."` 형태의 인라인 스타일을 절대 사용하지 않는다.
+모든 스타일은 Tailwind 유틸리티 클래스로만 작성한다.
+
+```tsx
+// ❌ 금지
+<div style={{ color: '#494fdf', fontSize: '14px' }}>
+
+// ✅ 올바른 방법
+<div className="text-primary text-sm">
+```
+
+유일한 예외는 JS에서 동적으로 계산된 값만 필요한 경우(예: ApexCharts 옵션 객체)로,
+그때도 `getComputedStyle()`로 CSS 변수 값을 읽어 Tailwind/CSS 변수 시스템과 연동한다.
+
+### 기존 Tailwind · 폰트 시스템 존중
+
+`src/styles.css`에 이미 정의된 토큰과 폰트를 그대로 사용한다. 새로운 폰트를 추가하거나
+CSS 변수를 임의로 추가하지 않는다.
+
+| 항목 | 현재 설정 | 조치 |
+|------|-----------|------|
+| 기본 폰트 | `--font-sans: 'Inter', 'Geist Variable', sans-serif` | 그대로 유지 |
+| Heading 폰트 | `--font-heading: 'Inter', 'Geist Variable', sans-serif` | 그대로 유지 |
+| Aeonik Pro | DESIGN.md 레퍼런스용 — 미사용 | Inter로 대체, `tracking-tight` 적용 |
+| 색상 토큰 | `--primary`, `--muted`, `--border` 등 CSS 변수 | 모두 Tailwind semantic class로만 참조 |
+
+Revolut 디자인은 **레퍼런스**다. 색상값·컴포넌트 규격은 DESIGN.md를 따르되,
+구현은 반드시 기존 Tailwind 변수(`bg-primary`, `text-muted-foreground`, `border-border` 등)로 표현한다.
+
+---
+
 ## 설계 결정 사항
 
 ### Two-mode Canvas 재해석 (SPA 컨텍스트)
