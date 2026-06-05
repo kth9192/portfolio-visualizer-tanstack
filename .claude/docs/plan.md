@@ -6,17 +6,47 @@
 
 ---
 
-## 0. 선행 작업 — lib 리팩터링 (착수 전 권고)
+## 0. 선행 작업 — lib 아키텍처 리팩터링 (기능 확장 착수 전 필수)
 
-기능 확장(Phase 3·5·6)이 "자산별 수익률 시계열" 위에 세워지는데 기반 함수가 깨져 있어 선결 필요.
+> **평가 총평**: 계층 설계의 골격(아래 1·2·3)은 장기 확장에 적합하나, lib 내부의 구현 일관성·중복·검증 부재가 확장 시 부채로 누적되는 구조. **뼈대는 좋고 살이 위험.** Phase 1~6은 이 선행 작업 뒤 착수한다.
 
-- **버그 수정 + 단위 테스트**
-  - `backtestCalculator.ts` `calculateCumulativeReturn` — `return`이 for 루프 안에 있어 1개만 반환
-  - `backtestCalculator.ts` `getPerETFMonthlyReturns` — 월 키 문자열을 symbol로 인덱싱(오류)
-- **중복 제거**: 월간 시뮬레이션 로직이 `backtestCalculator.ts`와 `usePortfolioSimulationMonthly.ts`에 이중 존재 → 단일화. `lib/utils copy.ts`·`DEFAULT_TICKERS` 중복 제거
-- **도메인 폴더**: 신규 계산 모듈은 `lib/finance/`(가칭)로 모아 평면 lib 방지
-- **에러 처리**: 서비스의 `catch → []/null` 패턴이 "없음/장애"를 혼동 → 구분
-- `bubbleChart.tsx`의 `next/dynamic` 잔재 제거(`lazy + Suspense`)
+### 0.0 잘 잡힌 부분 (유지·확장 기반)
+1. **4계층 분리**: `routes → hooks/query → server/functions → server/*.Service → prisma`. `backtesting.ts`의 `createServerFn`은 얇은 어댑터, 로직은 `etfService.server.ts`에 응집 → 새 기능을 같은 패턴으로 삽입 가능.
+2. **DTO 팩토리 계층**: `interface/dto/etf.ts`가 Prisma 모델을 앱 타입과 분리 → 스키마 변경 충격 흡수. (가장 가치 있는 결정)
+3. **순수 계산 함수 + 서비스 팩토리**: `backtestCalculator.ts`·`riskCalculator.ts` 순수 함수, `services.server.ts` 인스턴스화 중앙화.
+
+### 0.1 🔴 기반 계산 로직 버그 + 단위 테스트 (최우선)
+Phase 3(롤링)·5(상관)·6(Beta)가 전부 "자산별 수익률 시계열" 위에 서는데 그 산출 함수가 깨져 있음 → 모래 위에 짓는 격.
+- `backtestCalculator.ts:389-401` `calculateCumulativeReturn` — `return`이 for 루프 **안**에 있어 첫 반복에서 반환(항상 1개 원소).
+- `backtestCalculator.ts:506-523` `getPerETFMonthlyReturns` — `sortedMonths[i-1][symbol]`로 **월 키 문자열에 symbol 인덱싱**(오류). `priceMap[sortedMonths[i-1]][symbol]`이어야 함.
+- 두 함수 수정 + **순수 함수 단위 테스트 도입**(현재 테스트 0개 — 확장 안전망 최대 결손).
+
+### 0.2 🟠 로직 중복 제거 ("진실의 원천" 단일화)
+- 월간 시뮬레이션이 `usePortfolioSimulationMonthly.ts:19-61`(buildPriceMap/getCommonMonths/shouldRebalance)와 `backtestCalculator.ts`(createMonthPriceMap/getCommonMonths/checkRebalanceCondition)에 **이중 구현** → 단일화.
+- `lib/utils copy.ts` = `utils.ts` 복사본(죽은 파일) 삭제.
+- `DEFAULT_TICKERS` 중복(`resource.ts:1` ↔ `etfService.server.ts:19`) 단일화.
+- `rebalancePortfolio` vs `rebalancePortfolioForChart` 사실상 동일 → 통합.
+
+### 0.3 🟠 lib 평면 폴더 → 도메인 경계
+`backtestCalculator.ts`가 이미 520줄(구성·리밸런싱·수익률·CAGR·MDD·날짜유틸 혼재). 계획상 신규 모듈(rolling/correlation/regression/portfolioAnalyzer)을 추가하면 `auth.ts`·`prisma.ts`와 평면 난립 → `lib/finance/`(또는 `lib/calc/`) 네임스페이스로 분리.
+
+### 0.4 🟠 서비스 에러 삼킴 구분
+`etfService.server.ts:84-88`, `portfolioService.server.ts:102-106` 등 `catch → []/null` → "데이터 없음"과 "조회 실패" 구별 불가(실제 장애가 빈 화면으로 위장). Result/throw로 구분. (배당 NULL 처리 Phase 4와 직결)
+
+### 0.5 🟡 그 외 (확장 시 복리로 악화)
+- `getETFList`(`etfService.server.ts:27-39`)가 매 호출 전체 테이블 적재 → Phase 2.1은 `getETFDetail(symbol)` 단건 조회 신설(전체 로드 재사용 금지).
+- Query Key 평면 상수(`keys.ts`) → 팩토리(`{ all, detail(symbol) }`) 패턴. 파라미터 쿼리(배당·etf상세·상관) 증가 대비.
+- 오타/규칙: `matToDTO`(→map), `usePostPortfoiloSave`, `useDeleteProtfolio`, `calculatMaximumDrawdown`; mutation이 query 폴더에 있음(`usePostGuestLogin`); 저장 훅 중복(`useSavePortfolio` ↔ `usePostPortfoiloSave`); `riskCalculator.ts`만 prettier 미적용.
+- `bubbleChart.tsx`의 `next/dynamic` 잔재 제거(`lazy + Suspense`).
+
+### 0.6 착수 순서 (권고)
+| 순위 | 조치 | 근거 |
+|------|------|------|
+| 1 | 0.1 버그 2건 수정 + 단위 테스트 | Phase 3/5/6 전체의 기반 |
+| 2 | 0.3 `lib/finance/` 신설 + 0.2 월간 시뮬레이션 단일화 | 중복 제거 + 평면 폴더 방지 |
+| 3 | 0.2 `utils copy.ts` 삭제·`DEFAULT_TICKERS` 단일화 | 죽은 코드/중복 제거 |
+| 4 | 0.4 서비스 에러 Result/throw 구분 | "없음 vs 장애" 구별 |
+| 5 | 0.5 Query key 팩토리화·폴더/오타 정리 | 키 확장·중복 훅 정리 |
 
 ---
 
