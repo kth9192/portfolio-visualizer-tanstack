@@ -263,10 +263,10 @@ function PortfolioBuilder() {
                   enabled: true,
                   custom: function ({ series, seriesIndex, w }) {
                     const ticker = w.config.labels[seriesIndex]
-                    return `<div class="p-3 border border-gray-200 rounded-xl bg-white" style="font-family:Inter,sans-serif;font-size:13px;">
-                                            <div class="font-semibold text-gray-900">${ticker}</div>
+                    return `<div class="p-3 border border-border rounded-xl bg-card" style="font-family:Pretendard,sans-serif;font-size:13px;">
+                                            <div class="font-semibold text-foreground">${ticker}</div>
                                             <div class="flex items-center mt-1">
-                                              <span class="text-gray-600">비중: </span>
+                                              <span class="text-muted-foreground">비중: </span>
                                               <span class="ml-1 font-bold" style="color:#494fdf">${series[seriesIndex]}%</span>
                                             </div>
                                           </div>`

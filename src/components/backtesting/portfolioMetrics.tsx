@@ -332,8 +332,8 @@ function PortfolioMetrics({
                     { locale: ko },
                   )
 
-                  let tooltipContent = `<div class="p-3 bg-white border border-gray-200 rounded-xl" style="font-family:Inter,sans-serif;font-size:13px;">
-                      <div class="font-semibold text-gray-900 mb-2 text-center">${date}</div>
+                  let tooltipContent = `<div class="p-3 bg-card border border-border rounded-xl" style="font-family:Pretendard,sans-serif;font-size:13px;">
+                      <div class="font-semibold text-foreground mb-2 text-center">${date}</div>
                       <div class="space-y-2">
                       `
 
@@ -350,7 +350,7 @@ function PortfolioMetrics({
                     if (!isNaN(value)) {
                       tooltipContent += `
                           <div class="flex items-center justify-between gap-4">
-                            <span class="text-xs text-gray-600">${seriesName}:</span>
+                            <span class="text-xs text-muted-foreground">${seriesName}:</span>
                             <span class="ml-2 font-bold " style="color:${seriesColor}">${value.toFixed(
                               2,
                             )}%</span>
@@ -413,9 +413,9 @@ function PortfolioMetrics({
               </p>
             </li>
 
-            <li className="p-3 bg-gray-50 rounded-lg">
+            <li className="p-4 bg-muted rounded-xl">
               <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-gray-600">CAGR</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">CAGR</h3>
                 <CustomTooltip
                   content={
                     <div className="flex gap-2 flex-col">
@@ -442,9 +442,9 @@ function PortfolioMetrics({
               </p>
             </li>
 
-            <li className="p-3 bg-gray-50 rounded-lg">
+            <li className="p-4 bg-muted rounded-xl">
               <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-gray-600">MDD</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">MDD</h3>
                 <CustomTooltip
                   content={
                     <div className="flex gap-2 flex-col">
@@ -463,9 +463,9 @@ function PortfolioMetrics({
               </p>
             </li>
 
-            <li className="p-3 bg-gray-50 rounded-lg">
+            <li className="p-4 bg-muted rounded-xl">
               <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-gray-600">
+                <h3 className="text-sm font-medium text-muted-foreground">
                   변동성 (연간)
                 </h3>
                 <CustomTooltip
@@ -489,9 +489,9 @@ function PortfolioMetrics({
               </p>
             </li>
 
-            <li className="p-3 bg-gray-50 rounded-lg">
+            <li className="p-4 bg-muted rounded-xl">
               <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-gray-600">샤프 비율</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">샤프 비율</h3>
                 <CustomTooltip
                   content={
                     <div className="flex flex-col gap-1">

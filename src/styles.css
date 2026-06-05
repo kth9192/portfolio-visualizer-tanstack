@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
 @import 'tailwindcss';
 
 @plugin '@tailwindcss/typography';
@@ -8,6 +7,36 @@
 @import "shadcn/tailwind.css";
 
 @import "@fontsource-variable/geist";
+
+/* Pretendard — 프로젝트 기본 폰트 (로컬 woff2) */
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/Pretendard-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/Pretendard-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/Pretendard-SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/Pretendard-Bold.woff2') format('woff2');
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -73,8 +102,8 @@
 }
 
 @theme inline {
-  --font-sans: 'Inter', 'Geist Variable', sans-serif;
-  --font-heading: 'Inter', 'Geist Variable', sans-serif;
+  --font-sans: 'Pretendard', 'Geist Variable', sans-serif;
+  --font-heading: 'Pretendard', 'Geist Variable', sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

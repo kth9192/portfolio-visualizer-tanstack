@@ -40,7 +40,7 @@ function AiAnalyzePanel({ portfolio }: AiAnalyzePanelProps) {
   // TODO: 메세지 속도 조절
 
   return (
-    <div className="flex flex-col rounded-lg bg-white p-6">
+    <div className="flex flex-col rounded-xl border border-border bg-card p-6">
       <div className="flex items-center gap-2 mb-4">
         <Sparkles className="h-5 w-5 text-yellow-500" />
         <h2 className="font-semibold ">AI 분석</h2>
@@ -50,7 +50,7 @@ function AiAnalyzePanel({ portfolio }: AiAnalyzePanelProps) {
         {error ? (
           <div>error</div>
         ) : (
-          <div className="bg-muted rounded-lg p-3 text-sm whitespace-pre-wrap text-black">
+          <div className="bg-muted rounded-lg p-3 text-sm whitespace-pre-wrap text-foreground">
             {streamingTxt}
             {isLoading && <span className="animate-pulse">▌</span>}
           </div>

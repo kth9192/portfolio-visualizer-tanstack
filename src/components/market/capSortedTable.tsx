@@ -70,7 +70,7 @@ function CapSortedTable({ stockRankings }: CapSortedTableProps) {
                           {item.change}
                         </Badge>
                       ) : (
-                        <Badge variant="secondary" className="bg-gray-100">
+                        <Badge variant="secondary" className="bg-muted">
                           <Minus className="h-3 w-3" />
                         </Badge>
                       )}
@@ -78,7 +78,7 @@ function CapSortedTable({ stockRankings }: CapSortedTableProps) {
 
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="relative h-8 w-8 rounded-full overflow-hidden border border-gray-100">
+                        <div className="relative h-8 w-8 rounded-full overflow-hidden border border-border">
                           {item.logoUrl ? (
                             <img
                               src={item.logoUrl}
@@ -86,7 +86,7 @@ function CapSortedTable({ stockRankings }: CapSortedTableProps) {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gray-200" />
+                            <div className="w-full h-full bg-muted" />
                           )}
                         </div>
                         <Badge variant="outline" className="font-mono font-semibold">

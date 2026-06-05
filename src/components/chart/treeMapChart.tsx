@@ -81,18 +81,18 @@ function TreeMapChart({ series, options }: TreeMapChartProps) {
           if (!meta) return ''
 
           return `
-          <div class="p-3 bg-white border rounded-lg shadow-lg">
+          <div class="p-3 bg-card border border-border rounded-lg">
             <div class="font-bold text-lg mb-1">${data.x}</div>
-            <div class="text-sm text-gray-600 mb-2">${meta.shortName ?? ''}</div>
+            <div class="text-sm text-muted-foreground mb-2">${meta.shortName ?? ''}</div>
             <div class="flex flex-col gap-1">
               <div class="flex justify-between gap-4">
-                <span class="text-gray-500">현재가:</span>
+                <span class="text-muted-foreground">현재가:</span>
                 <span class="font-semibold">$${meta.currentPrice.toFixed(
                   2,
                 )}</span>
               </div>
               <div class="flex justify-between gap-4">
-                <span class="text-gray-500">변동:</span>
+                <span class="text-muted-foreground">변동:</span>
                 <span class="font-semibold ${
                   meta.change >= 0 ? 'text-green-600' : 'text-red-600'
                 }">

@@ -174,8 +174,8 @@ function BenchmarkCharts() {
                     }),
                   )
 
-                  return `<div class="p-3 bg-white border border-gray-200 rounded-xl" style="font-family:Inter,sans-serif;font-size:13px;">
-                            <div class="font-semibold text-gray-900 mb-1">${date}</div>
+                  return `<div class="p-3 bg-card border border-border rounded-xl" style="font-family:Pretendard,sans-serif;font-size:13px;">
+                            <div class="font-semibold text-foreground mb-1">${date}</div>
                             <ul class="flex flex-col gap-1">
                               ${seriesData
                                 .map(

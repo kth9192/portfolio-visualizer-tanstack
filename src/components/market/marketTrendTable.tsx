@@ -44,7 +44,7 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                   <TableRow key={item.symbol} className="hover:bg-muted/50 transition-colors">
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="relative h-8 w-8 rounded-full overflow-hidden border-2 border-gray-100">
+                        <div className="relative h-8 w-8 rounded-full overflow-hidden border-2 border-border">
                           {item.logoUrl ? (
                             <img
                               src={item.logoUrl}
@@ -52,7 +52,7 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gray-200" />
+                            <div className="w-full h-full bg-muted" />
                           )}
                         </div>
                         <div className="flex flex-col">
@@ -68,7 +68,7 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                         className={
                           item.tradingValueGrowth2Y > 0
                             ? 'bg-blue-100 text-blue-700'
-                            : 'bg-gray-100 text-gray-700'
+                            : 'bg-muted text-muted-foreground'
                         }
                       >
                         {item.tradingValueGrowth2Y > 0 ? '+' : ''}
@@ -84,7 +84,7 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                             ? 'bg-green-100 text-green-700'
                             : item.totalReturn2Y < 0
                               ? 'bg-red-100 text-red-700'
-                              : 'bg-gray-100 text-gray-700'
+                              : 'bg-muted text-muted-foreground'
                         }
                       >
                         {item.totalReturn2Y > 0 ? '+' : ''}

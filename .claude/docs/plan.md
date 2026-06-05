@@ -1,301 +1,263 @@
-# plan.md — Revolut 디자인 시스템 적용
+# plan.md — 기능 확장 계획
 
-## 목표
-
-`DESIGN.md`에 정의된 Revolut 스타일 디자인 토큰 및 컴포넌트 스타일을 프로젝트에 이식한다.
-현재 teal/sea 테마(glassmorphism)를 Revolut의 **흑/백 두 모드 캔버스 + 코발트 바이올렛** 시스템으로 교체한다.
+> 범위: **분석 기능 심화** + **신규 데이터/시각화**
+> 기준 지식: `research.md` · 작업 규칙: `rules.md`(신규 컴포넌트는 semantic token 등 규칙 준수)
+> 디자인 시스템 적용(Revolut)은 완료 — `done.md` 참조.
 
 ---
 
-## 구현 제약사항 ⚠️
+## 0. 선행 작업 — lib 리팩터링 (착수 전 권고)
 
-### 인라인 스타일 금지
+기능 확장(Phase 3·5·6)이 "자산별 수익률 시계열" 위에 세워지는데 기반 함수가 깨져 있어 선결 필요.
 
-`style={{ ... }}` 또는 `style="..."` 형태의 인라인 스타일을 절대 사용하지 않는다.
-모든 스타일은 Tailwind 유틸리티 클래스로만 작성한다.
+- **버그 수정 + 단위 테스트**
+  - `backtestCalculator.ts` `calculateCumulativeReturn` — `return`이 for 루프 안에 있어 1개만 반환
+  - `backtestCalculator.ts` `getPerETFMonthlyReturns` — 월 키 문자열을 symbol로 인덱싱(오류)
+- **중복 제거**: 월간 시뮬레이션 로직이 `backtestCalculator.ts`와 `usePortfolioSimulationMonthly.ts`에 이중 존재 → 단일화. `lib/utils copy.ts`·`DEFAULT_TICKERS` 중복 제거
+- **도메인 폴더**: 신규 계산 모듈은 `lib/finance/`(가칭)로 모아 평면 lib 방지
+- **에러 처리**: 서비스의 `catch → []/null` 패턴이 "없음/장애"를 혼동 → 구분
+- `bubbleChart.tsx`의 `next/dynamic` 잔재 제거(`lazy + Suspense`)
 
-```tsx
-// ❌ 금지
-<div style={{ color: '#494fdf', fontSize: '14px' }}>
+---
 
-// ✅ 올바른 방법
-<div className="text-primary text-sm">
-```
+## 1. 요구사항 요약
 
-유일한 예외는 JS에서 동적으로 계산된 값만 필요한 경우(예: ApexCharts 옵션 객체)로,
-그때도 `getComputedStyle()`로 CSS 변수 값을 읽어 Tailwind/CSS 변수 시스템과 연동한다.
+### 확장 방향 1: 분석 기능 심화
+- 벤치마크 비교 강화 (현재 부분 구현)
+- 롤링 수익률 / 롤링 변동성 시각화
+- 자산 간 상관관계 매트릭스
+- 드로다운 차트 (Underwater Plot)
+- 세부 리스크 지표 확장 (Sortino, Calmar, Beta, Alpha)
+- 연도별/기간별 수익률 분해
 
-### 기존 Tailwind · 폰트 시스템 존중
+### 확장 방향 2: 신규 데이터/시각화
+- 배당 분석 (`etf_prices.dividend` 필드 활용)
+- 섹터 비중 시각화 (`etf_sector_weights` 테이블 활용)
+- ETF 상세 페이지 신설 (holdings, sectors)
+- 시장 히트맵 컴포넌트 연결 (`heatMapChart.tsx` 재활용)
+- 트리맵/버블차트 확장 활용
 
-`src/styles.css`에 이미 정의된 토큰과 폰트를 그대로 사용한다. 새로운 폰트를 추가하거나
-CSS 변수를 임의로 추가하지 않는다.
+### 현재 구현 상태
 
-| 항목 | 현재 설정 | 조치 |
+| 항목 | 상태 | 비고 |
+|------|------|------|
+| 벤치마크 비교 | **부분 구현** | `useGetBenchmarks`, `benchmarkService.server.ts` 존재. 포트폴리오 vs VOO/SPY 차트 작동 중 |
+| 기본 리스크 지표 | **구현됨** | CAGR, MDD, Volatility, Sharpe (`backtestCalculator.ts`, `riskCalculator.ts`) |
+| 섹터 데이터 | **DB에 존재** | `etf_sector_weights`, ETFService에서 조회 중이나 UI 미노출 |
+| Holdings 데이터 | **DB에 존재** | `etf_holdings`, ETFService에서 조회 중이나 UI 미노출 |
+| 배당 데이터 | **DB에 존재** | `etf_prices.dividend`, `etf_prices_monthly.dividend`, 미활용 |
+| 히트맵 차트 | **컴포넌트 존재** | `heatMapChart.tsx` 래퍼 있음 |
+| 트리맵 차트 | **사용 중** | `usTreeMap.tsx`에서 시장 분석에 활용 |
+
+---
+
+## 2. 설계 결정 사항
+
+### 2.1 재사용 가능한 기존 자산
+
+| 자산 | 파일 경로 | 재사용 방안 |
+|------|-----------|-------------|
+| 차트 래퍼 | `src/components/chart/` | lineChart, heatMapChart, bubbleChart, pieChart, treeMapChart 재활용 |
+| 계산 로직 | `src/lib/backtestCalculator.ts` | calculateDailyReturns, calculatMaximumDrawdown, calculateCAGR 확장 기반 |
+| 리스크 계산 | `src/lib/riskCalculator.ts` | calcETFRiskReturn 확장하여 Sortino, Calmar 추가 |
+| 시뮬레이션 훅 | `src/lib/hooks/usePortfolioSimulationMonthly.ts` | 롤링 계산 로직 추가 시 참조 |
+| ETF 서비스 | `src/lib/server/etfService.server.ts` | getETFList에서 이미 holdings/sectors 조회 중 |
+| 벤치마크 서비스 | `src/lib/server/benchmarkService.server.ts` | 기간별 벤치마크 데이터 조회 |
+| DTO 타입 | `src/interface/dto/` | ETFInfoDTO(holdings, sectors), ETFPriceMonthlyDTO(dividend) |
+| Query Keys | `src/lib/hooks/query/keys.ts` | 신규 키 추가 확장 |
+
+### 2.2 신규 필요 항목
+
+| 항목 | 필요 여부 | 상세 |
 |------|-----------|------|
-| 기본 폰트 | `--font-sans: 'Inter', 'Geist Variable', sans-serif` | 그대로 유지 |
-| Heading 폰트 | `--font-heading: 'Inter', 'Geist Variable', sans-serif` | 그대로 유지 |
-| Aeonik Pro | DESIGN.md 레퍼런스용 — 미사용 | Inter로 대체, `tracking-tight` 적용 |
-| 색상 토큰 | `--primary`, `--muted`, `--border` 등 CSS 변수 | 모두 Tailwind semantic class로만 참조 |
+| 새 DB 테이블 | 불필요 | 기존 테이블로 모든 기능 구현 가능 |
+| 새 계산 함수 | 필요 | Sortino, Calmar, Beta, Alpha, 상관계수, 롤링 계산 |
+| 새 서버 함수 | 필요 | 배당 조회, 개별 ETF 상세 조회 |
+| 새 라우트 | 필요 | `/etf/$symbol` (ETF 상세) |
+| 새 컴포넌트 | 필요 | 상관관계 매트릭스, 드로다운 차트, 배당 차트, 섹터 파이차트 |
 
-Revolut 디자인은 **레퍼런스**다. 색상값·컴포넌트 규격은 DESIGN.md를 따르되,
-구현은 반드시 기존 Tailwind 변수(`bg-primary`, `text-muted-foreground`, `border-border` 등)로 표현한다.
+### 2.3 기능 선별 (구현 가치 기준)
 
----
+**우선 구현 (높은 가치, 낮은 복잡도)**
+1. 드로다운 차트 (Underwater Plot) — 기존 시뮬레이션 데이터 재활용
+2. 연도별 수익률 히트맵 — heatMapChart + 시뮬레이션 데이터 가공
+3. 섹터 비중 시각화 — 기존 데이터 + pieChart
+4. ETF 상세 페이지 — 기존 ETFService 데이터 + 새 라우트
 
-## 설계 결정 사항
+**2차 구현 (중간 가치/복잡도)**
+5. 롤링 수익률/변동성 차트
+6. 배당 분석
+7. 추가 리스크 지표 (Sortino, Calmar)
 
-### Two-mode Canvas 재해석 (SPA 컨텍스트)
-
-Revolut 마케팅 사이트의 dark/light 전환을 SPA 앱에서 다음과 같이 해석:
-
-| 영역 | Canvas Mode | 적용 근거 |
-|------|-------------|-----------|
-| 로그인 페이지 | `canvas-dark` (full page) | 첫인상, 브랜드 히어로 |
-| GNB 사이드바 | `canvas-dark` (항상) | `bg-sidebar: #000000` 유지 |
-| 메인 콘텐츠 영역 | `canvas-light` (기본) | 데이터 가독성 우선 |
-| 특별 강조 섹션 | `canvas-dark` (선택적) | 빈 상태 CTA 등 필요시만 |
-
-### 컴포넌트 규격 결정
-
-| 컴포넌트 | 현재 | 목표 |
-|----------|------|------|
-| Button default | `h-9` (36px) | `h-12` (48px) |
-| Button lg | `h-12` | `h-14` (56px) |
-| Button sm | `h-7` | `h-9` (36px) |
-| Card radius | `rounded-lg` | `rounded-xl` (20px) |
-| Input height | `h-14` (56px) | 유지 |
-
-### 차트 전략
-
-- 앱 기본이 light canvas이므로 차트도 light 유지
-- 툴팁: `bg-card rounded-lg border border-border` (shadow 제거)
-- grid 색상: `#e2e2e7` (border 토큰)
-- ApexCharts는 JS에서 색상 설정 → `getComputedStyle()`로 CSS 변수 값 추출하거나 상수 관리
-
-### 하드코딩 색상 교체 원칙
-
-| 하드코딩 | Semantic Token |
-|----------|----------------|
-| `bg-white` | `bg-background` 또는 `bg-card` |
-| `text-gray-900` | `text-foreground` |
-| `text-gray-600` | `text-muted-foreground` |
-| `border-gray-200` | `border-border` |
-| `bg-gray-50` | `bg-muted` |
-| `bg-gray-100` | `bg-secondary` |
+**3차 구현 (높은 가치, 높은 복잡도)**
+8. 자산 간 상관관계 매트릭스
+9. Beta/Alpha 계산
 
 ---
 
-## 작업 목록
+## 3. 구현 태스크 목록 (우선순위 순)
 
-### Phase 1 — 디자인 토큰 (CSS 변수 교체) ✅
+### Phase 1: 기존 데이터 활용 시각화 (의존성 없음)
 
-**파일:** `src/styles.css` — **완료**
+#### Task 1.1: 드로다운 차트 (Underwater Plot)
+- 목적: 포트폴리오 최고점 대비 하락률 시계열 시각화
+- 데이터: 기존 `PortfolioSimulationMonthData[]` 재활용
+- 계산: `src/lib/backtestCalculator.ts`에 `calculateDrawdownSeries(portfolioValues: number[]): number[]` 추가
+- 컴포넌트: `src/components/backtesting/drawdownChart.tsx` (LineChart 래퍼, 음수 영역 fill)
+- 훅: 불필요 (useMemo로 파생)
+- 라우트: `backtesting/index.tsx`, `portfolio/$id.tsx`에 추가
+- 작업량: 소
 
-- Inter 폰트 로드 ✅
-- Revolut 색상 토큰 CSS 변수 정의 ✅
-- shadcn 변수 리매핑 ✅
-- `.dark` 모드 토큰 ✅
-- border-radius scale (`--radius-sm/md/lg/xl`) ✅
-- 배경 radial-gradient 제거, 단색 배경 ✅
+#### Task 1.2: 연도별 수익률 히트맵
+- 목적: 연도/월별 수익률 히트맵
+- 데이터: 기존 `PortfolioSimulationMonthData[]`
+- 계산: `transformToYearlyHeatmap(monthlyData): HeatmapSeries[]` (`backtestCalculator.ts`)
+- 컴포넌트: `src/components/backtesting/yearlyReturnHeatmap.tsx` (HeatMapChart 래퍼)
+- DTO: `src/interface/dto/portfolio.ts`에 `YearlyReturnData` 추가
+- 라우트: `backtesting/index.tsx`, `portfolio/$id.tsx`
+- 작업량: 소
 
----
+#### Task 1.3: 섹터 비중 시각화
+- 목적: 포트폴리오 내 ETF 섹터 비중 합산 시각화
+- 데이터: 기존 ETFInfoDTO의 `sectors` (ETFService에서 조회 중)
+- 계산: `src/lib/portfolioAnalyzer.ts`(신규)에 `aggregateSectorWeights(assets): SectorWeight[]`
+- 컴포넌트: `src/components/portfolio/sectorPieChart.tsx` (PieChart 래퍼)
+- 훅: `src/lib/hooks/useSectorAggregation.ts` (신규)
+- 라우트: `portfolio/$id.tsx`
+- 작업량: 중
 
-### Phase 2 — shadcn/ui 기반 컴포넌트 규격 조정
+### Phase 2: ETF 상세 페이지 (Phase 1.3 후)
 
-#### 2-1. Button (`src/components/ui/button.tsx`)
+#### Task 2.1: ETF 상세 페이지 라우트
+- 목적: 개별 ETF 정보/holdings/sectors/가격 추이
+- 라우트: `src/routes/_authenticated/etf/$symbol.tsx` (신규)
+- 서버 함수: `src/lib/server/functions/etf.ts`에 `getETFDetailFn(symbol)`
+- 서비스: ETFService에 `getETFDetail(symbol): ETFDetailDTO`
+- 컴포넌트:
+  - `src/components/etf/etfHeader.tsx`
+  - `src/components/etf/holdingsTable.tsx`
+  - `src/components/etf/sectorChart.tsx` (Task 1.3 재활용)
+  - `src/components/etf/priceChart.tsx`
+- Query Key: `queryKeys.etfDetail: ['etf-detail']`
+- loader에서 `ensureQueryData` 패턴 적용 (SSR 프리페치)
+- 작업량: 중
 
-- `default` size: `h-9` → `h-12` (48px)
-- `lg` size: `h-12` → `h-14` (56px)
-- `sm` size: `h-7` → `h-9` (36px)
-- `icon` size: `size-9` → `size-12`
-- `icon-sm` size: `size-7` → `size-9`
+#### Task 2.2: ETF 상세 링크 연결
+- 목적: 포트폴리오 자산 목록 → ETF 상세 이동
+- 변경: `portfolio/$id.tsx`, 자산 목록 컴포넌트
+- 작업량: 소
 
-#### 2-2. Card (`src/components/ui/card.tsx`)
+### Phase 3: 롤링 분석 및 추가 지표 (Phase 1 후)
 
-- `rounded-lg` → `rounded-xl` (20px) 확인/수정
+#### Task 3.1: 롤링 수익률/변동성 계산
+- 계산: `src/lib/rollingCalculator.ts`(신규)
+  - `calculateRollingReturn(monthlyReturns, window): number[]`
+  - `calculateRollingVolatility(monthlyReturns, window): number[]`
+- 작업량: 중
 
-#### 2-3. Badge (`src/components/ui/badge.tsx`)
+#### Task 3.2: 롤링 차트 컴포넌트
+- 컴포넌트: `src/components/backtesting/rollingChart.tsx` (LineChart, 듀얼 Y축)
+- 라우트: `portfolio/$id.tsx`
+- 작업량: 중
 
-- `rounded-full` 확인
-- variant 색상 Revolut 토큰으로 정리
+#### Task 3.3: Sortino/Calmar 비율
+- 계산: `src/lib/riskCalculator.ts` 확장
+  - `calculateSortinoRatio(monthlyReturns, riskFreeRate): number`
+  - `calculateCalmarRatio(cagr, mdd): number`
+- DTO: `PortfolioMetricsDTO` 확장 또는 `ExtendedMetricsDTO` 신설
+- 컴포넌트: `portfolioMetrics.tsx` 지표 카드 추가
+- 작업량: 소
 
----
+### Phase 4: 배당 분석 (Phase 1-3과 병렬 가능)
 
-### Phase 3 — GNB Sidebar Polish
+#### Task 4.1: 배당 데이터 조회 서비스
+- 서비스: `etfService.server.ts`에 `getDividendHistory(symbols, startDate, endDate): DividendDataDTO[]`
+- DTO: `src/interface/dto/etf.ts`에 `DividendDataDTO`
+- 서버 함수: `etf.ts`에 `getDividendsFn`
+- Query Key: `queryKeys.dividends: ['dividends']`
+- 작업량: 중
 
-**파일:** `src/components/gnb.tsx`
+#### Task 4.2: 배당 분석 시각화
+- 컴포넌트:
+  - `src/components/etf/dividendChart.tsx` (연간 배당금 바 차트)
+  - `src/components/portfolio/dividendSummary.tsx` (포트폴리오 배당 요약)
+- 라우트: `etf/$symbol.tsx`, `portfolio/$id.tsx`
+- 작업량: 중
 
-#### 3-1. Active 라우트 표시
+### Phase 5: 상관관계 분석 (Phase 3 후)
 
-- `Link` 컴포넌트에 `activeProps` 추가 또는 `useMatchRoute()` 활용
-- Active 스타일: `bg-sidebar-accent` + 좌측 코발트 accent bar (3px, `bg-primary`)
-- 중첩 라우트 (`/portfolio/$id`) 에서 부모 (`/portfolio`)도 active 처리 확인
+#### Task 5.1: 상관계수 계산
+- 계산: `src/lib/correlationCalculator.ts`(신규)
+  - `calculateCorrelationMatrix(assetReturns: Map<string, number[]>): CorrelationMatrix`
+- DTO: `src/interface/dto/analysis.ts`(신규)에 `CorrelationMatrix`
+- 작업량: 중
 
-#### 3-2. 레이아웃 Polish
+#### Task 5.2: 상관관계 매트릭스 히트맵
+- 컴포넌트: `src/components/portfolio/correlationHeatmap.tsx` (HeatMapChart, -1~1 색상 스케일)
+- 라우트: `portfolio/$id.tsx`
+- 작업량: 중
 
-- 네비게이션 아이템 높이 통일 (`h-11` = 44px)
-- 텍스트 스타일: `text-sm font-medium` (현재 `font-semibold`에서 완화)
-- 아이콘 크기: 닫힌 상태 `size-6` (24px)
-- padding: `px-4` → `px-6`으로 로고 영역 여유 추가
+### Phase 6: Beta/Alpha 분석 (선택적, Phase 5 후)
 
----
-
-### Phase 4 — 로그인 페이지 (Full Dark Canvas)
-
-**파일:** `src/routes/login.tsx`
-
-- 최상위에 `dark` 클래스 추가 (full page dark canvas)
-- `bg-background` (dark에서 `#000000`) 유지
-- 헤딩: `text-foreground` (dark에서 `#ffffff`), `text-3xl font-medium tracking-tight`
-- 게스트 로그인 버튼: `variant="default"` (dark에서 흰 pill on 검정)
-- Google 로그인 버튼: `variant="outline"` (dark에서 border-white/12)
-- 버튼 size: `size="lg"` (56px)
-- 레이아웃: 중앙 정렬, `max-w-md`
-
----
-
-### Phase 5 — Home Dashboard
-
-**파일들:** `src/components/home/`, `src/routes/_authenticated/index.tsx`
-
-#### 5-1. TitleComponent (`src/components/home/titleComponent.tsx`)
-
-- 헤딩: `text-3xl font-medium tracking-tight`
-- 서브텍스트: `text-sm text-muted-foreground tracking-wide`
-- 게스트 알림: `Badge` 컴포넌트로 교체
-
-#### 5-2. PortfolioPresets (`src/components/home/portfolioPresets.tsx`)
-
-- 이모지 `📋` → Lucide `Layers` 또는 `LayoutGrid` 아이콘으로 교체
-- Risk 태그: `Badge` 컴포넌트 사용
-- 각 preset hover: `bg-muted` 배경
-- ArrowRight 버튼: `variant="ghost"` + hover `bg-muted`
-
-#### 5-3. PortfolioList (`src/components/home/portfolioList.tsx`)
-
-- 하드코딩 색상 제거 → semantic token
-- 빈 상태 CTA: `Button size="lg"`
-- 카드 내부 패딩: `p-6`
-
-#### 5-4. BenchmarkCharts (`src/components/home/benchmarkCharts.tsx`)
-
-- 이모지 `🎯` → Lucide `Target` 아이콘
-- 차트 툴팁: `bg-card rounded-lg border border-border` (shadow 제거)
-- grid 색상: `#e2e2e7`
-
-#### 5-5. Index 페이지 레이아웃 (`src/routes/_authenticated/index.tsx`)
-
-- 섹션 간 간격: `space-y-8`
-
----
-
-### Phase 6 — Backtesting Page
-
-**파일들:** `src/components/backtesting/`, `src/routes/_authenticated/backtesting/index.tsx`
-
-#### 6-1. 페이지 타이틀 스타일
-
-- `text-gray-900` → `text-foreground`
-- `text-gray-600` → `text-muted-foreground`
-- `tracking-tight` 추가
-
-#### 6-2. PortfolioBuilder (`src/components/backtesting/portfolioBuilder.tsx`)
-
-- `bg-white` → `bg-card`
-- `border-gray-200` → `border-border`
-- `text-gray-700/600` → semantic tokens
-- 빈 상태 dashed border: `border-border`
-
-#### 6-3. PortfolioMetrics (`src/components/backtesting/portfolioMetrics.tsx`)
-
-- `bg-white` → `bg-card`
-- `border-gray-200` → `border-border`
-- `bg-gray-50` → `bg-muted`
-- `text-gray-600/700/800/900` → semantic tokens
-- 성과 지표 카드: `rounded-xl` 적용
-- 툴팁: `bg-card border border-border rounded-lg` (shadow 제거)
-- grid 색상: `var(--border)`
-
-#### 6-4. PortfolioSetting (`src/components/backtesting/portfolioSetting.tsx`)
-
-- 동일 하드코딩 색상 교체 패턴 적용
+#### Task 6.1: Beta/Alpha 계산
+- 계산: `src/lib/regressionCalculator.ts`(신규)
+  - `calculateBeta(portfolioReturns, benchmarkReturns): number`
+  - `calculateAlpha(portfolioReturn, beta, benchmarkReturn, riskFreeRate): number`
+- 서비스: 벤치마크 월간 수익률 조회 (`benchmark_data.monthly_return` 활용)
+- 작업량: 중
 
 ---
 
-### Phase 7 — Market Page
+## 4. 주의사항 및 위험 요소
 
-**파일들:** `src/components/market/`, `src/routes/_authenticated/market/index.tsx`
+### 4.1 데이터
+- **dividend 필드 NULL**: 일부 ETF 배당 데이터 없음 → "데이터 없음" 처리
+- **섹터 데이터 불완전**: Optional 처리
+- **월간 데이터 간극**: 기존 `getCommonMonths` 활용
+- **벤치마크 기간 불일치**: 포트폴리오 기간과 정렬 필요
 
-#### 7-1. CardTicker (`src/components/market/cardTicker.tsx`)
+### 4.2 성능
+- **상관관계 O(N^2)**: 10개 이상 자산 시 서버 사이드 계산 고려
+- **롤링 계산**: 월간 데이터 기준 적정, 클라이언트 useMemo 가능
+- **다중 차트**: ApexCharts 다중 인스턴스 메모리 부담 → Suspense + lazy loading
 
-- `border-gray-200` → `border-border`
-- `text-black bg-white` → `text-foreground bg-card`
-- hover: `bg-foreground text-background` (반전 효과)
+### 4.3 TanStack Start / SSR
+- **QueryClient 서버/클라이언트 불일치**: 새 Query는 `staleTime` 설정 주의 (기존 5분 패턴 준수)
+- **서버 함수 에러 핸들링**: `createServerFn` try-catch 필수 (hydration 실패 방지)
+- **ETF 상세 SSR**: `loader`에서 `ensureQueryData` 프리페치
 
-#### 7-2. CapSortedTable (`src/components/market/capSortedTable.tsx`)
+### 4.4 UI/UX
+- **차트 과밀**: 포트폴리오 상세 페이지 탭/아코디언 구분
+- **디자인 규칙 준수**: 새 컴포넌트는 `rules.md`의 semantic token·폰트 규칙 필수
+- **모바일 대응**: 히트맵/상관관계 매트릭스 반응형 처리
 
-- `bg-gray-100` → `bg-muted`
-- `border-gray-100` → `border-border`
-
-#### 7-3. 나머지 Market 컴포넌트
-
-- `raiseCard.tsx`, `lowerCard.tsx`, `hotCard.tsx`, `marketTrendTable.tsx`
-- 하드코딩 색상 확인 후 교체
-
-#### 7-4. 페이지 타이틀
-
-- `tracking-tight` 추가, semantic token 교체
-
----
-
-### Phase 8 — Portfolio Page
-
-**파일들:** `src/components/portfolio/`, `src/routes/_authenticated/portfolio/`
-
-#### 8-1. PortfolioListItem (`src/components/portfolio/portfolioListItem.tsx`)
-
-- `bg-white` → `bg-card`
-- `border-gray-200` → `border-border`
-- `text-gray-900/600/500` → semantic tokens
-- `shadow-sm hover:shadow-md` → 제거, hover 시 `border-ring` 또는 `bg-muted/50`
-
-#### 8-2. 포트폴리오 인덱스 (`src/routes/_authenticated/portfolio/index.tsx`)
-
-- h1 스타일: `text-3xl font-medium tracking-tight`
-- `text-gray-600` → `text-muted-foreground`
-
----
-
-### Phase 9 — 차트 및 전역 레이아웃
-
-#### 9-1. LineChart 기본 옵션 (`src/components/chart/lineChart.tsx`)
-
-- `fontFamily`: `'Inter', sans-serif`
-- 로딩 fallback: `bg-gray-200` → `bg-muted`
-- 기본 grid 색상: `#e2e2e7`
-
-#### 9-2. PageContainer (`src/components/container/pageContainer.tsx`)
-
-- 반응형 패딩: `p-4 md:p-6 lg:p-8` 고려
-
----
-
-## 구현 순서
+### 4.5 의존성 다이어그램
 
 ```
-Phase 1 (완료) → Phase 2 (기반) → Phase 3 (GNB) → Phase 4 (로그인)
-                                                          ↓
-                          Phase 5 (홈) → Phase 6-8 (나머지 페이지, 병렬 가능)
-                                                          ↓
-                                              Phase 9 (차트, 전역)
+Phase 0 (선행 리팩터링)
+         ↓
+Phase 1 (병렬 가능)
+├── Task 1.1: 드로다운 차트
+├── Task 1.2: 연도별 히트맵
+└── Task 1.3: 섹터 비중 시각화
+         ↓
+Phase 2 (Phase 1.3 후)
+├── Task 2.1: ETF 상세 페이지 ← Task 1.3 섹터 차트 재활용
+└── Task 2.2: ETF 링크 연결
+         ↓
+Phase 3 (Phase 1 후)
+├── Task 3.1: 롤링 계산 로직
+├── Task 3.2: 롤링 차트 ← Task 3.1 의존
+└── Task 3.3: Sortino/Calmar
+         ↓
+Phase 4 (병렬 가능)
+├── Task 4.1: 배당 서비스
+└── Task 4.2: 배당 시각화 ← Task 4.1 의존
+         ↓
+Phase 5 (Phase 3 후)
+├── Task 5.1: 상관계수 로직
+└── Task 5.2: 상관관계 히트맵 ← Task 5.1 의존
+         ↓
+Phase 6 (선택적, Phase 5 후)
+└── Task 6.1: Beta/Alpha
 ```
-
----
-
-## 리스크 및 주의사항
-
-- **Button size 변경**: `h-9` → `h-12`로 바꾸면 기존 레이아웃이 깨질 수 있음. 모든 버튼 사용처 확인 후 필요시 `size="sm"` 명시.
-- **TanStack Router active 상태**: 중첩 라우트(`/portfolio/$id`)에서 부모(`/portfolio`)도 active로 표시될 수 있음. `exact` 옵션 또는 `useMatchRoute()` 활용.
-- **ApexCharts CSS 변수**: JS에서 색상 설정이므로 CSS 변수 직접 사용 불가. `getComputedStyle()`로 런타임 추출 필요.
-- **dark mode 토글 없음**: 로그인 페이지만 `dark` 클래스 하드코딩. 추후 시스템 연동 시 구조 변경 필요.
-- **Aeonik Pro 미사용**: Inter로 대체, `letter-spacing: -0.02em` 적용 필수.

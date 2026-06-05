@@ -72,8 +72,8 @@ const getChartOptions = (startDate: Date, endDate: Date): ApexOptions => ({
         { locale: ko },
       )
 
-      let tooltipContent = `<div class="p-3 bg-white shadow-lg rounded-lg ">
-                      <div class="font-semibold text-gray-800 mb-3 text-center">${date}</div>
+      let tooltipContent = `<div class="p-3 bg-card border border-border rounded-lg ">
+                      <div class="font-semibold text-foreground mb-3 text-center">${date}</div>
                       <div class="space-y-2">
                       `
 
@@ -88,7 +88,7 @@ const getChartOptions = (startDate: Date, endDate: Date): ApexOptions => ({
         if (!isNaN(value)) {
           tooltipContent += `
                           <div class="flex items-center justify-between">
-                            <span class="text-sm font-medium text-gray-700">${seriesName}:</span>
+                            <span class="text-sm font-medium text-muted-foreground">${seriesName}:</span>
                             <span class="ml-2 font-bold " style="color:${seriesColor}">${value.toFixed(
                               2,
                             )}%</span>
@@ -214,7 +214,7 @@ function RouteComponent() {
         icon: <TrendingDown className="h-5 w-5" />,
         color: 'text-red-600',
       }
-    return { icon: <Minus className="h-5 w-5" />, color: 'text-gray-600' }
+    return { icon: <Minus className="h-5 w-5" />, color: 'text-muted-foreground' }
   }, [portfolioData])
 
   if (portfolioLoading) {
