@@ -23,7 +23,7 @@ Phase 3(롤링)·5(상관)·6(Beta)가 전부 "자산별 수익률 시계열" �
 
 ### 0.2 🟠 로직 중복 제거 ("진실의 원천" 단일화)
 - 월간 시뮬레이션이 `usePortfolioSimulationMonthly.ts:19-61`(buildPriceMap/getCommonMonths/shouldRebalance)와 `backtestCalculator.ts`(createMonthPriceMap/getCommonMonths/checkRebalanceCondition)에 **이중 구현** → 단일화.
-- `lib/utils copy.ts` = `utils.ts` 복사본(죽은 파일) 삭제.
+- ~~`lib/utils copy.ts` = `utils.ts` 복사본(죽은 파일) 삭제.~~ ✅ 완료
 - `DEFAULT_TICKERS` 중복(`resource.ts:1` ↔ `etfService.server.ts:19`) 단일화.
 - `rebalancePortfolio` vs `rebalancePortfolioForChart` 사실상 동일 → 통합.
 
@@ -36,17 +36,31 @@ Phase 3(롤링)·5(상관)·6(Beta)가 전부 "자산별 수익률 시계열" �
 ### 0.5 🟡 그 외 (확장 시 복리로 악화)
 - `getETFList`(`etfService.server.ts:27-39`)가 매 호출 전체 테이블 적재 → Phase 2.1은 `getETFDetail(symbol)` 단건 조회 신설(전체 로드 재사용 금지).
 - Query Key 평면 상수(`keys.ts`) → 팩토리(`{ all, detail(symbol) }`) 패턴. 파라미터 쿼리(배당·etf상세·상관) 증가 대비.
-- 오타/규칙: `matToDTO`(→map), `usePostPortfoiloSave`, `useDeleteProtfolio`, `calculatMaximumDrawdown`; mutation이 query 폴더에 있음(`usePostGuestLogin`); 저장 훅 중복(`useSavePortfolio` ↔ `usePostPortfoiloSave`); `riskCalculator.ts`만 prettier 미적용.
+- 오타/규칙(잔여): `matToDTO`(→map), `calculatMaximumDrawdown`, `interface/enum/rebanalceFrequency`(→rebalance); `riskCalculator.ts`만 prettier 미적용. ※ `usePostPortfoiloSave`(빈 파일) 삭제·`useDeleteProtfolio`→`useDeletePortfolio` 리네임·저장 훅 중복 제거는 ✅ 완료. 훅 네이밍/폴더 통일은 0.6, 서버 함수 위치 통일은 0.7 참조.
 - `bubbleChart.tsx`의 `next/dynamic` 잔재 제거(`lazy + Suspense`).
 
-### 0.6 착수 순서 (권고)
+### 0.6 🟡 훅 네이밍·폴더 컨벤션 통일 (구 "3번")
+React Query 훅이 HTTP 동사 prefix(`useGet*`/`usePost*`/`useDelete*`)와 도메인 동사(`useSavePortfolio`)를 혼용 → 한 쪽으로 통일. React Query 훅 특성상 HTTP 동사는 의미가 약하므로 **도메인 동사 한 가지**로 수렴 권장.
+- **명명 규칙 통일**: 조회 `use<Domain>(s)`(예: `useGetPortfolios`→`usePortfolios`, `useGetEtfInfos`→`useEtfInfos`), 변이 `use<Verb><Domain>`(예: `usePostGuestLogin`→`useGuestLogin`).
+- **query/mutation 폴더 분리 누수 정리**: mutation이 `hooks/query/`에 섞여 있음(`usePostGuestLogin`). 폴더 분리 규칙을 끝까지 지키거나(변이는 전부 `hooks/mutation/`), 폴더 분리를 폐기하고 평면화 — 둘 중 하나로 결정.
+- **약어 대소문자 통일**: `useGetEtfInfos`의 `Etf` ↔ 서비스 `ETFService`의 `ETF` 불일치 → 프로젝트 전역 표기를 `ETF`(또는 `Etf`) 하나로 고정.
+- 영향 범위: 각 훅 import 경로(routes·components 다수) 동시 수정 필요 → 리네임 시 전수 grep 후 일괄 변경.
+
+### 0.7 🟡 server 함수 위치·단어순서 통일 (구 "4번")
+`createServerFn` 래퍼가 두 위치로 분열: `server/functions/*.ts`(도메인별 묶음, suffix 없음) ↔ 루트의 `server/*Fn.ts`(`guestAuthFn.ts`·`sessionFn.ts`).
+- **위치 통일**: 루트 `*Fn.ts`를 `server/functions/`로 이동(`guestAuthFn.ts`→`functions/auth.ts`, `sessionFn.ts`→`functions/session.ts`). suffix 규칙도 통일.
+- **단어 순서 통일**: 같은 개념인데 `authGuestService`/`guestAuthFn`/`createGuestAccount`/`GuestLoginRes`로 흔들림 → `guest` 기준 `guestAuth*`로 정렬.
+- 영향 범위: `services.server.ts`·`usePostGuestLogin`·세션 사용처 import 경로 동시 수정.
+
+### 0.8 착수 순서 (권고)
 | 순위 | 조치 | 근거 |
 |------|------|------|
 | 1 | 0.1 버그 2건 수정 + 단위 테스트 | Phase 3/5/6 전체의 기반 |
 | 2 | 0.3 `lib/finance/` 신설 + 0.2 월간 시뮬레이션 단일화 | 중복 제거 + 평면 폴더 방지 |
-| 3 | 0.2 `utils copy.ts` 삭제·`DEFAULT_TICKERS` 단일화 | 죽은 코드/중복 제거 |
+| 3 | ~~0.2 `utils copy.ts`·빈 파일 삭제·오타 파일명 리네임~~ ✅ / `DEFAULT_TICKERS` 단일화 | 죽은 코드/중복 제거 |
 | 4 | 0.4 서비스 에러 Result/throw 구분 | "없음 vs 장애" 구별 |
-| 5 | 0.5 Query key 팩토리화·폴더/오타 정리 | 키 확장·중복 훅 정리 |
+| 5 | 0.5 Query key 팩토리화·오타 정리 | 키 확장 대비 |
+| 6 | 0.6 훅 네이밍/폴더 통일 + 0.7 server 함수 위치 통일 | 영향 범위 넓음, 한 번에 일괄 리네임 |
 
 ---
 
