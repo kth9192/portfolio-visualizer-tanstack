@@ -223,7 +223,7 @@ export const getCommonMonths = (
       // 모든 티커가 해당 월에 존재하며 유효한 가격을 가지는가
       return symbols.every((symbol) => {
         const price = monthPrices[symbol]
-        return price !== undefined && price > 0
+        return price > 0
       })
     })
 }
@@ -278,7 +278,7 @@ export const calculatePortfolioValueMonth = (
 ): number => {
   const assetValue = assets.reduce((total, asset) => {
     const shareCount = shares.get(asset.symbol) ?? 0
-    const price = monthPrices[asset.symbol] ?? 0
+    const price = monthPrices[asset.symbol]
     return total + shareCount * price
   }, 0)
 
