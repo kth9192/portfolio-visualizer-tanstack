@@ -1,4 +1,5 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import type { UseQueryOptions } from '@tanstack/react-query'
 import { queryKeys } from './keys'
 import { getPortfolioByIdFn } from '#/lib/server/functions/portfolio'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'

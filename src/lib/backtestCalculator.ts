@@ -1,5 +1,6 @@
 import type {
   BacktestingRes,
+  MonthlyBacktestAsset,
   MonthlyPriceData,
 } from '#/interface/dto/backtesting'
 import type { ETFPriceMonthlyDTO, ETFTimeSeriesDTO } from '#/interface/dto/etf'
@@ -202,7 +203,7 @@ export const createMonthPriceMap = (
       monthlyPriceMap[data.year_month] = {}
     }
 
-    monthlyPriceMap[data.year_month][data.symbol] = data.adj_close
+    monthlyPriceMap[data.year_month]![data.symbol] = data.adj_close
   })
 
   return monthlyPriceMap
@@ -511,8 +512,8 @@ function getPerETFMonthlyReturns(
   const returns: number[] = []
 
   for (let i = 1; i < sortedMonths.length; i++) {
-    const prevMonth = sortedMonths[i - 1][symbol]
-    const currentMonth = sortedMonths[i][symbol]
+    const prevMonth = priceMap[sortedMonths[i - 1]][symbol]
+    const currentMonth = priceMap[sortedMonths[i]][symbol]
 
     if (prevMonth && currentMonth && prevMonth > 0) {
       returns.push((currentMonth - prevMonth) / prevMonth)

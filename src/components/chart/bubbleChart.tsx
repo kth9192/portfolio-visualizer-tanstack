@@ -1,20 +1,12 @@
-import { ApexOptions } from "apexcharts";
-import dynamic from "next/dynamic";
-import React from "react";
+import type { ApexOptions } from 'apexcharts'
+import React, { lazy } from 'react'
 
-const ReactApexChart = dynamic(() => import("react-apexcharts"), {
-  ssr: false,
-  loading: () => (
-    <div className="animate-pulse bg-muted h-64 rounded">
-      차트 로딩 중...
-    </div>
-  ),
-});
+const ReactApexChart = lazy(() => import('react-apexcharts'))
 
 interface BubbleChartProps {
-  options?: ApexOptions;
-  series: ApexOptions["series"];
-  containerClass?: string;
+  options?: ApexOptions
+  series: ApexOptions['series']
+  containerClass?: string
 }
 
 function BubbleChart({ options, series, containerClass }: BubbleChartProps) {
@@ -27,7 +19,7 @@ function BubbleChart({ options, series, containerClass }: BubbleChartProps) {
       height="100%"
       width="100%"
     />
-  );
+  )
 }
 
-export default BubbleChart;
+export default BubbleChart

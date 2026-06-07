@@ -1,7 +1,6 @@
 import type { MarketRanking } from '#/interface/dto/market'
 import TreeMapChart from '#/components/chart/treeMapChart'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
-import type { ApexOptions } from 'apexcharts'
 import { Sparkles } from 'lucide-react'
 import { useMemo } from 'react'
 
@@ -53,6 +52,8 @@ function UsTreeMap({ stockRankings, yesterdayRankings }: UsTreeMapProps) {
     return [{ data }]
   }, [stockRankings, yesterdayRankings])
 
+  if (!chartData) return null
+
   return (
     <Card>
       <CardHeader>
@@ -63,13 +64,11 @@ function UsTreeMap({ stockRankings, yesterdayRankings }: UsTreeMapProps) {
       </CardHeader>
       <CardContent>
         <TreeMapChart
-          series={chartData as ApexOptions['series']}
-          options={
-            {
-              chart: { type: 'treemap' },
-              plotOptions: { treemap: { distributed: true, enableShades: false } },
-            } as ApexOptions
-          }
+          series={chartData}
+          options={{
+            chart: { type: 'treemap' },
+            plotOptions: { treemap: { distributed: true, enableShades: false } },
+          }}
         />
       </CardContent>
     </Card>

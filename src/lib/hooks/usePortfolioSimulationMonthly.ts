@@ -20,7 +20,7 @@ function buildPriceMap(data: ETFPriceMonthlyDTO[]): MonthlyPriceData {
   const map: MonthlyPriceData = {}
   for (const item of data) {
     if (!item.year_month || !item.symbol || item.adj_close <= 0) continue
-    if (!map[item.year_month]) map[item.year_month] = {}
+    map[item.year_month] ??= {}
     map[item.year_month][item.symbol] = item.adj_close
   }
   return map
@@ -35,7 +35,7 @@ function getCommonMonths(
     .sort()
     .filter((month) => {
       const prices = priceMap[month]
-      return prices && symbols.every((s) => (prices[s] ?? 0) > 0)
+      return symbols.every((s) => (prices[s] ?? 0) > 0)
     })
 }
 
@@ -73,7 +73,7 @@ function usePortfolioSimulationMonthly({
     const months = getCommonMonths(priceMap, assets)
     if (!months.length) return []
 
-    const firstPrices = priceMap[months[0]!]!
+    const firstPrices = priceMap[months[0]]
     let shares = new Map<string, number>(
       assets.map((a) => {
         const price = firstPrices[a.symbol] ?? 0
@@ -94,8 +94,8 @@ function usePortfolioSimulationMonthly({
     let prevValue = initialAmount
 
     for (let i = 0; i < months.length; i++) {
-      const yearMonth = months[i]!
-      const prices = priceMap[yearMonth]!
+      const yearMonth = months[i]
+      const prices = priceMap[yearMonth]
 
       if (shouldRebalance(yearMonth, i, setting.rebalanceFrequency)) {
         const total = assets.reduce(

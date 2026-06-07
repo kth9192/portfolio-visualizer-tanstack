@@ -1,6 +1,7 @@
 import { getBacktestingMonthly } from '#/lib/server/functions/backtesting'
 import type { ETFPriceMonthlyDTO } from '#/interface/dto/etf'
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import type { UseQueryOptions } from '@tanstack/react-query'
 import { queryKeys } from './keys'
 import type { BacktestingReq } from '#/interface/dto/backtesting'
 

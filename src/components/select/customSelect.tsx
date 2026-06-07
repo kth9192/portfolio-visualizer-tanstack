@@ -1,4 +1,10 @@
 import React, { useState } from 'react'
+
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
+import { Button } from '../ui/button'
+import { Checkbox } from '../ui/checkbox'
+import { cn } from '#/lib/utils'
+import { Check, ChevronDown } from 'lucide-react'
 import {
   Select,
   SelectContent,
@@ -6,11 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select'
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import { Button } from '../ui/button'
-import { Checkbox } from '../ui/checkbox'
-import { cn } from '#/lib/utils'
-import { Check, ChevronDown } from 'lucide-react'
 
 // 제네릭 아이템 타입 정의
 interface SelectItem<T> {
@@ -78,13 +79,13 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
 
     // 문자열에서 원래 값으로 변환하는 함수
     const stringToValue = (str: string): T | undefined => {
-      return items?.find((item) => valueToString(item.value) === str)?.value
+      return items.find((item) => valueToString(item.value) === str)?.value
     }
 
     // 선택된 아이템 찾기
     const selectedItem =
       value !== undefined
-        ? items?.find((item) => item.value === value)
+        ? items.find((item) => item.value === value)
         : undefined
 
     return (
@@ -106,7 +107,7 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
         </SelectTrigger>
 
         <SelectContent className={cn('', contentClass)}>
-          {items?.map((item, index) => (
+          {items.map((item, index) => (
             <SelectItem
               key={`${valueToString(item.value)}-${index}`}
               value={valueToString(item.value)}
@@ -125,12 +126,12 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
   const { value = [], onSelect } = props
 
   // 선택된 아이템들
-  const selectedItems = items?.filter((item) => value.includes(item.value))
+  const selectedItems = items.filter((item) => value.includes(item.value))
 
   // 표시할 텍스트 생성
   const getDisplayText = () => {
-    if (selectedItems?.length === 0) return placeholder
-    return `${selectedItems?.length}개 선택됨`
+    if (selectedItems.length === 0) return placeholder
+    return `${selectedItems.length}개 선택됨`
   }
 
   // 아이템 선택/해제 처리
@@ -156,7 +157,7 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
           aria-expanded={open}
           className={cn(
             'w-full justify-between text-left font-normal',
-            !selectedItems?.length && 'text-muted-foreground',
+            !selectedItems.length && 'text-muted-foreground',
             triggerClass,
           )}
           disabled={disabled}
@@ -168,7 +169,7 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
 
       <PopoverContent className={cn('w-full p-0', contentClass)} align="start">
         <div className="max-h-60 overflow-auto">
-          {items?.map((item, index) => {
+          {items.map((item, index) => {
             const isSelected = value.includes(item.value)
 
             return (

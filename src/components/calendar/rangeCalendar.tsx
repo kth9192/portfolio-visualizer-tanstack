@@ -9,12 +9,8 @@ import { format } from 'date-fns'
 import { ko } from 'date-fns/locale'
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import React from 'react'
-import {
-  DateRange,
-  DayPicker,
-  DropdownProps,
-  getDefaultClassNames,
-} from 'react-day-picker'
+import type { DateRange, DropdownProps } from 'react-day-picker'
+import { DayPicker, getDefaultClassNames } from 'react-day-picker'
 import {
   Select,
   SelectContent,
@@ -84,25 +80,15 @@ const RangeCalendar: React.FC<RangeCalendarProps> = ({
 
   const formatRange = (range: DateRange | undefined) => {
     if (!range?.from) return placeholder
-
-    if (range.from && !range.to) {
-      return format(range.from, 'yyyy년 MM월 dd일', { locale: ko })
-    }
-
-    if (range.from && range.to) {
-      return `${format(range.from, 'yyyy년 MM월 dd일', {
-        locale: ko,
-      })} - ${format(range.to, 'yyyy년 MM월 dd일', { locale: ko })}`
-    }
-
-    return placeholder
+    if (!range.to) return format(range.from, 'yyyy년 MM월 dd일', { locale: ko })
+    return `${format(range.from, 'yyyy년 MM월 dd일', { locale: ko })} - ${format(range.to, 'yyyy년 MM월 dd일', { locale: ko })}`
   }
 
   const handleSelect = (range: DateRange | undefined) => {
     onSelect?.(range)
 
     // 시작일과 종료일이 모두 선택되면 팝오버 닫기
-    if (range?.from && range?.to && range.from !== range.to) {
+    if (range?.from && range.to && range.from !== range.to) {
       setIsOpen(false)
     }
   }
@@ -142,7 +128,6 @@ const RangeCalendar: React.FC<RangeCalendarProps> = ({
             endMonth={currentMonth}
             classNames={{
               today: 'text-red-800 font-medium',
-              caption: 'flex justify-center pt-1 relative items-center',
               outside: 'opacity-20',
               range_start:
                 'bg-blue-700 text-white rounded-l-md border-blue-700',
@@ -155,18 +140,18 @@ const RangeCalendar: React.FC<RangeCalendarProps> = ({
             }}
             components={{
               Dropdown: CustomSelectDropdown,
-              Chevron: ({ className, orientation, ...props }) => {
+              Chevron: ({ className: chevronClassName, orientation, ...props }) => {
                 if (orientation === 'left') {
                   return (
                     <ChevronLeftIcon
-                      className={cn('size-4', className)}
+                      className={cn('size-4', chevronClassName)}
                       {...props}
                     />
                   )
                 }
                 return (
                   <ChevronRightIcon
-                    className={cn('size-4', className)}
+                    className={cn('size-4', chevronClassName)}
                     {...props}
                   />
                 )
@@ -176,7 +161,7 @@ const RangeCalendar: React.FC<RangeCalendarProps> = ({
           <div className="p-3 border-t border-pbaa-border">
             <div className="flex justify-between items-center">
               <div className="text-xs text-pbaa-textlight-caption">
-                {selected?.from && selected?.to
+                {selected?.from && selected.to
                   ? `${
                       Math.ceil(
                         (selected.to.getTime() - selected.from.getTime()) /
@@ -202,7 +187,7 @@ const RangeCalendar: React.FC<RangeCalendarProps> = ({
                   size="sm"
                   onClick={() => setIsOpen(false)}
                   className="h-7 px-2 text-xs bg-pbaa-primary-80 hover:bg-pbaa-primary-100"
-                  disabled={!selected?.from || !selected?.to}
+                  disabled={!selected?.from || !selected.to}
                 >
                   적용
                 </Button>

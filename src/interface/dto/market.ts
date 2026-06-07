@@ -36,7 +36,7 @@ export const createMarketAnalyzeData = (
 
 export interface MarketTradingValueTrend {
   symbol: string
-  shortName: string
+  shortName: string | undefined
   totalReturn2Y: number
   tradingValueGrowth2Y: number
   returnValueRatio: number
@@ -48,7 +48,6 @@ export const createMarketTradingValueTrend = (
 
 export interface MarketTrending extends MarketTradingValueTrend {
   logoUrl: string
-  shortName: string
 }
 
 export const createMarketTrending = (data: MarketTrending): MarketTrending => ({

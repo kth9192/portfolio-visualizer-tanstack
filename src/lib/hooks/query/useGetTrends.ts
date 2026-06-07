@@ -1,6 +1,7 @@
 import { getETFTrend } from '#/lib/server/functions/etf'
 import type { ETFPriceDTO } from '#/interface/dto/etf'
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import type { UseQueryOptions } from '@tanstack/react-query'
 import { queryKeys } from './keys'
 
 interface useGetTrendsProps {

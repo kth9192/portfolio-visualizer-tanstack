@@ -3,7 +3,7 @@ import { Badge } from '../ui/badge'
 
 function TitleComponent() {
   const { data: session } = authClient.useSession()
-  const name = session?.user?.name ?? ''
+  const name = session?.user.name ?? ''
   const isGuest = !name || name.includes('guest')
 
   return (

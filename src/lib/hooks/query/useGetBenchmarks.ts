@@ -1,5 +1,6 @@
 import { getBenchmark } from '#/lib/server/functions/benchmark'
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import type { UseQueryOptions } from '@tanstack/react-query'
 import { queryKeys } from './keys'
 import type { BenchmarkData } from '#/interface/dto/benchmark'
 import { format } from 'date-fns'

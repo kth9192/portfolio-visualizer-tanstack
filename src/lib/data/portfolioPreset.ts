@@ -1,7 +1,5 @@
-import {
-  createPortfolioAssetReqDTO,
-  type PortfolioPreset,
-} from '#/interface/dto/portfolio'
+import { createPortfolioAssetReqDTO } from '#/interface/dto/portfolio'
+import type { PortfolioPreset } from '#/interface/dto/portfolio'
 import { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
 import { RiskType } from '#/interface/enum/riskType'
 

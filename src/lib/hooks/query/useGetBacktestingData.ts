@@ -3,7 +3,8 @@ import type {
   BacktestingReq,
   BacktestingRes,
 } from '#/interface/dto/backtesting'
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import type { UseQueryOptions } from '@tanstack/react-query'
 import { queryKeys } from './keys'
 
 interface useGetBacktestingDataProps {
