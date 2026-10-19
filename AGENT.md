@@ -50,6 +50,8 @@
 - `plan.md`는 통독하지 않는다 — 맨 앞 전제·「열린 작업」을 읽고 거기서 고른 절만 편다.
 - `done.md`에 「무엇을 어떻게 바꿨는가」를 쓰지 않는다 — 커밋 메시지가 정본이다. 남길 것은 **검증 결과 · 외부 시스템 관측 · 기각된 안과 이유 · 여러 커밋에 걸친 경위**뿐이다.
 
+**문서·코드 변경 후 완료 전** `.agents/skills/doc-review/SKILL.md`로 변경된 주장·주석을 검토하고 `node scripts/doc-review-check.mjs --verify`를 실행한다. Stop 훅이 검토 기록 없는 편집 턴의 완료를 막는다. 훅이 로드되지 않은 환경에서는 편집 전에 `node scripts/doc-review-check.mjs --start`를 직접 실행한다. 로컬 기록은 `.doc-review/`(커밋하지 않음).
+
 ## 프로젝트 개요
 
 ETF 포트폴리오 백테스팅 및 AI 분석 플랫폼. 제품 방향·화면 역할은 `docs/product.md`, 기술 제약은 `docs/research.md`.

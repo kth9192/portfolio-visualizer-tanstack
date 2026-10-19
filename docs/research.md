@@ -9,6 +9,7 @@
 | 바꾸려는 것 | 읽을 절 |
 |---|---|
 | `vite.config.ts`·서버 엔트리·플러그인 | 개발 환경 |
+| 훅·문서 검토 게이트 | 개발 환경 → 문서 검토 게이트 |
 | SSR 데이터·Query 캐시·서버 함수 | TanStack Start 경계 |
 | 로그인·게스트·세션 | 인증 |
 | 수익률·CAGR·MDD·변동성·리밸런싱 | 계산 정의 |
@@ -24,6 +25,12 @@
 - 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(풀링)과 `DIRECT_URL`(마이그레이션용 직결)이 분리돼 있다.
 - Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
 - `prisma/seed.ts`는 템플릿 잔재(`todo` 모델 참조)라 `tsc`를 깬다.
+
+### 문서 검토 게이트
+
+- `scripts/doc-review-check.mjs`는 snipcut `scripts/doc-review-kit`에서 가져온 사본이다(2026-10-19). 정본은 snipcut 루트본이라 **게이트 로직을 고치면 양쪽에 반영**해야 한다. 이 저장소에서 다른 것은 `CHECKS` 배열 하나다.
+- 기준 커밋은 `.doc-review/baseline.json`(최초 `--start`), 이후는 마지막 receipt의 HEAD. 변경 목록은 그 커밋 대비 staged·unstaged·미추적을 합친다.
+- **한계**: 편집 훅(`Edit|Write`)을 거치지 않은 셸 편집은 게이트를 세우지 않고 알림만 남긴다. 내용의 진위는 보증하지 않는다 — 기록이 현재 파일 해시와 맞는지만 본다.
 
 ## TanStack Start 경계
 
