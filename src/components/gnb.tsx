@@ -5,13 +5,17 @@ import {
   FlaskConical,
   Home,
   LogOutIcon,
+  MenuIcon,
   PanelLeftClose,
   PanelLeftOpen,
+  XIcon,
 } from 'lucide-react'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 import CustomTooltip from './tooltip/customTooltip'
 import { Button } from './ui/button'
+import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from './ui/dialog'
 
 const NAV_ITEMS = [
   { to: '/' as const, icon: Home, label: 'Home', exact: true },
@@ -19,12 +23,16 @@ const NAV_ITEMS = [
   { to: '/market' as const, icon: BadgeDollarSign, label: '시장분석', exact: false },
 ]
 
-function Gnb() {
-  const [isOpen, setIsOpen] = useState(true)
+interface SidebarBodyProps {
+  isOpen: boolean
+  toggleButton: React.ReactNode
+  onNavigate?: () => void
+}
+
+/** 데스크톱 사이드바와 모바일 드로어가 함께 쓰는 메뉴 본문 */
+function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-
-  const handleToggleSidebar = () => setIsOpen(!isOpen)
 
   const handleSignOut = async () => {
     await authClient.signOut()
@@ -37,31 +45,22 @@ function Gnb() {
   }
 
   return (
-    <div
-      id="sidebar"
-      className={twMerge(
-        'flex flex-col h-full bg-sidebar text-sidebar-foreground py-4 transition-all duration-200',
-        isOpen ? 'w-64' : 'w-16',
-      )}
-    >
+    <>
       {/* 헤더 */}
       <div className={twMerge(
         'flex h-fit items-center mb-8 px-4',
         isOpen ? 'justify-between' : 'justify-center',
       )}>
         {isOpen && (
-          <Link to="/" className="text-sm font-semibold text-sidebar-foreground tracking-tight truncate">
+          <Link
+            to="/"
+            onClick={onNavigate}
+            className="text-sm font-semibold text-sidebar-foreground tracking-tight truncate"
+          >
             Portfolio Visualizer
           </Link>
         )}
-        <Button
-          onClick={handleToggleSidebar}
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0 hover:bg-sidebar-accent text-sidebar-foreground/70 hover:text-sidebar-foreground"
-        >
-          {isOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
-        </Button>
+        {toggleButton}
       </div>
 
       {/* 네비게이션 */}
@@ -72,6 +71,8 @@ function Gnb() {
             <Link
               key={to}
               to={to}
+              onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
               className={twMerge(
                 'relative flex h-11 items-center gap-3 px-3 rounded-lg text-sm font-medium transition-colors',
                 active
@@ -86,7 +87,7 @@ function Gnb() {
               <CustomTooltip content={<p>{label}</p>} disable={isOpen}>
                 <div className={twMerge('flex items-center gap-3', !isOpen && 'justify-center')}>
                   <Icon className="size-5 shrink-0" />
-                  {isOpen && <span>{label}</span>}
+                  {isOpen ? <span>{label}</span> : <span className="sr-only">{label}</span>}
                 </div>
               </CustomTooltip>
             </Link>
@@ -99,6 +100,7 @@ function Gnb() {
         type="button"
         variant="ghost"
         size="icon-sm"
+        aria-label="로그아웃"
         className={twMerge(
           'mt-auto text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent',
           isOpen ? 'ml-auto mr-2' : 'mx-auto',
@@ -107,7 +109,90 @@ function Gnb() {
       >
         <LogOutIcon className="size-5" />
       </Button>
-    </div>
+    </>
+  )
+}
+
+const ICON_BUTTON_CLASS =
+  'shrink-0 hover:bg-sidebar-accent text-sidebar-foreground/70 hover:text-sidebar-foreground'
+
+function Gnb() {
+  const [isOpen, setIsOpen] = useState(true)
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+
+  const handleToggleSidebar = () => setIsOpen(!isOpen)
+  const closeDrawer = () => setIsDrawerOpen(false)
+
+  return (
+    <>
+      {/* 데스크톱(md 이상): 접고 펼 수 있는 고정 사이드바 */}
+      <div
+        id="sidebar"
+        className={twMerge(
+          'hidden md:flex flex-col h-full shrink-0 bg-sidebar text-sidebar-foreground py-4 transition-all duration-200',
+          isOpen ? 'w-64' : 'w-16',
+        )}
+      >
+        <SidebarBody
+          isOpen={isOpen}
+          toggleButton={
+            <Button
+              onClick={handleToggleSidebar}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={isOpen ? '사이드바 접기' : '사이드바 펼치기'}
+              aria-expanded={isOpen}
+              aria-controls="sidebar"
+              className={ICON_BUTTON_CLASS}
+            >
+              {isOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
+            </Button>
+          }
+        />
+      </div>
+
+      {/* 모바일(md 미만): 상단 바 + 왼쪽 드로어 */}
+      <Dialog open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+        <header className="flex md:hidden h-14 shrink-0 items-center gap-2 px-2 bg-sidebar text-sidebar-foreground">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="메뉴 열기"
+            className={ICON_BUTTON_CLASS}
+            onClick={() => setIsDrawerOpen(true)}
+          >
+            <MenuIcon className="size-5" />
+          </Button>
+          <Link to="/" className="text-sm font-semibold tracking-tight truncate">
+            Portfolio Visualizer
+          </Link>
+        </header>
+        <DialogPortal>
+          <DialogOverlay className="md:hidden" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            className="fixed inset-y-0 left-0 z-50 flex md:hidden w-64 max-w-[80vw] flex-col bg-sidebar text-sidebar-foreground py-4 outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left"
+          >
+            <DialogTitle className="sr-only">메뉴</DialogTitle>
+            <SidebarBody
+              isOpen
+              onNavigate={closeDrawer}
+              toggleButton={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="메뉴 닫기"
+                  className={ICON_BUTTON_CLASS}
+                  onClick={closeDrawer}
+                >
+                  <XIcon className="size-5" />
+                </Button>
+              }
+            />
+          </DialogPrimitive.Content>
+        </DialogPortal>
+      </Dialog>
+    </>
   )
 }
 

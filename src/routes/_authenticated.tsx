@@ -15,9 +15,9 @@ export const Route = createFileRoute('/_authenticated')({
 
 function RouteComponent() {
   return (
-    <div className="flex h-screen">
+    <div className="flex flex-col md:flex-row h-dvh">
       <Gnb />
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto">
         <Outlet />
       </main>
     </div>
