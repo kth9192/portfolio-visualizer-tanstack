@@ -427,7 +427,7 @@ function PortfolioMetrics({
                       </span>
                     </div>
                   }
-                  contentClass="bg-black py-2"
+                  contentClass="py-2"
                 >
                   <InfoIcon className="size-3 " />
                 </CustomTooltip>
@@ -452,7 +452,7 @@ function PortfolioMetrics({
                       <span>고점 대비 최대 손실률을 의미한다.</span>
                     </div>
                   }
-                  contentClass="bg-black py-2"
+                  contentClass="py-2"
                 >
                   <InfoIcon className="size-3 " />
                 </CustomTooltip>
@@ -479,7 +479,6 @@ function PortfolioMetrics({
                       </span>
                     </div>
                   }
-                  contentClass="bg-black"
                 >
                   <InfoIcon className="size-3 " />
                 </CustomTooltip>
@@ -503,7 +502,6 @@ function PortfolioMetrics({
                       <span>높을 수록 단위 위험당 더 많을 수익을 의미</span>
                     </div>
                   }
-                  contentClass="bg-black"
                 >
                   <InfoIcon className="size-3 " />
                 </CustomTooltip>

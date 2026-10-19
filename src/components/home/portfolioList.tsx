@@ -1,9 +1,6 @@
-import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
 import useGetPortfolios from '#/lib/hooks/query/useGetPortfolios'
-import useGetTrends from '#/lib/hooks/query/useGetTrends'
 import { formatWithCommas } from '#/lib/utils'
-import { format } from 'date-fns'
 import { Link, useNavigate } from '@tanstack/react-router'
 import CustomSpinner from '../spinner/customSpinner'
 import CustomTooltip from '../tooltip/customTooltip'
@@ -24,27 +21,6 @@ function PortfolioList() {
     // isLoading: etfInfosLoading,
     // error: etfInfosError,
   } = useGetEtfInfos({})
-
-  const {
-    data: trends,
-    // isLoading: trendsLoading,
-    // error: trendsError,
-  } = useGetTrends({})
-
-  const getCurrentAmount = (portfolio: PortfolioDTO) => {
-    return formatWithCommas(
-      portfolio.assets
-        .reduce((acc, asset) => {
-          return (
-            acc +
-            asset.shares *
-              (trends?.find((item) => item.symbol === asset.symbol)
-                ?.adj_close ?? 0)
-          )
-        }, 0)
-        .toFixed(2),
-    )
-  }
 
   const handleMoveToCreatePortfolio = () => {
     navigate({ to: '/backtesting' })
@@ -89,7 +65,6 @@ function PortfolioList() {
               </span>
             </div>
             <div className="flex flex-col items-end gap-2">
-              {/* <div className="font-medium">{getCurrentAmount(portfolio)} $</div> */}
               <div className="font-medium">
                 {formatWithCommas(
                   Number(portfolio.metrics.finalAmount).toFixed(2),
@@ -104,7 +79,7 @@ function PortfolioList() {
                 {portfolio.assets.map((asset) => (
                   <li key={asset.id}>
                     <CustomTooltip
-                      contentClass="bg-black text-white p-2 rounded-md"
+                      contentClass="p-2 rounded-md"
                       content={
                         <div className="flex flex-col gap-2">
                           <div>{asset.symbol}</div>

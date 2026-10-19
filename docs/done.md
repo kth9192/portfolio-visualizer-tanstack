@@ -10,6 +10,7 @@
 | 2026-05-30~06-05 | [Revolut 디자인 시스템 적용](#design) |
 | 2026-06-05~07 | [lib 리팩터링 착수분](#lib) |
 | 2026-10-19 | [문서 체계 개편](#docs) |
+| 2026-10-19 | [디자인 규칙 기계화](#design-check) |
 
 <a id="migration"></a>
 
@@ -51,3 +52,12 @@ snipcut 저장소의 문서 체계를 가져왔다. 기준은 「저장소에서
 - plan 게이트를 「`src/**` 수정이면 무조건」에서 **위험 기준**으로 바꿨다.
 - **기각**: rules를 snipcut처럼 `rules/*.md`로 나누는 것 — R항목이 3개뿐이라 YAGNI. snipcut의 페어 방식(구현 코드는 사용자가 침)도 이번에는 넣지 않았다 — 사용자가 직접 정할 사항으로 남겼다.
 - 개편 중 코드 읽기로 계산 결함 2건(변동성 `√252`, 정수 연도 CAGR)을 새로 찾아 plan 「계산 버그」에 넣었다.
+
+<a id="design-check"></a>
+
+## 디자인 규칙 기계화 (2026-10-19)
+
+- 기존 위반 처리 방식은 사용자가 **「지금 전부 정리」**로 정했다. 기각된 안: 파일별 개수 기준선 고정(ratchet), 편집한 파일만 검사(snipcut `--post-edit` 방식).
+- 정리 중 판단: 툴팁 `bg-black`류는 `ui/tooltip.tsx` 기본값(`bg-foreground`)과 중복이라 덮어쓰기를 지웠다. Google 버튼은 dark 섹션 안이라 `bg-foreground text-background`로 기존 흰 버튼 모양을 유지했다.
+- 호출처가 없던 `rangeCalendar.tsx`(존재하지 않는 `pbaa-*` 토큰 사용, Next 시절 잔재)·`integrations/better-auth/header-user.tsx`(템플릿 잔재)는 토큰화 대신 삭제했다.
+- **화면 확인**: `/login`(Google 버튼 흰 배경·검은 글자·shadow 없음)과 404 페이지(foreground·muted-foreground)를 dev 서버에서 computed style로 확인. 인증 뒤 화면(툴팁·토스트·스피너·GNB·셀렉트)은 게스트 계정을 원격 DB에 만들게 되어 **확인하지 않았다** — 클래스 치환만 했다.

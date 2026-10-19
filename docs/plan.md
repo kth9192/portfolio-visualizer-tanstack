@@ -22,7 +22,6 @@ lib 리팩터링이 확장 기능의 선행 조건이다 — 확장 기능이 �
 | 2 | 시뮬레이션 단일화 | 1 다음. `lib/finance/` 신설과 함께 |
 | 3 | 서비스 에러 구분 | 미착수 |
 | 4 | 이름·위치 정리 | 영향 범위가 넓어 한 번에 일괄 처리 |
-| 5 | 타입 검사 통과 | 언제든. 기계 강제(`pnpm check`)의 전제 |
 
 ## 계산 버그
 
@@ -35,7 +34,7 @@ lib 리팩터링이 확장 기능의 선행 조건이다 — 확장 기능이 �
 ## 시뮬레이션 단일화
 
 - 월간 시뮬레이션이 `usePortfolioSimulationMonthly.ts`와 `backtestCalculator.ts`에 **이중 구현**이다.
-- `getPerETFMonthlyReturns`가 `backtestCalculator.ts`(호출처 0)와 `riskBubbleCard.tsx`(로컬 함수)에 따로 있다.
+- `getPerETFMonthlyReturns`가 `backtestCalculator.ts`(export만 하고 호출처 0)와 `riskBubbleCard.tsx`(로컬 함수)에 따로 있다.
 - `rebalancePortfolio` ↔ `rebalancePortfolioForChart` 사실상 동일. `DEFAULT_TICKERS`가 `resource.ts` ↔ `etfService.server.ts`에 중복.
 - `backtestCalculator.ts`가 520줄(구성·리밸런싱·수익률·지표·날짜 혼재) → `lib/finance/`로 도메인 분리.
 
@@ -50,10 +49,6 @@ lib 리팩터링이 확장 기능의 선행 조건이다 — 확장 기능이 �
 - 서버 함수 위치: 루트 `server/guestAuthFn.ts`·`sessionFn.ts`를 `server/functions/`로. 게스트 관련 이름을 `guestAuth*`로 정렬.
 - Query key 평면 상수 → 팩토리(`{ all, detail(id) }`).
 - 결정 지점: 훅 폴더를 query/mutation으로 끝까지 분리할지, 평면화할지 — 착수 시 묻는다.
-
-## 타입 검사 통과
-
-`tsc --noEmit` 실패 원인(2026-10-19): `prisma/seed.ts`의 `todo` 모델(템플릿 잔재), 미사용 import·변수 10여 건.
 
 ## 📦 보류 (착수 미정)
 

@@ -1,9 +1,8 @@
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { createPortfolioAnalysisInput } from '#/lib/ai/portfolioAgent'
 import { usePortfolioAgent } from '#/lib/hooks/usePortfolioAgent'
-import { set } from 'better-auth'
 import { Sparkles } from 'lucide-react'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 interface AiAnalyzePanelProps {
   portfolio: PortfolioDTO
@@ -14,10 +13,8 @@ function AiAnalyzePanel({ portfolio }: AiAnalyzePanelProps) {
   const {
     isLoading,
     streamingTxt,
-    messages,
     error,
     analyzeStreaming,
-    sendMessage,
     clearChat,
   } = usePortfolioAgent()
 

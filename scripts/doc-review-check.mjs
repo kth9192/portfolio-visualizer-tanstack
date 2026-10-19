@@ -102,7 +102,7 @@ async function readHook() {
 
 // 이 저장소의 정적 검사. **포팅 시 여기만 채운다** — 비워 두면 게이트는 검토 기록만 본다.
 // 없는 경로는 건너뛴다. 각 스크립트는 `--all`을 받고 위반 시 0이 아닌 코드로 끝나야 한다.
-const CHECKS = [];
+const CHECKS = ["scripts/design-check.mjs"];
 
 function checks() {
   for (const script of CHECKS) {

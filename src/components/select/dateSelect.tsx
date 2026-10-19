@@ -1,4 +1,3 @@
-import React from 'react'
 import YearSelect from './yearSelect'
 import MonthSelect from './monthSelect'
 

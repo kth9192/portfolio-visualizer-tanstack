@@ -1,5 +1,5 @@
 import type { ApexOptions } from 'apexcharts'
-import React, { lazy } from 'react'
+import { lazy } from 'react'
 
 const ReactApexChart = lazy(() => import('react-apexcharts'))
 

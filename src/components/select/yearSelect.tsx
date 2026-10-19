@@ -28,7 +28,7 @@ function YearSelect({ value, onSelectYear }: YearSelectProps) {
       mode="single"
       value={value}
       placeholder="연도 선택"
-      triggerClass="bg-background text-black"
+      triggerClass="bg-background text-foreground"
       contentClass="h-100"
       onSelect={(value) => {
         onSelectYear(value);

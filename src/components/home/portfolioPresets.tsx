@@ -2,7 +2,6 @@ import type { PortfolioPreset } from '#/interface/dto/portfolio'
 import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
 import { useId } from 'react'
-import { twMerge } from 'tailwind-merge'
 import { riskTypeToKorean } from '#/interface/enum/riskType'
 import CustomSpinner from '../spinner/customSpinner'
 import CustomTooltip from '../tooltip/customTooltip'
@@ -59,7 +58,7 @@ function PortfolioPresets() {
                     ) : (
                       <li key={asset.symbol} className="text-muted-foreground">
                         <CustomTooltip
-                          contentClass="bg-black text-white p-2 rounded-md"
+                          contentClass="p-2 rounded-md"
                           content={
                             <div className="flex flex-col gap-2">
                               <div>{asset.symbol}</div>

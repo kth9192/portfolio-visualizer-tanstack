@@ -8,7 +8,7 @@ function CustomSpinner({ className }: CustomSpinnerProps) {
   return (
     <div
       className={twMerge(
-        'animate-spin rounded-full border-2 border-gray-300 border-t-gray-900',
+        'animate-spin rounded-full border-2 border-muted border-t-foreground',
         className,
       )}
     />

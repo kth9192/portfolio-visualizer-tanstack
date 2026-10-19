@@ -10,8 +10,8 @@ import { TooltipProvider } from '#/components/ui/tooltip'
 function NotFound() {
   return (
     <div className="flex flex-col items-center justify-center h-screen gap-4">
-      <h1 className="text-4xl font-light text-gray-900">404</h1>
-      <p className="text-gray-500">페이지를 찾을 수 없습니다</p>
+      <h1 className="text-4xl font-light text-foreground">404</h1>
+      <p className="text-muted-foreground">페이지를 찾을 수 없습니다</p>
     </div>
   )
 }

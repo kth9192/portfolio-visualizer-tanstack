@@ -62,7 +62,7 @@ function MonthSelect({ value, onSelectMonth }: MonthSelectProps) {
       ]}
       value={value}
       placeholder="월 선택"
-      triggerClass="bg-background text-black"
+      triggerClass="bg-background text-foreground"
       contentClass="h-100"
       mode="single"
       onSelect={(value) => {

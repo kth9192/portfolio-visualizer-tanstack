@@ -23,7 +23,6 @@ function HotCard({ trendingData }: HotCardProps) {
             <CustomTooltip
               key={item.symbol}
               content={<div>{item.shortName}</div>}
-              contentClass="bg-black fill-black"
             >
               <div>
                 <span>{item.symbol}</span>

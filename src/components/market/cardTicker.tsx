@@ -7,7 +7,7 @@ interface CardTickerProps {
 
 function CardTicker({ item }: CardTickerProps) {
   return (
-    <CustomTooltip content={item.shortName} contentClass="fill-black bg-black">
+    <CustomTooltip content={item.shortName}>
       <div className="flex justify-center items-center border border-border text-foreground bg-card hover:bg-foreground hover:text-background rounded-full px-3 py-1 transition-colors duration-200 cursor-pointer">
         <span className="text-sm">{item.symbol}</span>
       </div>

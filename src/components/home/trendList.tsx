@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 
 import { differenceInDays } from 'date-fns'
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 import useGetTrends from '#/lib/hooks/query/useGetTrends'
 import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
@@ -86,10 +86,9 @@ function TrendList() {
 
       <div
         ref={scrollContainerRef}
-        className="overflow-x-auto scrollbar-hide cursor-grab select-none"
+        className={`overflow-x-auto scrollbar-hide select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         onMouseDown={handleMouseDown}
         onScroll={checkScrollability}
-        style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
       >
         {trendsLoading ? (
           <div className="flex flex-col items-center justify-center w-full gap-4 bg-card rounded-lg border border-border p-12">
@@ -124,7 +123,6 @@ function TrendList() {
                       </div>
                     }
                     triggerClass="text-muted-foreground text-sm cursor-help"
-                    contentClass="bg-black fill-black"
                   >
                     <span>
                       {
@@ -139,7 +137,6 @@ function TrendList() {
                   <div className="flex items-center gap-1">
                     <CustomTooltip
                       content={'가장 가까운 미국 시장 마감 후 가격입니다.'}
-                      contentClass="bg-black fill-black"
                     >
                       <span className=" cursor-help">
                         {trend.prices[1]?.adj_close?.toFixed(2)} ${' '}

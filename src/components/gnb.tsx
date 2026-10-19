@@ -50,7 +50,7 @@ function Gnb() {
         isOpen ? 'justify-between' : 'justify-center',
       )}>
         {isOpen && (
-          <Link to="/" className="text-sm font-semibold text-white tracking-tight truncate">
+          <Link to="/" className="text-sm font-semibold text-sidebar-foreground tracking-tight truncate">
             Portfolio Visualizer
           </Link>
         )}

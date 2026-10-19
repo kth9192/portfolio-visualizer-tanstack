@@ -43,15 +43,14 @@ export default function GoogleSignInButton({
   // Style variants
   const variantClasses = {
     default: `
-      bg-white text-gray-700 
-      hover:bg-gray-50
-      focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-      shadow-sm
+      bg-foreground text-background
+      hover:bg-foreground/90
+      focus:ring-2 focus:ring-ring focus:ring-offset-2
     `,
     outline: `
-      bg-transparent border-2 border-gray-300 text-gray-700
-      hover:bg-gray-50 hover:border-gray-400
-      focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
+      bg-transparent border-2 border-border text-foreground
+      hover:bg-muted
+      focus:ring-2 focus:ring-ring focus:ring-offset-2
     `,
   };
 

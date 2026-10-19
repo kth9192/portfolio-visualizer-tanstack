@@ -24,11 +24,12 @@
 - **`vite.config.ts`에 `nitro/vite` 플러그인을 넣지 않는다.** `src/entry-server.ts`를 자동 감지해 "ssr" 환경을 만들고 TanStack Start dev 미들웨어 설치를 건너뛴다. 관측 당시 TanStack Start v1.168.10은 srvx를 썼다. `package.json`의 `nitro` 의존성은 남아 있으나 플러그인으로는 쓰지 않는다.
 - 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(풀링)과 `DIRECT_URL`(마이그레이션용 직결)이 분리돼 있다.
 - Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
-- `prisma/seed.ts`는 템플릿 잔재(`todo` 모델 참조)라 `tsc`를 깬다.
+- 시드 스크립트는 없다 — 템플릿 잔재(`todo` 모델 참조)라 2026-10-19 삭제했다.
+- **`pnpm check`** = `tsc --noEmit` → `eslint .` → `design-check --all` → `vitest run --passWithNoTests`. 원래 `check`였던 prettier 검사는 `format:check`로 옮겼다(2026-10-19 기준 129개 파일이 미포맷이라 실패한다).
 
 ### 문서 검토 게이트
 
-- `scripts/doc-review-check.mjs`는 snipcut `scripts/doc-review-kit`에서 가져온 사본이다(2026-10-19). 정본은 snipcut 루트본이라 **게이트 로직을 고치면 양쪽에 반영**해야 한다. 이 저장소에서 다른 것은 `CHECKS` 배열 하나다.
+- `scripts/doc-review-check.mjs`는 snipcut `scripts/doc-review-kit`에서 가져온 사본이다(2026-10-19). 정본은 snipcut 루트본이라 **게이트 로직을 고치면 양쪽에 반영**해야 한다. 이 저장소에서 다른 것은 `CHECKS` 배열 하나다(`design-check.mjs` 등록).
 - 기준 커밋은 `.doc-review/baseline.json`(최초 `--start`), 이후는 마지막 receipt의 HEAD. 변경 목록은 그 커밋 대비 staged·unstaged·미추적을 합친다.
 - **한계**: 편집 훅(`Edit|Write`)을 거치지 않은 셸 편집은 게이트를 세우지 않고 알림만 남긴다. 내용의 진위는 보증하지 않는다 — 기록이 현재 파일 해시와 맞는지만 본다.
 
@@ -69,6 +70,8 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - **서체는 Pretendard 하나.** `public/fonts/` 로컬 `@font-face`(400/500/600/700). 신규 폰트 추가 금지. ApexCharts 옵션·툴팁 인라인 `font-family`도 Pretendard. Revolut 원본의 Aeonik Pro/Inter는 쓰지 않는다(Inter는 한 번 적용했다가 Pretendard로 되돌렸다).
 - **색은 semantic token만** — `bg-white`→`bg-background`/`bg-card`, `text-gray-900`→`text-foreground`, `text-gray-500/600`→`text-muted-foreground`, `border-gray-*`→`border-border`, `bg-gray-50/100`→`bg-muted`/`bg-secondary`, 반전 영역 `text-white`→`text-background`. 상승/하락 등 **의미색**(green/red/blue)은 예외로 유지.
 - **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
+- **기계 강제: `scripts/design-check.mjs`** — `src/`의 무채색 하드코딩(`white`·`black`·`gray`/`slate`/`zinc`/`neutral`/`stone`), `.tsx`의 `style={{`, Pretendard 외 `font-family`. 의미색과 문자열 HTML의 `style="..."`(차트 툴팁)은 보지 않는다. 예외는 스크립트의 `EXCEPTIONS`에만 두고 여기에 이유를 적는다:
+  - `ui/dialog.tsx`의 `bg-black/50` — 모달 스크림. 토큰은 모드에 따라 뒤집혀서 쓸 수 없다.
 - 크기: Button `rounded-full`, default `h-12`/lg `h-14`/sm `h-9`. Card `rounded-lg`(20px) + `border border-border`, shadow 미사용. Input `h-14`.
 - 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light.
 - 차트: light 유지. 툴팁 `bg-card border border-border rounded-lg`(shadow 없음), grid `#e2e2e7`.

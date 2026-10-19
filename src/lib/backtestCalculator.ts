@@ -504,7 +504,7 @@ export const getCommonDates = (pricesInfo: ETFTimeSeriesDTO[]): string[] => {
     .sort()
 }
 
-function getPerETFMonthlyReturns(
+export function getPerETFMonthlyReturns(
   priceMap: Record<string, Record<string, number>>,
   symbol: string,
 ): number[] {
