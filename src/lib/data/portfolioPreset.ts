@@ -76,7 +76,7 @@ export const PORTFOLIO_PRESETS: PortfolioPreset[] = [
       createPortfolioAssetReqDTO({ symbol: 'QQQ', weight: 0.4, shares: 0 }),
       createPortfolioAssetReqDTO({ symbol: 'VTI', weight: 0.2, shares: 0 }),
       createPortfolioAssetReqDTO({ symbol: 'VXUS', weight: 0.3, shares: 0 }),
-      createPortfolioAssetReqDTO({ symbol: 'TLT', weight: 0.05, shares: 0 }),
+      createPortfolioAssetReqDTO({ symbol: 'TLT', weight: 0.1, shares: 0 }),
     ],
   },
 ]
