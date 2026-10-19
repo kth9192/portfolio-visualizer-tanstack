@@ -1,0 +1,67 @@
+# 기술 기준과 확인된 제약
+
+> 제품 방향은 [product.md](product.md), 활성 작업은 [plan.md](plan.md), 재발 방지 기록은 [rules.md](rules.md). 이 문서는 **변경할 때 알아야 할 기술적 근거와 프로젝트 고유의 제약**을 기록한다. 실제 값은 코드가 정본이다.
+>
+> **코드 대조: 2026-10-19** (문서 체계 개편 시). 날짜가 붙은 외부 관측은 당시 버전의 결과다 — 의존성을 바꿀 때 다시 확인한다.
+
+## 필요한 근거 찾기
+
+| 바꾸려는 것 | 읽을 절 |
+|---|---|
+| `vite.config.ts`·서버 엔트리·플러그인 | 개발 환경 |
+| SSR 데이터·Query 캐시·서버 함수 | TanStack Start 경계 |
+| 로그인·게스트·세션 | 인증 |
+| 수익률·CAGR·MDD·변동성·리밸런싱 | 계산 정의 |
+| 테이블·nullable 컬럼 | DB |
+| 색·서체·컴포넌트 크기·차트 스타일 | 스타일 시스템 |
+
+파일 트리·라우트·함수·DTO·Query key 목록은 복제하지 않는다. `src/routes/`, `src/lib/server/`, `src/interface/`, `prisma/schema.prisma`를 직접 본다.
+
+## 개발 환경
+
+- **`server.entry`는 `srcDirectory`(`src/`) 기준 상대경로다.** `./src/entry-server.ts`로 쓰면 `src/src/...`를 찾아 실패하고, Better Auth 인터셉트가 없는 기본 엔트리로 떨어져 `POST /api/auth/sign-in/social`이 404가 된다. 현재 값 `./entry-server.ts`.
+- **`vite.config.ts`에 `nitro/vite` 플러그인을 넣지 않는다.** `src/entry-server.ts`를 자동 감지해 "ssr" 환경을 만들고 TanStack Start dev 미들웨어 설치를 건너뛴다. 관측 당시 TanStack Start v1.168.10은 srvx를 썼다. `package.json`의 `nitro` 의존성은 남아 있으나 플러그인으로는 쓰지 않는다.
+- 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(풀링)과 `DIRECT_URL`(마이그레이션용 직결)이 분리돼 있다.
+- Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
+- `prisma/seed.ts`는 템플릿 잔재(`todo` 모델 참조)라 `tsc`를 깬다.
+
+## TanStack Start 경계
+
+- 계층: `routes → hooks/query → server/functions(createServerFn, 얇은 어댑터) → server/*.server.ts(서비스) → prisma`. 서버 전용 파일은 `*.server.ts` 접미사로 구분한다.
+- **QueryClient는 서버에서 요청마다 새로 만든다**(`queryProvider.tsx` `getQueryClient`, `__root.tsx` shellComponent에서 호출). 서버·클라이언트가 캐시를 공유하지 않으므로 SSR 프리페치는 loader의 `ensureQueryData`로 하고, 클라이언트 `useQuery`에 `staleTime`을 줘 즉시 재요청을 막는다. 현재 모든 쿼리가 **5분**(`1000 * 60 * 5`)이다.
+- `createServerFn` 핸들러는 try-catch 필수 — 던지면 hydration이 실패한다. 단 현재 서비스 다수가 `catch → []/null`로 삼켜 「데이터 없음」과 「조회 실패」가 구별되지 않는다(plan 「서비스 에러 구분」).
+
+## 인증
+
+- Better Auth. `tanstackStartCookies()` 플러그인 필수. 세션 7일, cookieCache 5분.
+- Google OAuth는 `NODE_ENV !== 'production'`에서만 켜진다 — 배포본에는 Google 로그인이 없다.
+- 게스트: `guest_{랜덤}@guest.tmp` 계정을 `signUpEmail` → `signInEmail`로 만든다. `user.isGuest`·`guestExpiresAt`(생성 +24h) 커스텀 필드.
+- **24시간 만료는 기록만 되고 강제되지 않는다** — `isExpired`를 읽는 곳이 없고, 정리 함수 `clearGuestAccount`는 호출처 0건이다(2026-10-19 grep). 게스트 계정·포트폴리오는 계속 쌓인다.
+- 인증 가드는 `_authenticated.tsx`의 `beforeLoad`에서 세션 없으면 `/login`으로 redirect.
+
+## 계산 정의
+
+- 시뮬레이션은 **월간** 데이터(`etf_prices_monthly`) 기준이다. 모든 자산에 가격이 있는 월(`getCommonMonths`)만 쓴다.
+- 리밸런싱 시점: 월간=매월, 분기=3·6·9·12월, 반기=6·12월, 연간=**1월**.
+- Sharpe는 **무위험 수익률 0** 가정(`cagr / volatility`).
+- `portfolio_assets.weight`는 0~1. 저장 스키마(Zod)가 비중 합 1을 0.0001 오차로 검증한다.
+- **시뮬레이션 구현이 두 벌이다** — `usePortfolioSimulationMonthly.ts`(buildPriceMap·shouldRebalance)와 `backtestCalculator.ts`(createMonthPriceMap·checkRebalanceCondition). 한쪽만 고치면 화면마다 결과가 갈린다(plan 「시뮬레이션 단일화」).
+- 지표 계산의 확인된 결함은 plan 「계산 버그」에 있다 — 고쳐지기 전까지 현재 지표 값을 정답으로 쓰지 않는다.
+
+## DB
+
+- 가격 컬럼은 `Decimal`이고 상당수가 nullable(`close`·`adjclose` 등) — 숫자 변환·null 처리를 서비스에서 한다. DTO 팩토리(`interface/dto/`)가 Prisma 모델과 앱 타입을 분리한다.
+- `etf_prices_monthly.year_month` 형식은 `"2020-01"` 문자열.
+- `dividend` 필드는 일부 ETF에서 비어 있다. `etf_holdings`·`etf_sector_weights`는 조회되지만 UI에 노출되지 않는다.
+- 호스팅은 Supabase PostgreSQL.
+
+## 스타일 시스템
+
+Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 원본 레퍼런스 문서는 2026-10-19에 삭제했다 — 외부 자료라 다시 구할 수 있고, 아래 선택만 이 프로젝트의 것이다.
+
+- **서체는 Pretendard 하나.** `public/fonts/` 로컬 `@font-face`(400/500/600/700). 신규 폰트 추가 금지. ApexCharts 옵션·툴팁 인라인 `font-family`도 Pretendard. Revolut 원본의 Aeonik Pro/Inter는 쓰지 않는다(Inter는 한 번 적용했다가 Pretendard로 되돌렸다).
+- **색은 semantic token만** — `bg-white`→`bg-background`/`bg-card`, `text-gray-900`→`text-foreground`, `text-gray-500/600`→`text-muted-foreground`, `border-gray-*`→`border-border`, `bg-gray-50/100`→`bg-muted`/`bg-secondary`, 반전 영역 `text-white`→`text-background`. 상승/하락 등 **의미색**(green/red/blue)은 예외로 유지.
+- **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
+- 크기: Button `rounded-full`, default `h-12`/lg `h-14`/sm `h-9`. Card `rounded-lg`(20px) + `border border-border`, shadow 미사용. Input `h-14`.
+- 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light.
+- 차트: light 유지. 툴팁 `bg-card border border-border rounded-lg`(shadow 없음), grid `#e2e2e7`.
