@@ -70,6 +70,8 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - **서체는 Pretendard 하나.** `public/fonts/` 로컬 `@font-face`(400/500/600/700). 신규 폰트 추가 금지. ApexCharts 옵션·툴팁 인라인 `font-family`도 Pretendard. Revolut 원본의 Aeonik Pro/Inter는 쓰지 않는다(Inter는 한 번 적용했다가 Pretendard로 되돌렸다).
 - **색은 semantic token만** — `bg-white`→`bg-background`/`bg-card`, `text-gray-900`→`text-foreground`, `text-gray-500/600`→`text-muted-foreground`, `border-gray-*`→`border-border`, `bg-gray-50/100`→`bg-muted`/`bg-secondary`, 반전 영역 `text-white`→`text-background`. 상승/하락 등 **의미색**(green/red/blue)은 예외로 유지.
 - **상승/하락 색은 미국식**: 상승 `text-green-700`, 하락 `text-red-700`, 보합 `text-muted-foreground`(흰 카드에서 4.5:1 이상, 계산값). `text-green-600`·`text-destructive`는 대비 미달이라 방향 표기에 쓰지 않는다. 새 토큰 없음(`decisions.md` 2026-10-19). 지금은 Home 시장 현황에만 적용돼 있다.
+- **등급 표시는 의미색을 쓰지 않는다**: 위험도 같은 등급에는 green/red/`destructive`를 쓰지 않고, 중립 outline 배지와 모양(점 게이지)으로 단계를 나타낸다(`decisions.md` 2026-10-20).
+- **비중 표기**: `60%`·`12.5%`(소수 최대 1자리, 부호 없음). 정본은 `src/components/home/portfolioPresetsModel.ts`의 `formatWeightPercent`와 그 테스트다. 지금은 Home 추천 포트폴리오에만 적용돼 있다.
 - **금액·퍼센트 표기**: `$1,234.50` / `+$7.82` / `-$0.01` / `$0.00` / `+1.21%`. 반올림해 0이면 부호 없음. 규칙의 정본은 `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`와 그 테스트다. 지금은 Home(시장 현황, 내 포트폴리오 평가액)에만 적용돼 있다.
 - **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
 - **기계 강제: `scripts/design-check.mjs`** — `src/`의 무채색 하드코딩(`white`·`black`·`gray`/`slate`/`zinc`/`neutral`/`stone`), `.tsx`의 `style={{`, Pretendard 외 `font-family`. 의미색과 문자열 HTML의 `style="..."`(차트 툴팁)은 보지 않는다. 예외는 스크립트의 `EXCEPTIONS`에만 두고 여기에 이유를 적는다:

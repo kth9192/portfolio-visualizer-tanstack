@@ -1,24 +1,17 @@
-import type { PortfolioPreset } from '#/interface/dto/portfolio'
 import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
-import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
-import { useId } from 'react'
-import { riskTypeToKorean } from '#/interface/enum/riskType'
-import CustomSpinner from '../spinner/customSpinner'
-import CustomTooltip from '../tooltip/customTooltip'
-import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
 import { ArrowRight, Layers } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
+import {
+  RISK_LEVEL_COUNT,
+  formatWeightPercent,
+  presetLinkLabel,
+  riskDisplay,
+} from './portfolioPresetsModel'
+
+const RISK_DOTS = Array.from({ length: RISK_LEVEL_COUNT }, (_, index) => index)
 
 function PortfolioPresets() {
-  const { data: etfInfos, isLoading } = useGetEtfInfos({})
-  const loadingKey = useId()
-  const navigate = useNavigate()
-
-  const handlePresetClick = (preset: PortfolioPreset) => {
-    navigate({ to: '/backtesting', search: { presetId: preset.id } })
-  }
-
   return (
     <div className="flex flex-col w-full bg-card rounded-xl border border-border p-6">
       <div className="flex items-center gap-2 mb-6">
@@ -28,83 +21,76 @@ function PortfolioPresets() {
         </h2>
       </div>
 
-      <ul>
-        {PORTFOLIO_PRESETS.map((preset) => (
-          <li
-            key={preset.name}
-            className="flex items-center justify-between p-2 border-b last:border-b-0 border-border"
-          >
-            <div className="flex items-center">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium">{preset.name}</p>
+      <ul className="divide-y divide-border">
+        {PORTFOLIO_PRESETS.map((preset) => {
+          const risk = riskDisplay(preset.riskType)
+
+          return (
+            <li
+              key={preset.id}
+              className="group relative flex items-center justify-between gap-3 rounded-lg p-3 transition-colors hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+            >
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h3 className="text-base font-medium text-foreground">
+                    {/* after로 행 전체를 클릭 영역으로 넓힌다. 둥근 모서리를 주면 모서리 클릭이 빠지므로 각지게 둔다 */}
+                    <Link
+                      to="/backtesting"
+                      search={{ presetId: preset.id }}
+                      aria-label={presetLinkLabel(preset.name)}
+                      className="text-foreground outline-none after:absolute after:inset-0"
+                    >
+                      {preset.name}
+                    </Link>
+                  </h3>
                   <Badge
-                    variant={
-                      preset.riskType === 'VERY_LOW' || preset.riskType === 'LOW'
-                        ? 'secondary'
-                        : preset.riskType === 'MEDIUM'
-                          ? 'outline'
-                          : 'destructive'
-                    }
+                    variant="outline"
+                    role="img"
+                    aria-label={risk.ariaLabel}
+                    className="gap-1.5"
                   >
-                    {riskTypeToKorean(preset.riskType)}
+                    <span aria-hidden="true" className="flex items-center gap-0.5">
+                      {RISK_DOTS.map((index) => (
+                        <span
+                          key={index}
+                          className={
+                            index < risk.level
+                              ? 'size-2 rounded-full bg-foreground'
+                              : 'size-2 rounded-full border border-muted-foreground'
+                          }
+                        />
+                      ))}
+                    </span>
+                    {risk.label}
                   </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground">{preset.description}</p>
-                <ul className="flex items-center gap-1 text-sm">
-                  {preset.assets.map((asset) =>
-                    isLoading ? (
-                      <CustomSpinner key={`${loadingKey}-${asset.symbol}`} />
-                    ) : (
-                      <li key={asset.symbol} className="text-muted-foreground">
-                        <CustomTooltip
-                          contentClass="p-2 rounded-md"
-                          content={
-                            <div className="flex flex-col gap-2">
-                              <div>{asset.symbol}</div>
-                              <div>
-                                {
-                                  etfInfos?.find(
-                                    (item) => item.symbol === asset.symbol,
-                                  )?.longName
-                                }
-                              </div>
-
-                              {etfInfos
-                                ?.find((item) => item.symbol === asset.symbol)
-                                ?.holdings?.map((holding) => (
-                                  <div key={holding.name}>{holding.name}</div>
-                                ))}
-
-                              {etfInfos
-                                ?.find((item) => item.symbol === asset.symbol)
-                                ?.sectors?.map((sector) => (
-                                  <div key={sector.sectorName}>
-                                    {sector.sectorName}
-                                  </div>
-                                ))}
-                            </div>
-                          }
-                        >
-                          [ {asset.symbol} ]
-                        </CustomTooltip>
-                      </li>
-                    ),
-                  )}
+                <p className="text-sm text-muted-foreground">
+                  {preset.description}
+                </p>
+                <ul
+                  aria-label="구성 종목과 비중"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {preset.assets.map((asset) => (
+                    <li
+                      key={asset.symbol}
+                      className="rounded-full border border-border bg-card px-2.5 py-0.5 text-sm text-foreground"
+                    >
+                      <span className="font-medium">{asset.symbol}</span>{' '}
+                      <span className="text-muted-foreground">
+                        {formatWeightPercent(asset.weight)}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
-            </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="hover:bg-muted text-primary w-10 h-10 group transition-all duration-200"
-              aria-label="포트폴리오 분석 시작"
-              onClick={() => handlePresetClick(preset)}
-            >
-              <ArrowRight className="size-6 group-hover:translate-x-0.5 transition-transform" />
-            </Button>
-          </li>
-        ))}
+              <ArrowRight
+                aria-hidden="true"
+                className="size-6 shrink-0 text-primary transition-transform group-hover:translate-x-0.5"
+              />
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

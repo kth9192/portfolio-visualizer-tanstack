@@ -98,20 +98,22 @@
 - 위치: 「추천 포트폴리오」. `src/components/home/portfolioPresets.tsx` (`Badge variant` 분기), `src/components/ui/badge.tsx`, `src/interface/enum/riskType.ts`
 - 문제: 5단계를 3개 variant로 접는다 — `VERY_LOW`/`LOW`=`secondary`, `MEDIUM`=`outline`, `HIGH`/`VERY_HIGH`=`destructive`(둘 다 동일 모양). 따라서 '안전'과 '매우 안전', '위험'과 '매우 위험'이 시각적으로 같다. 관찰 5와 일치(코드 확인). 또 `destructive`(빨강)는 하락·오류 의미색과 같아 "위험 등급"이 "오류"처럼 읽힌다. 배지는 `text-xs`, 높이 `h-5`.
 - 사용자 영향: 위험도가 이 목록의 핵심 선택 기준인데 5단계가 3단계로 보인다.
-- 개선안:
-  - 배지 텍스트 앞에 **5칸 막대(●●●○○)**를 둔다: 라벨 "위험도 3/5 보통"이 아닌 간결안 — `<span>` 5개 `size-1.5 rounded-full`, 채움은 `bg-foreground`, 비움은 `bg-border`(둘 다 기존 토큰, 색 비의존). 라벨 텍스트는 그대로 유지하고 `aria-label="위험도 5단계 중 4단계, 위험"` 추가. 배지 variant는 `secondary` 하나로 통일하거나, 상단 2단계만 `destructive/10` 배경 유지.
-  - 의미색 충돌을 피하려면 `destructive` 사용을 제거하는 쪽을 권장(제품 결정, 확인 사항 9).
+- 반영 (2026-10-20, 결정 `decisions.md` 2026-10-20, 명세 `docs/design-review/h-5/02-designer.md`):
+  - 5단계 모두 `Badge variant="outline"` 하나로 통일하고 `destructive`는 쓰지 않는다(확인 사항 9 해결). 라벨 앞에 점 5개(`size-2`): 채움 `bg-foreground`, 비움은 속 빈 원 `border border-muted-foreground`(흰 배경 7.04:1, 계산값). 배지는 `role="img"` + `aria-label="위험도 5단계 중 N단계, 라벨"`.
+  - 단계·라벨·접근성 이름은 `portfolioPresetsModel.ts`의 `riskDisplay`가 만든다(테스트 R1~R6). `badge.tsx`·`riskType.ts`는 바꾸지 않았다.
+  - 확인: `pnpm check` 통과, 800px·375px 브라우저(채운 점 수와 aria-label 일치, 배지 넘침 0), gpt-reviewer 교차 검토(GPT 포함, `docs/design-review/h-5/04-review.md`).
 - 구현 난이도: 컴포넌트 구조 변경 (작음).
 
 ### M-1. 추천 포트폴리오 항목의 티커 표기·터치 영역·모바일 줄바꿈 — 우선순위 중간
 
 - 위치: `portfolioPresets.tsx`, `portfolioList.tsx` (티커 `[ VTI ]`)
-- 문제: 티커를 `[ VTI ]` 문자열로 표시한다. 대괄호는 장식이며 스크린리더가 "대괄호"를 읽을 수 있다. `CardTicker`(`components/market/cardTicker.tsx`)처럼 칩 스타일이 이미 시스템에 있다. 비중이 보이지 않는다(3펀드: 60/30/10 등 데이터는 `preset.assets[].weight`에 있음). 행 전체가 클릭 가능한 것이 아니라 우측 `size-10` 화살표 버튼만 클릭된다(터치 영역은 충분하나 행을 눌러도 반응이 없다). 툴팁은 마우스 호버 전제 **(추정)**. 화살표 `aria-label`이 모든 행에서 동일("포트폴리오 분석 시작")해 목록에서 구별되지 않는다. 티커 로딩 중에는 각 티커 자리에 `CustomSpinner`가 뜨는데 스피너에 크기가 지정돼 있지 않아 0×0으로 보일 수 있다 **(추정, `CustomSpinner`에 크기 클래스가 없음)** — 관찰 2의 "티커 자리 백틱" 순간과 관련될 수 있다.
-- 개선안:
-  - 칩: `rounded-full border border-border px-2 py-0.5 text-xs text-foreground`(`CardTicker`와 동일 계열), 안에 `VTI 60%` 형식(비중이 있을 때). 툴팁은 유지하되 모바일에서는 불필요하므로 숨겨도 된다.
-  - 화살표 버튼 `aria-label`을 `` `${preset.name} 백테스트 시작` `` 으로. 행 전체를 `Link`/버튼 영역으로 만드는 것은 구조 변경이므로 선택.
-  - 로딩 중 티커 자리는 스피너 대신 `h-5 w-12 rounded-full bg-muted animate-pulse` 스켈레톤.
-  - 설명 `text-xs`(12px)는 모바일에서 작다 → `text-sm`.
+- 문제: 티커를 `[ VTI ]` 문자열로 표시한다. 대괄호는 장식이며 스크린리더가 "대괄호"를 읽을 수 있다. `CardTicker`(`components/market/cardTicker.tsx`)처럼 칩 스타일이 이미 시스템에 있다. 비중이 보이지 않는다(3펀드: 60/30/10 등 데이터는 `preset.assets[].weight`에 있음). 행 전체가 클릭 가능한 것이 아니라 우측 `size-10` 화살표 버튼만 클릭된다(터치 영역은 충분하나 행을 눌러도 반응이 없다). 툴팁에는 longName·holdings·sectors가 들어 있고 트리거 `span`에 `tabIndex`가 없어 키보드·터치로 열 수 없었다(코드 확인). 화살표 `aria-label`이 모든 행에서 동일("포트폴리오 분석 시작")해 목록에서 구별되지 않는다. 티커 로딩 중에는 각 티커 자리에 `CustomSpinner`가 뜨는데 스피너에 크기가 지정돼 있지 않아 0×0으로 보일 수 있다 **(추정, `CustomSpinner`에 크기 클래스가 없음)** — 관찰 2의 "티커 자리 백틱" 순간과 관련될 수 있다.
+- 반영 (2026-10-20, H-5와 같은 작업):
+  - 티커는 `VTI 60%` 칩: `rounded-full border border-border bg-card px-2.5 py-0.5 text-sm text-foreground`, 티커 `font-medium` + 비중 `text-muted-foreground`. 비중은 `formatWeightPercent`(0.6 → `60%`, `12.5%` 허용).
+  - 티커 툴팁(longName·holdings·sectors)은 제거했다. 트리거 `span`에 `tabIndex`가 없어 키보드·터치로 열 수 없었다(코드 확인). 정식 이름은 Home에서 보이지 않는다(승인 c).
+  - 행 전체가 링크다: 이름 `Link`(`/backtesting?presetId={id}`) + `after:absolute after:inset-0`, `aria-label` `{이름} 백테스트 시작`. after는 각지게 둔다(둥글면 모서리 클릭이 빠진다). 전역 `a` 색을 덮으려고 링크에 `text-foreground`. 키보드 포커스는 `li`의 `ring-2 ring-ring`.
+  - 로딩 표시 없음: 티커·비중은 정적 데이터라 `etfInfos` 훅·스피너를 지웠다. 설명 `text-sm`, `key`는 `preset.id`.
+  - 확인: 800px·375px에서 행 전체 클릭(중심·네 모서리), 탭 정지점 6개, 375px 칩 최대 2줄·넘침 0. 375px **카드 단위**로 확인했다.
 - 구현 난이도: 스타일만 변경 ~ 컴포넌트 구조 변경.
 
 ### M-2. 시장 현황 캐러셀: 이중 조작과 보이는 스크롤바 — 우선순위 중간
@@ -155,7 +157,7 @@
 | B. 시장 현황 | `src/components/home/trendList.tsx`, `src/styles.css`(`scrollbar-hide` 정의만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화(H-2 반영됨), 캐러셀 접근성·상태(M-2 남음) | H-2, M-2 |
 | C. 벤치마크 차트 | (반영됨) `resource.ts`, `benchmarkChartModel.ts`(+test), `benchmarkReturnTable.tsx`, `benchmarkCharts.tsx`, `index.tsx`(한 줄) | 색·점선·툴바·축·툴팁·범례·상태·표 보기·접근성 요약 | H-3 |
 | D. 상단/빈 상태 | `src/routes/_authenticated/index.tsx`, `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx` | CTA 항상 노출, 게스트 안내 강조, 빈 상태 문구, 금액 표기·라벨·카드 모서리 통일 | H-4, M-3 |
-| E. 추천 포트폴리오 | `src/components/home/portfolioPresets.tsx` | 위험도 5단계 표현, 티커 칩, `aria-label`, 스켈레톤 | H-5, M-1 |
+| E. 추천 포트폴리오 | (반영됨) `src/components/home/portfolioPresets.tsx`, 신규 `portfolioPresetsModel.ts`(+test) | 위험도 5단계 점 게이지, 티커 칩(비중), 행 링크·aria-label, 로딩 제거 | H-5, M-1 |
 | F. 공용 포매터 | `src/lib/utils.ts` | (반영됨) `formatUsd`, `formatSignedUsd`, `formatSignedPercent` 추가 | H-2, M-3 |
 | G. 메타 | `src/routes/__root.tsx` | title, `lang="ko"`, 개발 도구 DEV 한정 | M-4 |
 | H. 데이터(디자이너 범위 밖, 확인 후) | `src/lib/hooks/useMonthlySeries.ts` | `forEach` 내 `return` 점검 | H-3-10 |
@@ -174,7 +176,7 @@
 6. (해결: `decisions.md` 2026-10-20) 기본 표시는 벤치마크 2 + 포트폴리오 3, 나머지는 범례로 켠다.
 7. (해결: `decisions.md` 2026-10-20) 가정 문구는 현재 계산 그대로(모든 프리셋 월 1회 리밸런싱, 수수료·세금 미반영)로 쓴다. 프리셋별 주기 계산은 후속 후보(`docs/handoff/h-3.md`).
 8. 관찰 2의 첫 화면 빈 카드·백틱의 원인 (브라우저에서 재현 필요). `font-display`는 `swap`으로 확인되어 폰트 차단은 원인에서 제외된다.
-9. 위험도 표시에서 의미색 `destructive`를 계속 쓸지.
+9. (해결: `decisions.md` 2026-10-20) 위험도는 중립 outline + 점 게이지로 표시하고 `destructive`를 쓰지 않는다.
 10. 시장 현황 캐러셀에서 세로 휠의 가로 변환을 없애도 되는지.
 11. 내 포트폴리오 목록에 수익률·최대 낙폭을 노출할 수 있는지(`portfolio.metrics`에 값이 있는지).
 12. Home 카드 컨테이너가 `rounded-xl`인 것이 의도인지(`research.md`는 Card `rounded-lg`).
