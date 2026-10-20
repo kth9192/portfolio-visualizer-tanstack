@@ -1,6 +1,6 @@
 import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
 import useGetPortfolios from '#/lib/hooks/query/useGetPortfolios'
-import { formatWithCommas } from '#/lib/utils'
+import { formatUsd } from '#/lib/utils'
 import { Link, useNavigate } from '@tanstack/react-router'
 import CustomSpinner from '../spinner/customSpinner'
 import CustomTooltip from '../tooltip/customTooltip'
@@ -66,10 +66,7 @@ function PortfolioList() {
             </div>
             <div className="flex flex-col items-end gap-2">
               <div className="font-medium">
-                {formatWithCommas(
-                  Number(portfolio.metrics.finalAmount).toFixed(2),
-                )}{' '}
-                $
+                {formatUsd(Number(portfolio.metrics.finalAmount))}
               </div>
 
               <span className="text-sm">

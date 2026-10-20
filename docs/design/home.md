@@ -3,12 +3,12 @@
 - 대상: `src/routes/_authenticated/index.tsx` (`Home`) 와 하위 `src/components/home/*`, 레이아웃 `src/routes/_authenticated.tsx` + `src/components/gnb.tsx`
 - 근거: 메인 세션이 개발 서버(게스트)에서 관찰해 글로 전달한 내용(800x600 / 375x812) + 코드 대조. 명세 작성자는 브라우저와 스크린샷을 직접 보지 않았으므로, 코드로만 추정한 부분은 **(추정)** 으로 표시한다.
 - 기준 체계: `docs/research.md` 「스타일 시스템」 (Tailwind v4 + shadcn 토큰, Pretendard, Card `rounded-lg`, Button `rounded-full`, 차트 light, 무채색 하드코딩·`style={{}}`는 `scripts/design-check.mjs`가 차단). 새 토큰·라이브러리는 만들지 않고, 필요한 경우 "제안"으로만 적는다.
-- 색 규칙 현황: 코드상 **초록=상승 / 빨강(`text-destructive`)=하락**(미국식). 문서에 명시된 곳이 없다 → 확인 필요 사항 1번.
+- 색 규칙: **초록=상승 / 빨강=하락**(미국식)으로 확정. 정본은 `research.md` 「스타일 시스템」.
 
 ## 1. 요약 (가장 중요한 문제 3개)
 
 1. **모바일(375px)에서 화면이 사실상 사용 불가.** 사이드바가 `w-64` 고정으로 항상 펼쳐지고 `main`에 약 119px만 남는다. (`_authenticated.tsx`, `gnb.tsx`)
-2. **"시장 현황" 숫자가 무엇을 뜻하는지 알 수 없고 틀렸을 가능성이 있다.** 통화 표기가 제각각이고, 변동이 금액뿐이며 기준일이 없다. 또 최신 종가 대신 그 전 거래일 종가를 보여 주고 변동 부호가 뒤집혀 있었다(확인 후 정정, H-2 문제 3). (`trendList.tsx`)
+2. **"시장 현황" 숫자가 무엇을 뜻하는지 알 수 없고 틀렸을 가능성이 있다.** 통화 표기가 제각각이고, 변동이 금액뿐이며 기준일이 없었다. 또 최신 수정 종가 대신 그 전 거래일 값을 보여 주고 변동 부호가 뒤집혀 있었다. 모두 반영했다(H-2). (`trendList.tsx`)
 3. **"벤치마크 비교" 차트를 믿고 읽기 어렵다.** 8개 선이 모두 같은 실선이고 비슷한 색이며, 빨강/초록이 "상승/하락 의미색"과 충돌한다. '성장 중심형'의 -70%는 프리셋 비중 합이 0.95였던 데이터 오류였고 정정했다(H-3 문제 10). (`benchmarkCharts.tsx`)
 
 ## 2. 문제 목록
@@ -32,22 +32,23 @@
 
 - 위치: Home 「시장 현황」. `src/components/home/trendList.tsx` (`TrendList`, `getChangeColor`)
 - 문제:
-  1. 통화 표기 불일치: `709.43 $`(뒤, 띄어쓰기) vs `+7.82$`(뒤, 붙임) vs `-0.01$`. 내 포트폴리오(`portfolioList.tsx`)는 `1,234.00 $` (뒤, 띄어쓰기, 천 단위 있음). 화면 전체가 `$`를 **뒤에** 쓰는 한국식 혼용이고 이 서비스의 기준 통화 표기로 정해진 규칙이 없다.
-  2. 변동이 **금액만** 있고 % 가 없다. 가격이 다른 종목끼리 변동 크기를 비교할 수 없다. 기준 기간(전일 대비인지)도 없다. 툴팁에 "가장 가까운 미국 시장 마감 후 가격입니다."만 있고 날짜가 없다.
-  3. **값·부호 오류(확인 후 정정)**: `getETFTrend` 응답은 종목마다 마감된 최근 두 거래일(관찰 시 2026-10-16, 10-15)을 주고, 정렬 후 최신이 `prices[0]`이다. 화면은 `prices[1]`을 현재가로, `prices[1] - prices[0]`을 변동으로 써서 그 전 거래일 종가와 반대 부호를 보여 줬다(예: VOO 709.43 / +7.82 → 실제 701.61 / -7.82). 최신 종가와 `최신 - 전일` 변동으로 정정했고, 부제로 기준일을 표시한다.
+  1. (반영됨) 통화 표기 불일치: `709.43 $`(뒤, 띄어쓰기) vs `+7.82$`(뒤, 붙임) vs `-0.01$`였고, 내 포트폴리오 평가액은 `toLocaleString('ko-KR')` 때문에 끝자리 0이 빠졌다. 규칙을 `$701.61` / `+$7.82` / `-$0.01` / `$0.00`으로 확정했다(`research.md` 「스타일 시스템」).
+  2. (반영됨) 변동이 금액만 있고 %가 없었고, 기준 기간·날짜도 없었다.
+  3. **값·부호 오류(확인 후 정정)**: `getETFTrend` 응답은 종목마다 마감된 최근 두 거래일(관찰 시 2026-10-16, 10-15)을 주고, 정렬 후 최신이 `prices[0]`이다. 화면은 `prices[1]`을 현재가로, `prices[1] - prices[0]`을 변동으로 써서 그 전 거래일 값과 반대 부호를 보여 줬다(예: VOO 709.43 / +7.82 → 실제 701.61 / -7.82). 최신 수정 종가와 `최신 - 전일` 변동으로 정정했고, 부제로 기준일을 표시한다.
   4. (정정됨) 상승·하락·보합 색을 `getChangeColor` 하나로 정해 변동 0은 `text-muted-foreground`로 표시한다.
-  5. `text-green-600`(#16a34a) on `bg-card`(흰색) 대비비 약 3.3:1 **(계산값)**, 18px/500 weight는 WCAG "큰 글자"(24px 또는 18.66px bold) 기준에 못 미쳐 AA(4.5:1) 미달. `--destructive`(#e23b4a)도 흰 배경에서 약 4.2:1 **(계산값)** 로 소폭 미달.
-  6. 색+부호는 있으나 화살표 같은 보조 단서가 없다. `+`/`-`는 있어 "색만으로 전달"은 아니다(부분 충족).
+  5. (반영됨) `text-green-600`(약 3.3:1)과 `--destructive`(약 4.2:1)가 흰 배경에서 AA(4.5:1) 미달이었다(계산값).
+  6. (반영됨) 화살표 같은 보조 단서가 없었다.
   7. (정정됨) 데이터가 1건 이하인 종목은 가격·변동을 `-`로 표시해 런타임 오류를 막는다.
+  8. (반영됨) 툴팁 트리거가 `tabIndex` 없는 `span`이라 키보드로 열 수 없었다. 가격·변동은 수정 종가(`adj_close`)인데 "종가"라고 적혀 있었다.
 - 사용자 영향: 가격이 최신인지, 변동이 무엇 대비인지, 올랐는지 내렸는지를 잘못 이해할 수 있다. 핵심 서비스가 숫자 신뢰성이다.
-- 개선안 (카드 레이아웃 `w-[320px]` 유지):
-  - 금액 표기 규칙을 **`$709.43`**(기호 앞, 붙임, 천 단위 쉼표, 소수 2자리)로 통일. 음수는 **`-$0.01`**(부호가 기호 앞). 포트폴리오 평가액도 동일 규칙으로 맞춘다(`portfolioList.tsx`의 `{...} $` 포함). 공용 포매터 하나로 해결: `src/lib/utils.ts`에 `formatUsd`, `formatSignedPercent` 추가를 제안(신규 파일 아님, 기존 `formatWithCommas` 옆).
-  - 카드 우측 변동을 2줄로: 1줄 `▲ +1.12%`(굵게, `text-lg font-medium`), 2줄 `+$7.82`(`text-sm`). 하락은 `▼ -0.01%`, 보합은 `– 0.00%`(`text-muted-foreground`). 화살표는 lucide `ArrowUp`/`ArrowDown`/`Minus`(`size-4`).
-  - (반영됨) 제목 아래 부제 `text-sm text-muted-foreground` "YYYY-MM-DD 종가 · 전일 대비 (미국 시장 마감 기준)". 날짜는 응답의 최신 날짜에서 가져온다.
-  - 텍스트 색은 대비 확보를 위해 상승 `text-green-700`(#15803d, 약 5:1 **계산값**). 하락은 현 토큰 `text-destructive` 유지하되 대비 4.5:1 미달이므로 더 어두운 destructive 텍스트 토큰 필요 시 **제안**(확인 사항 4).
-  - 3개 분기 중복 제거: `getChangeColor` 한 곳으로 통일(스타일 수준).
-  - 툴팁은 `cursor-help`만 있어 키보드 접근 불가 가능성 **(추정, CustomTooltip 미확인)**. 가격 라벨 옆에 `info` 아이콘을 두거나 부제로 올려 툴팁 의존도를 줄인다.
-- 구현 난이도: 데이터·로직 변경 필요(부호/가격 선택, 날짜 노출) + 컴포넌트 구조 변경(2줄 카드). 표기·색만 바꾸면 스타일만 변경.
+- 반영 (2026-10-19~20, 결정 `decisions.md` [승인 1]·[승인 2], 명세 `docs/design-review/h-2/04-designer.md`):
+  - `src/lib/utils.ts`에 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`를 추가했고, 예시 표는 `utils.test.ts`가 고정한다. `formatWithCommas`는 바꾸지 않았다. 평가액(`portfolioList.tsx`)에도 `formatUsd`를 쓴다.
+  - 변동은 2줄(1줄 %, 2줄 금액)이다. 아이콘은 lucide `ArrowUp`/`ArrowDown`/`Minus`(`size-4`, `aria-hidden`)이고 방향 낱말은 `sr-only`다. 방향·색은 표시된 % 문자열로 정하므로, 반올림해 `0.00%`면 보합이다. 전일 0이면 % `-`, 방향 중립.
+  - 색: 상승 `text-green-700`(5.02:1, hover 4.56:1), 하락 `text-red-700`(6.47:1 / 5.88:1), 보합 `text-muted-foreground`(계산값). 새 토큰 없음.
+  - 부제: `YYYY-MM-DD 수정 종가 · 전일 대비` / `배당·분할을 반영해 조정한 가격 · 미국 시장 마감 기준`. 기준일은 모든 종목 최신 날짜 중 가장 늦은 날짜다.
+  - 툴팁을 없앴다. 종목 이름은 줄바꿈으로 다 보이고, 가격 설명은 부제에 있다. `CustomTooltip`은 바꾸지 않았다.
+  - 종목 기준일이 다르면 카드에 `MM-DD 기준`, 직전 거래일이 아니면(달력 4일 초과) `MM-DD 대비`와 헤더 부제를 붙인다. 실데이터에서는 아직 재현되지 않았다(코드 경로로 확인).
+  - 확인: `pnpm check` 통과, 800px 브라우저에서 2줄·넘침 없음, gpt-reviewer 교차 검토(`06-review.md`). **375px 미검증(M-2 이후).**
 
 ### H-3. 벤치마크 비교 차트의 가독성과 신뢰성 — 우선순위 높음
 
@@ -131,7 +132,7 @@
 ### M-3. 내 포트폴리오 목록의 표기 일관성 — 우선순위 중간
 
 - 위치: `portfolioList.tsx`
-- 문제: 평가액 `1,234.00 $`(기호 뒤), 제목 링크가 `underline text-lg`(밑줄 링크, 다른 목록의 링크 스타일과 다름), `{n}개의 자산` 텍스트에 `text-sm`만 있고 색 지정이 없다. 오류 상태에서만 `text-destructive` 박스를 쓰는 등 같은 화면의 카드 스타일이 `rounded-xl`(`p-6`)과 `rounded-lg`(`p-12`)로 섞여 있다. research의 기준은 Card `rounded-lg`인데 Home의 카드 컨테이너가 `rounded-xl`(index.tsx, portfolioList, portfolioPresets)이다. 평가액이 **무엇의 평가액인지**(초기 투자금 대비 최종 금액?) 라벨이 없고 수익률(%)이 없다. 사용자가 가장 먼저 봐야 할 "누적 수익률·최대 낙폭"이 목록에 없다.
+- 문제: 평가액 `1,234 $`(기호 뒤. H-2에서 `$1,234.00`으로 반영됨), 제목 링크가 `underline text-lg`(밑줄 링크, 다른 목록의 링크 스타일과 다름), `{n}개의 자산` 텍스트에 `text-sm`만 있고 색 지정이 없다. 오류 상태에서만 `text-destructive` 박스를 쓰는 등 같은 화면의 카드 스타일이 `rounded-xl`(`p-6`)과 `rounded-lg`(`p-12`)로 섞여 있다. research의 기준은 Card `rounded-lg`인데 Home의 카드 컨테이너가 `rounded-xl`(index.tsx, portfolioList, portfolioPresets)이다. 평가액이 **무엇의 평가액인지**(초기 투자금 대비 최종 금액?) 라벨이 없고 수익률(%)이 없다. 사용자가 가장 먼저 봐야 할 "누적 수익률·최대 낙폭"이 목록에 없다.
 - 개선안: 평가액에 라벨 "최종 평가액", 옆에 수익률 `+12.34%`(데이터 `portfolio.metrics`에 있는지 확인 필요, 확인 사항 11). 금액은 H-2 표기 규칙(`$1,234.00`). 링크는 `font-medium text-foreground hover:underline`. Home 카드 컨테이너는 `Card` 컴포넌트(`ui/card.tsx`) 또는 `rounded-lg` 중 하나로 통일(확인 사항 12: rounded-xl이 의도인지).
 - 구현 난이도: 스타일만 변경 + 데이터 필요(수익률).
 
@@ -153,11 +154,11 @@
 | 묶음 | 파일 | 내용 | 관련 항목 |
 |---|---|---|---|
 | A. 레이아웃 | `src/routes/_authenticated.tsx`, `src/components/gnb.tsx` | 모바일 사이드바 접힘/오버레이, `main min-w-0`, `h-dvh`, 버튼 `aria-label` | H-1 |
-| B. 시장 현황 | `src/components/home/trendList.tsx`, `src/styles.css`(`scrollbar-hide` 정의만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화, 캐러셀 접근성·상태 | H-2, M-2 |
+| B. 시장 현황 | `src/components/home/trendList.tsx`, `src/styles.css`(`scrollbar-hide` 정의만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화(H-2 반영됨), 캐러셀 접근성·상태(M-2 남음) | H-2, M-2 |
 | C. 벤치마크 차트 | `src/components/home/benchmarkCharts.tsx` | 색·점선·툴바·축·툴팁·범례·상태·표 보기·`aria-label` | H-3 |
 | D. 상단/빈 상태 | `src/routes/_authenticated/index.tsx`, `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx` | CTA 항상 노출, 게스트 안내 강조, 빈 상태 문구, 금액 표기·라벨·카드 모서리 통일 | H-4, M-3 |
 | E. 추천 포트폴리오 | `src/components/home/portfolioPresets.tsx` | 위험도 5단계 표현, 티커 칩, `aria-label`, 스켈레톤 | H-5, M-1 |
-| F. 공용 포매터 | `src/lib/utils.ts` | `formatUsd`, `formatSignedPercent` 추가(B·D가 사용; 먼저 머지) | H-2, M-3 |
+| F. 공용 포매터 | `src/lib/utils.ts` | (반영됨) `formatUsd`, `formatSignedUsd`, `formatSignedPercent` 추가 | H-2, M-3 |
 | G. 메타 | `src/routes/__root.tsx` | title, `lang="ko"`, 개발 도구 DEV 한정 | M-4 |
 | H. 데이터(디자이너 범위 밖, 확인 후) | `src/lib/hooks/useMonthlySeries.ts` | `forEach` 내 `return` 점검 | H-3-10 |
 
@@ -167,10 +168,10 @@
 
 ## 4. 확인이 필요한 사항 (디자이너가 결정할 수 없음)
 
-1. 상승/하락 색 규칙을 **미국식(초록=상승, 빨강=하락)**으로 확정할지, 한국식(빨강=상승)으로 할지. 현재 코드는 미국식이지만 문서화되지 않았다(`research.md` 「스타일 시스템」에 한 줄 추가 제안).
+1. (해결: `decisions.md` 2026-10-19) 상승/하락 색은 미국식으로 확정했고 `research.md` 「스타일 시스템」에 적었다.
 2. 모바일에서 사이드바를 "기본 접힘"으로 할지 "상단 바 + 오버레이 메뉴"로 할지. 사용자가 H-1 수정을 요청해 권장안(후자)으로 구현했으나, 방식 자체를 사용자가 명시적으로 고른 것은 아니다.
 3. (해결) 응답 확인 결과 최신이 `prices[0]`이고 변동은 마감된 최근 두 거래일 간 차이다. H-2 문제 3에서 정정했다.
-4. 흰 배경에서 AA를 만족하는 어두운 destructive 텍스트용 토큰을 새로 둘지 (현재 `--destructive` #e23b4a ≈ 4.2:1, 계산값). 새 토큰이라 제안만 한다.
+4. (해결: `decisions.md` 2026-10-19) 새 토큰을 두지 않고 하락 텍스트에 `text-red-700`을 쓴다.
 5. VTI·QQQ 벤치마크가 25-01 무렵부터 시작하는 것이 데이터 누락인지 확인.
 6. 차트 기본 표시 계열을 8개 전부로 할지, 일부(예: 벤치마크 2 + 선택 3)로 시작할지.
 7. 벤치마크 차트의 가정(조회 기간 3년, 초기금액 1,000,000 USD 여부, 프리셋별 리밸런싱 vs 월 1회 통일). 현재 `useMonthlySeries`는 인자로 받은 `rebalanceFrequency`(MONTHLY)를 쓰고 프리셋별 값은 `createPortfolioAssetPackage`에만 넘기고 있어 의도가 불명확하다.
