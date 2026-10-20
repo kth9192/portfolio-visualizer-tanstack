@@ -82,15 +82,24 @@
 - 문제:
   1. 관찰한 "히어로 카드"는 별도 컴포넌트가 아니라 **"내 포트폴리오가 0개일 때의 빈 상태"**(`portfolios.length === 0` 분기)다. 포트폴리오가 있으면 이 자리에 목록이 나오고 **"포트폴리오 만들기" 버튼이 Home에서 사라진다**.
   2. 빈 상태 문구가 일반론("과거 데이터를 기반으로...")이며 첫 화면 최상단에 큰 카드(약 160px)를 차지해 정작 사용자가 볼 정보인 추천/시장 현황이 폴드 아래로 밀린다. 800x600에서 첫 화면에 추천 목록이 4개만 보인다.
-  3. 로딩 중에는 `p-12` 스피너 박스가 들어갔다가 결과로 교체되어 레이아웃이 크게 이동한다. 관찰 2의 "카드가 비고 백틱만 보임"은 CSR 하이드레이션 중 `isLoading`/`session` 값 전환 때 생긴 것으로 **(추정)**, 개별 원인 파일은 단정하지 못했다. `@font-face`는 `src/styles.css`에서 `font-display: swap`이므로 폰트 차단(block)으로 글자가 숨는 경우는 아니다. 티커 위치의 단일 문자는 하이드레이션 구간의 일시 상태일 가능성이 남는다(확인 사항 8).
-  4. 게스트 안내("사용 정보는 24시간 이후 자동 삭제됩니다.")는 `text-sm text-muted-foreground`의 작은 회색 글씨라 놓치기 쉬운데 **데이터가 삭제된다는 중요한 정보**다. 위치는 제목 바로 아래라 적절하나 강조가 약하다.
+  3. (반영됨) 로딩 중에 `p-12` 스피너 박스가 들어갔다가 결과로 바뀌어 레이아웃이 이동했다. 관찰 2의 "빈 카드"는 크기 클래스가 없는 4×4px 스피너만 든 101px 박스였다. 서버 렌더 첫 프레임에서 구현 전·후를 측정해 확인했다(`docs/design-review/h-4/summary.md` 재현 기록).
+  4. (반영됨) 게스트 안내가 작은 회색 글씨였고, "자동 삭제"라는 내용 자체가 사실이 아니었다(삭제 함수 호출처 0). 실제로는 로그아웃하거나 쿠키를 지우면 같은 계정으로 다시 들어갈 수 없다.
   5. 제목 `h1`은 `안녕하세요`뿐이며 게스트 배지가 `h1` 옆에 있다. 로그인 사용자의 이름 이후 맥락(예: 오늘 날짜)은 없다(낮음).
 - 사용자 영향: 처음 온 사용자는 "무엇을 해야 하는지"(포트폴리오 만들기)를 한 번 보지만, 기존 사용자는 Home에서 만들기 진입점이 사라진다. 게스트가 저장한 포트폴리오가 하루 뒤 사라진다는 사실을 놓칠 수 있다.
-- 개선안:
-  - 주요 CTA를 **상태와 무관하게 항상 제목 줄 오른쪽**에 `Button size="default"`(`h-12`, `rounded-full`) "포트폴리오 만들기"로 배치(모바일은 제목 아래 `w-full`). 빈 상태 카드는 CTA를 중복하지 말고 높이를 줄인다(`p-6`, 문구 1줄, 버튼 제거 또는 보조 링크). 구조는 `Home`에서 `TitleComponent` 옆에 두는 형태 제안.
-  - 빈 상태 문구 제안: 제목 "아직 만든 포트폴리오가 없어요", 본문 "아래 추천 포트폴리오로 시작하거나, 직접 종목과 비중을 정해 과거 성과를 확인해 보세요." (CTA는 위 버튼).
-  - 게스트 안내를 `Alert` 형태(새 컴포넌트가 없으면 `bg-muted rounded-lg px-4 py-3 text-sm text-foreground` + lucide `Info size-4`)로 올려 `text-foreground` 대비 확보. 문구: "게스트 계정입니다. 저장한 포트폴리오는 24시간 뒤 자동 삭제됩니다." (현재 문구의 "사용 정보"는 모호).
-  - 로딩 스켈레톤: `PortfolioList` 로딩 블록 높이를 빈 상태 카드와 비슷하게(`min-h-[160px]`) 맞춰 CLS를 줄인다.
+- 반영 (2026-10-20, 결정 `decisions.md` 2026-10-20, 명세 `docs/design-review/h-4/02-designer.md`):
+  - CTA "포트폴리오 만들기"를 `TitleComponent` 제목 줄에 항상 둔다. md 이상에서는 오른쪽, 모바일에서는 제목 아래 `w-full`이다. `Button asChild` + `Link to="/backtesting"`, default `h-12`, `no-underline`, `focus-visible:ring-ring`을 쓴다. 빈 상태 카드에는 버튼이 없다.
+  - 내 포트폴리오 카드는 4상태 모두 h2 "내 포트폴리오"와 같은 바깥 틀(`rounded-xl p-6`)을 쓴다.
+    - 빈 상태: 한 문단 "아직 만든 포트폴리오가 없어요. 아래 추천 포트폴리오로 시작하거나 직접 만들어 보세요."
+    - 로딩: `role="status"` `h-10` 막대. 스피너 박스는 쓰지 않는다.
+    - 오류: H-3 형식(원문 비노출, `다시 시도`).
+  - 게스트 안내는 `role="note"` 상자(`bg-muted rounded-lg px-4 py-3 text-sm text-foreground` + `Info`)이고, 문구는 사실에 맞췄다. "게스트 계정입니다. 로그아웃하거나 브라우저 데이터를 지우면 저장한 포트폴리오를 다시 볼 수 없습니다." 로그인 화면 문구도 같이 고쳤다. 24시간 자동 삭제는 구현돼 있지 않다(`research.md` 「인증」).
+  - 게스트 판정 코드(이름 문자열)는 바꾸지 않았다(`plan.md` 「게스트 판정·만료 정리」).
+  - 확인:
+    - `pnpm check` 통과.
+    - 800px·375px 브라우저: CTA 48px, 안내 64px, 빈 상태 카드 125px, 넘침 0.
+    - 로딩 카드: 서버 렌더 첫 프레임 마크업을 측정해 125px(빈 상태와 차이 0).
+    - gpt-reviewer 재검토 통과(GPT 포함, `docs/design-review/h-4/04-review.md`).
+    - 로딩·확인 사항 8은 네트워크 지연 대신 서버 렌더 첫 프레임으로 측정했다. 실제 지연 환경에서 프레임별로 관찰하지는 않았다.
 - 구현 난이도: 컴포넌트 구조 변경.
 
 ### H-5. 위험도 배지 5단계를 구분할 수 없음 — 우선순위 높음
@@ -132,7 +141,7 @@
 ### M-3. 내 포트폴리오 목록의 표기 일관성 — 우선순위 중간
 
 - 위치: `portfolioList.tsx`
-- 문제: 평가액 `1,234 $`(기호 뒤. H-2에서 `$1,234.00`으로 반영됨), 제목 링크가 `underline text-lg`(밑줄 링크, 다른 목록의 링크 스타일과 다름), `{n}개의 자산` 텍스트에 `text-sm`만 있고 색 지정이 없다. 오류 상태에서만 `text-destructive` 박스를 쓰는 등 같은 화면의 카드 스타일이 `rounded-xl`(`p-6`)과 `rounded-lg`(`p-12`)로 섞여 있다. research의 기준은 Card `rounded-lg`인데 Home의 카드 컨테이너가 `rounded-xl`(index.tsx, portfolioList, portfolioPresets)이다. 평가액이 **무엇의 평가액인지**(초기 투자금 대비 최종 금액?) 라벨이 없고 수익률(%)이 없다. 사용자가 가장 먼저 봐야 할 "누적 수익률·최대 낙폭"이 목록에 없다.
+- 문제: 평가액 `1,234 $`(기호 뒤. H-2에서 `$1,234.00`으로 반영됨), 제목 링크가 `underline text-lg`(밑줄 링크, 다른 목록의 링크 스타일과 다름), `{n}개의 자산` 텍스트에 `text-sm`만 있고 색 지정이 없다. (H-4 반영) 로딩·오류·빈 상태 카드는 `rounded-xl p-6`으로 맞췄고, 오류 카드는 H-3 형식으로 통일했다. research의 기준은 Card `rounded-lg`인데 Home의 카드 컨테이너가 `rounded-xl`(index.tsx, portfolioList, portfolioPresets)이다. 평가액이 **무엇의 평가액인지**(초기 투자금 대비 최종 금액?) 라벨이 없고 수익률(%)이 없다. 사용자가 가장 먼저 봐야 할 "누적 수익률·최대 낙폭"이 목록에 없다.
 - 개선안: 평가액에 라벨 "최종 평가액", 옆에 수익률 `+12.34%`(데이터 `portfolio.metrics`에 있는지 확인 필요, 확인 사항 11). 금액은 H-2 표기 규칙(`$1,234.00`). 링크는 `font-medium text-foreground hover:underline`. Home 카드 컨테이너는 `Card` 컴포넌트(`ui/card.tsx`) 또는 `rounded-lg` 중 하나로 통일(확인 사항 12: rounded-xl이 의도인지).
 - 구현 난이도: 스타일만 변경 + 데이터 필요(수익률).
 
@@ -156,7 +165,7 @@
 | A. 레이아웃 | `src/routes/_authenticated.tsx`, `src/components/gnb.tsx` | 모바일 사이드바 접힘/오버레이, `main min-w-0`, `h-dvh`, 버튼 `aria-label` | H-1 |
 | B. 시장 현황 | `src/components/home/trendList.tsx`, `src/styles.css`(`scrollbar-hide` 정의만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화(H-2 반영됨), 캐러셀 접근성·상태(M-2 남음) | H-2, M-2 |
 | C. 벤치마크 차트 | (반영됨) `resource.ts`, `benchmarkChartModel.ts`(+test), `benchmarkReturnTable.tsx`, `benchmarkCharts.tsx`, `index.tsx`(한 줄) | 색·점선·툴바·축·툴팁·범례·상태·표 보기·접근성 요약 | H-3 |
-| D. 상단/빈 상태 | `src/routes/_authenticated/index.tsx`, `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx` | CTA 항상 노출, 게스트 안내 강조, 빈 상태 문구, 금액 표기·라벨·카드 모서리 통일 | H-4, M-3 |
+| D. 상단/빈 상태 | `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx`, `src/routes/login.tsx`(한 줄) | (H-4 반영) CTA 항상 노출, 게스트 안내 상자·사실 문구, 빈 상태 축소, 로딩 막대, 오류 카드 H-3 형식. (M-3 남음) 라벨·수익률·링크·카드 반경 | H-4, M-3 |
 | E. 추천 포트폴리오 | (반영됨) `src/components/home/portfolioPresets.tsx`, 신규 `portfolioPresetsModel.ts`(+test) | 위험도 5단계 점 게이지, 티커 칩(비중), 행 링크·aria-label, 로딩 제거 | H-5, M-1 |
 | F. 공용 포매터 | `src/lib/utils.ts` | (반영됨) `formatUsd`, `formatSignedUsd`, `formatSignedPercent` 추가 | H-2, M-3 |
 | G. 메타 | `src/routes/__root.tsx` | title, `lang="ko"`, 개발 도구 DEV 한정 | M-4 |
@@ -175,7 +184,7 @@
 5. (이관: `plan.md` 「벤치마크 데이터 확인」) VTI·QQQ 벤치마크가 25-02부터 시작하는 것이 데이터 누락인지 확인.
 6. (해결: `decisions.md` 2026-10-20) 기본 표시는 벤치마크 2 + 포트폴리오 3, 나머지는 범례로 켠다.
 7. (해결: `decisions.md` 2026-10-20) 가정 문구는 현재 계산 그대로(모든 프리셋 월 1회 리밸런싱, 수수료·세금 미반영)로 쓴다. 프리셋별 주기 계산은 후속 후보(`docs/handoff/h-3.md`).
-8. 관찰 2의 첫 화면 빈 카드·백틱의 원인 (브라우저에서 재현 필요). `font-display`는 `swap`으로 확인되어 폰트 차단은 원인에서 제외된다.
+8. (일부 해결, H-4) 첫 화면 빈 카드는 크기 없는 4×4px 스피너 박스였다. 내 포트폴리오 구간은 해소됐고, TrendList 구간은 M-2로 넘긴다. 백틱은 H-5 이후 원래 위치(티커 자리 스피너)가 사라져 재현하지 않았다. 측정은 서버 렌더 첫 프레임 기준이다.
 9. (해결: `decisions.md` 2026-10-20) 위험도는 중립 outline + 점 게이지로 표시하고 `destructive`를 쓰지 않는다.
 10. 시장 현황 캐러셀에서 세로 휠의 가로 변환을 없애도 되는지.
 11. 내 포트폴리오 목록에 수익률·최대 낙폭을 노출할 수 있는지(`portfolio.metrics`에 값이 있는지).

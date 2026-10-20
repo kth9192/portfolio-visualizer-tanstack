@@ -45,6 +45,7 @@
 - Google OAuth는 `NODE_ENV !== 'production'`에서만 켜진다 — 배포본에는 Google 로그인이 없다.
 - 게스트: `guest_{랜덤}@guest.tmp` 계정을 `signUpEmail` → `signInEmail`로 만든다. `user.isGuest`·`guestExpiresAt`(생성 +24h) 커스텀 필드.
 - **24시간 만료는 기록만 되고 강제되지 않는다** — `isExpired`를 읽는 곳이 없고, 정리 함수 `clearGuestAccount`는 호출처 0건이다(2026-10-19 grep). 게스트 계정·포트폴리오는 계속 쌓인다.
+- 화면 안내(Home·로그인)는 2026-10-20부터 삭제를 약속하지 않는다. 대신 "로그아웃하거나 브라우저 데이터를 지우면 다시 볼 수 없다"는 사실만 적는다. 저장소 밖 예약 작업의 존재 여부는 미확인이다(`plan.md` 「게스트 판정·만료 정리」).
 - 인증 가드는 `_authenticated.tsx`의 `beforeLoad`에서 세션 없으면 `/login`으로 redirect.
 
 ## 계산 정의
@@ -71,6 +72,7 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - **색은 semantic token만** — `bg-white`→`bg-background`/`bg-card`, `text-gray-900`→`text-foreground`, `text-gray-500/600`→`text-muted-foreground`, `border-gray-*`→`border-border`, `bg-gray-50/100`→`bg-muted`/`bg-secondary`, 반전 영역 `text-white`→`text-background`. 상승/하락 등 **의미색**(green/red/blue)은 예외로 유지.
 - **상승/하락 색은 미국식**: 상승 `text-green-700`, 하락 `text-red-700`, 보합 `text-muted-foreground`(흰 카드에서 4.5:1 이상, 계산값). `text-green-600`·`text-destructive`는 대비 미달이라 방향 표기에 쓰지 않는다. 새 토큰 없음(`decisions.md` 2026-10-19). 지금은 Home 시장 현황에만 적용돼 있다.
 - **등급 표시는 의미색을 쓰지 않는다**: 위험도 같은 등급에는 green/red/`destructive`를 쓰지 않고, 중립 outline 배지와 모양(점 게이지)으로 단계를 나타낸다(`decisions.md` 2026-10-20).
+- **안내 상자**: 새 Alert 컴포넌트 없이 `div role="note"` + `bg-muted rounded-lg px-4 py-3 text-sm text-foreground` + lucide `Info`(`size-4`, `aria-hidden`)를 쓴다(Home 게스트 안내).
 - **비중 표기**: `60%`·`12.5%`(소수 최대 1자리, 부호 없음). 정본은 `src/components/home/portfolioPresetsModel.ts`의 `formatWeightPercent`와 그 테스트다. 지금은 Home 추천 포트폴리오에만 적용돼 있다.
 - **금액·퍼센트 표기**: `$1,234.50` / `+$7.82` / `-$0.01` / `$0.00` / `+1.21%`. 반올림해 0이면 부호 없음. 규칙의 정본은 `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`와 그 테스트다. 지금은 Home(시장 현황, 내 포트폴리오 평가액)에만 적용돼 있다.
 - **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
