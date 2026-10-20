@@ -77,3 +77,6 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - 크기: Button `rounded-full`, default `h-12`/lg `h-14`/sm `h-9`. Card `rounded-lg`(20px) + `border border-border`, shadow 미사용. Input `h-14`.
 - 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light.
 - 차트: light 유지. 툴팁 `bg-card border border-border rounded-lg`(shadow 없음), grid `#e2e2e7`.
+  - 비교 차트 계열: 벤치마크는 무채색 점선, 포트폴리오는 색 실선. red/green 계열 금지(의미색). 색·선 모양은 시리즈 순서가 아니라 키로 매핑한다(정본: `src/components/home/benchmarkChartModel.ts`). 툴팁 값 글자는 `text-foreground`이고 시리즈 색은 선·견본에만 쓴다.
+  - 접근성은 `role="img"` 래퍼 대신 `chart.accessibility.description`을 쓴다(ApexCharts 5가 SVG에 `role="application"`·범례 버튼·키보드 이동을 넣는데 `role="img"`가 이를 가린다).
+  - ApexCharts 5.11의 `series[].hidden`은 범례만 흐리게 하고 선은 그렸다(2026-10-20 관측). 기본 숨김은 `chart.events.mounted`에서 `hideSeries`로 한다.

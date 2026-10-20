@@ -9,7 +9,7 @@
 
 1. **모바일(375px)에서 화면이 사실상 사용 불가.** 사이드바가 `w-64` 고정으로 항상 펼쳐지고 `main`에 약 119px만 남는다. (`_authenticated.tsx`, `gnb.tsx`)
 2. **"시장 현황" 숫자가 무엇을 뜻하는지 알 수 없고 틀렸을 가능성이 있다.** 통화 표기가 제각각이고, 변동이 금액뿐이며 기준일이 없었다. 또 최신 수정 종가 대신 그 전 거래일 값을 보여 주고 변동 부호가 뒤집혀 있었다. 모두 반영했다(H-2). (`trendList.tsx`)
-3. **"벤치마크 비교" 차트를 믿고 읽기 어렵다.** 8개 선이 모두 같은 실선이고 비슷한 색이며, 빨강/초록이 "상승/하락 의미색"과 충돌한다. '성장 중심형'의 -70%는 프리셋 비중 합이 0.95였던 데이터 오류였고 정정했다(H-3 문제 10). (`benchmarkCharts.tsx`)
+3. **"벤치마크 비교" 차트를 믿고 읽기 어려웠다.** 8개 선이 모두 같은 실선·비슷한 색이었고 빨강/초록이 의미색과 충돌했으며, 툴팁이 다른 달 값을 섞어 보였다. 반영했다(H-3). 벤치마크 시작 시점·가격 기준은 `plan.md`로 넘겼다. (`benchmarkCharts.tsx`)
 
 ## 2. 문제 목록
 
@@ -63,19 +63,17 @@
   7. **오류·빈 상태**: 오류 시 `<p>error</p>`(원문 노출). 로딩은 스피너인데 `LineChart`의 지연 로딩 폴백은 "차트 로딩 중..."(`animate-pulse bg-muted h-64`)으로 서로 다르며, 포트폴리오 시리즈(`useMonthlySeries`)는 벤치마크보다 늦게 그려져 선이 뒤늦게 추가된다 **(추정)**.
   8. **차트 높이 불일치**: 옵션 `chart.height: 400`, 컨테이너 `h-80`(320px), 스피너 영역 `p-12`. 로딩↔완료 전환 시 레이아웃이 튄다 **(추정)**. 모바일에서 8개 범례+축 제목이 높이를 소모한다.
   9. **대체 텍스트·표 없음**: 차트에 `aria-label`/요약 텍스트/표 보기 없음.
-  10. **데이터 이상(디자인 범위 밖)**: '성장 중심형' 비중 합이 0.95(TLT 0.05)였고, `rebalancePortfolioForChart`는 남는 비중을 현금으로 유지하지 않아 매월 5%가 사라졌다. 사용자가 실수로 확인해 TLT를 0.1로 정정했고, 정정 후 브라우저에서 선이 0%에서 시작해 약 +72%로 끝나는 것을 확인했다(이전 약 -70%). 남은 문제: VTI·QQQ 벤치마크 선이 25-01 무렵부터 시작한다. `benchmark_data`의 24년 데이터 누락으로 보이며 확인이 필요하다(확인 사항 5). 추가로 `useMonthlySeries.ts`의 `forEach` 내부 `return`(리밸런싱 월 가격 결측 시)은 해당 월을 결과에서 빼서 이후 `result[idx - 1]` 인덱스가 어긋날 수 있다 **(추정)**.
+  10. **데이터 이상(디자인 범위 밖)**: '성장 중심형' 비중 합이 0.95였던 문제는 정정했다(커밋 6acd45c). 남은 문제: VTI·QQQ 선이 25-02부터 시작하고, 벤치마크는 자기 첫 달을, 프리셋은 공통 첫 달을 0%로 잡아 출발점이 다르다. 벤치마크는 `close`, 프리셋은 `adj_close`로 계산한다. 셋 다 `plan.md` 「벤치마크 데이터 확인」으로 넘겼다. `useMonthlySeries.ts`의 `forEach` 안 `return`은 `getCommonMonths`가 가격 없는 달을 미리 걸러 지금 흐름에서는 실행되지 않는다(코드 판독).
 - 사용자 영향: 사용자가 가장 먼저 보는 비교 차트에서 "성장형이 3년간 -70%"라는 잘못된 결론을 얻을 수 있다. 계열 식별이 어려워 어떤 선이 무엇인지 범례와 눈으로 반복 대조해야 한다.
-- 개선안 (기존 `twColor` 팔레트·ApexCharts 옵션 범위 안에서):
-  - **벤치마크 2개는 점선 + 무채색**: VTI·QQQ `stroke.dashArray: [6, 4]`(해당 인덱스만), 색은 `foreground`와 `gray-500`(`twColor`에 이미 존재). 프리셋 6개는 실선. 벤치마크는 `width: 2`, 포트폴리오 `width: 2` 유지(굵기 변화는 불필요).
-  - **프리셋 6개 색 재배정**(의미색 red/green 배제, 인접 색상 회피): 기존 `twColor` 중 `blue-600`, `orange-500`, `purple-500`, `teal-500`, `pink-500`을 쓰고(`yellow-500`은 흰 배경 대비 부족, `indigo-500`은 blue·purple과 인접해 제외), 6번째 계열은 색 대신 **선 스타일(긴 점선 `dashArray: 12`)**로 구분한다. 6색 이상은 색만으로 구분이 어려우므로 **기본 표시를 일부 계열로 제한**하는 안도 가능(제품 결정, 확인 사항 6). 새 색 토큰이 필요하면 제안만 한다.
-  - 툴바 `toolbar.show: false`(또는 `zoom.enabled: false`). 줌이 필요한 화면(백테스트 상세)은 개별 옵션으로 유지. `LineChart`의 기본값 `show: true`는 건드리지 않고 Home 옵션에서만 덮어쓴다.
-  - y축: `labels.formatter`를 `${value.toFixed(0)}%`로, 0% 기준선 `annotations.yaxis: [{ y: 0, borderColor: <grid와 같은 muted 톤>, strokeDashArray: 0 }]`.
-  - 툴팁(`custom`): 값을 `+12.34%` / `-12.34%`(부호 포함, 소수 2자리, 음수는 하이픈-마이너스), 값 내림차순 정렬, 벤치마크 항목에 "(벤치마크)" 접미. 날짜 `yyyy-MM`은 유지하되 축 라벨(`yy-MM`)과 같은 월 단위임을 명시. 색 점은 현재 방식 유지.
-  - 범례: 위쪽(`legend.position: 'top'`, `horizontalAlign: 'left'`), 모바일에서는 `fontSize: '12px'`. 제목 아래 부제(`text-sm text-muted-foreground`): "최근 3년 · 월별 누적 수익률 · 점선은 시장 벤치마크, 실선은 추천 포트폴리오(월 1회 리밸런싱 가정)". 가정 문구는 실제 설정 확인 후 확정(확인 사항 7).
-  - 상태: 로딩은 차트 영역과 같은 높이(`h-80`)의 `bg-muted animate-pulse rounded-lg` 스켈레톤 하나로 통일(스피너 `p-12` 박스 제거). 오류는 `PortfolioList` 오류 블록과 같은 카드 형식(`border-destructive/20`, 제목 "차트 데이터를 불러올 수 없습니다" + 다시 시도 `Button size="sm" variant="outline"`). 빈 상태 "표시할 벤치마크 데이터가 없습니다".
-  - 높이: `chart.height`를 옵션에서 지우고 컨테이너 높이 `h-80 md:h-96` 한 곳에서만 지정.
-  - 접근성: 차트 래퍼에 `role="img"` + `aria-label="최근 3년 누적 수익률 비교 차트. 기간 말 기준 3펀드 포트폴리오 +71%, ..."`, 아래에 "표로 보기" `Collapsible`(`ui/collapsible.tsx` 있음) — 계열명 / 최종 누적 수익률 / 최대 낙폭(데이터 가능 시). 표는 모바일에서 가로 스크롤 없이 2~3열.
-  - **데이터 확인은 디자이너 범위 밖** — 벤치마크 시작 시점(확인 사항 5).
+- 반영 (2026-10-20, 결정 `decisions.md` 2026-10-20, 명세 `docs/design-review/h-3/02-designer.md`):
+  - 계열: 벤치마크는 무채색 점선(VTI `--foreground` `dashArray 6`, QQQ `gray-500` `2`), 포트폴리오는 색 실선(`sky-600`, `orange-600`, `cyan-700`, `purple-700`, `amber-700`, `pink-700`; `twColor`에 6키 추가). red/green 없음. 색은 키(티커·프리셋 id)로 매핑한다. 처음에는 VTI, QQQ, 3펀드, 100% 주식형, 은퇴자 안전형 5개를 보이고 나머지는 범례로 켠다(색약 시뮬레이션상 8색 구분 불가, 계산값).
+  - 기본 숨김은 `series[].hidden`이 아니라 `chart.events.mounted`의 `hideSeries`로 적용한다. `hidden`은 범례만 흐리게 하고 선은 그렸다(apexcharts 5.11, 브라우저 확인, 원인 미상). options와 series는 같은 의존성으로 함께 바뀌어야 숨김이 유지된다(코드 주석).
+  - 툴바·줌 끔, 직선 보간, x축 `yyyy-MM`(UTC), y축 `+50%`/`0%`, 0% 기준선(`--muted-foreground`). 범례 위쪽 왼쪽, 벤치마크에 `(벤치마크)`, 640px 미만 12px.
+  - 툴팁: 호버한 월로 값을 찾는다(이전에는 계열 길이가 다르면 다른 달 값이 섞였다). 부호, 값 내림차순, 값 없음 `-` 맨 아래, 숨긴 계열 제외, 값 글자 `text-foreground`, 선 모양 견본, `rounded-lg`.
+  - 부제 2줄(기간 `YYYY-MM ~ YYYY-MM`·월별 누적·첫 달 0%, 점선/실선과 월 1회 리밸런싱·수수료 미반영 가정), 차트 아래 알림(빈 계열, 포트폴리오 준비 안 됨, 시작 달 다름).
+  - 상태: 로딩 스켈레톤·오류 카드(`다시 시도`)·빈 카드가 차트와 같은 높이(`h-96 md:h-[28rem]`, 이곳에서만 지정). `role="img"` 래퍼 대신 `chart.accessibility.description`. 「표로 보기」 3열(계열 / 시작 달 / 최종 누적 수익률).
+  - 순수 함수는 `benchmarkChartModel.ts`(테스트 30개), 표는 `benchmarkReturnTable.tsx`.
+  - 확인: `pnpm check` 통과, 800px·375px 브라우저 확인, gpt-reviewer 재검토 통과(GPT 교차 검토는 codex 연결 실패로 누락, `docs/design-review/h-3/04-review.md`). 오류 상태·Tab 포커스·`<title>` 네이티브 툴팁은 브라우저 미확인.
 - 구현 난이도: 스타일만 변경(색·툴바·축 포맷) / 컴포넌트 구조 변경(표 보기·상태 블록) / 데이터·로직 변경 필요(프리셋 비중, 날짜·최종 수익률 노출).
 
 ### H-4. 첫 화면의 정보 위계와 히어로 카드 — 우선순위 높음
@@ -155,7 +153,7 @@
 |---|---|---|---|
 | A. 레이아웃 | `src/routes/_authenticated.tsx`, `src/components/gnb.tsx` | 모바일 사이드바 접힘/오버레이, `main min-w-0`, `h-dvh`, 버튼 `aria-label` | H-1 |
 | B. 시장 현황 | `src/components/home/trendList.tsx`, `src/styles.css`(`scrollbar-hide` 정의만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화(H-2 반영됨), 캐러셀 접근성·상태(M-2 남음) | H-2, M-2 |
-| C. 벤치마크 차트 | `src/components/home/benchmarkCharts.tsx` | 색·점선·툴바·축·툴팁·범례·상태·표 보기·`aria-label` | H-3 |
+| C. 벤치마크 차트 | (반영됨) `resource.ts`, `benchmarkChartModel.ts`(+test), `benchmarkReturnTable.tsx`, `benchmarkCharts.tsx`, `index.tsx`(한 줄) | 색·점선·툴바·축·툴팁·범례·상태·표 보기·접근성 요약 | H-3 |
 | D. 상단/빈 상태 | `src/routes/_authenticated/index.tsx`, `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx` | CTA 항상 노출, 게스트 안내 강조, 빈 상태 문구, 금액 표기·라벨·카드 모서리 통일 | H-4, M-3 |
 | E. 추천 포트폴리오 | `src/components/home/portfolioPresets.tsx` | 위험도 5단계 표현, 티커 칩, `aria-label`, 스켈레톤 | H-5, M-1 |
 | F. 공용 포매터 | `src/lib/utils.ts` | (반영됨) `formatUsd`, `formatSignedUsd`, `formatSignedPercent` 추가 | H-2, M-3 |
@@ -172,9 +170,9 @@
 2. 모바일에서 사이드바를 "기본 접힘"으로 할지 "상단 바 + 오버레이 메뉴"로 할지. 사용자가 H-1 수정을 요청해 권장안(후자)으로 구현했으나, 방식 자체를 사용자가 명시적으로 고른 것은 아니다.
 3. (해결) 응답 확인 결과 최신이 `prices[0]`이고 변동은 마감된 최근 두 거래일 간 차이다. H-2 문제 3에서 정정했다.
 4. (해결: `decisions.md` 2026-10-19) 새 토큰을 두지 않고 하락 텍스트에 `text-red-700`을 쓴다.
-5. VTI·QQQ 벤치마크가 25-01 무렵부터 시작하는 것이 데이터 누락인지 확인.
-6. 차트 기본 표시 계열을 8개 전부로 할지, 일부(예: 벤치마크 2 + 선택 3)로 시작할지.
-7. 벤치마크 차트의 가정(조회 기간 3년, 초기금액 1,000,000 USD 여부, 프리셋별 리밸런싱 vs 월 1회 통일). 현재 `useMonthlySeries`는 인자로 받은 `rebalanceFrequency`(MONTHLY)를 쓰고 프리셋별 값은 `createPortfolioAssetPackage`에만 넘기고 있어 의도가 불명확하다.
+5. (이관: `plan.md` 「벤치마크 데이터 확인」) VTI·QQQ 벤치마크가 25-02부터 시작하는 것이 데이터 누락인지 확인.
+6. (해결: `decisions.md` 2026-10-20) 기본 표시는 벤치마크 2 + 포트폴리오 3, 나머지는 범례로 켠다.
+7. (해결: `decisions.md` 2026-10-20) 가정 문구는 현재 계산 그대로(모든 프리셋 월 1회 리밸런싱, 수수료·세금 미반영)로 쓴다. 프리셋별 주기 계산은 후속 후보(`docs/handoff/h-3.md`).
 8. 관찰 2의 첫 화면 빈 카드·백틱의 원인 (브라우저에서 재현 필요). `font-display`는 `swap`으로 확인되어 폰트 차단은 원인에서 제외된다.
 9. 위험도 표시에서 의미색 `destructive`를 계속 쓸지.
 10. 시장 현황 캐러셀에서 세로 휠의 가로 변환을 없애도 되는지.

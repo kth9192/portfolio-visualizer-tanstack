@@ -14,6 +14,12 @@ export const BENCHMARK_TICKERS = ["VTI", "QQQ"];
       "pink-500": "#ec4899",    
       "teal-500": "#14b8a6",    
       "gray-500": "#6b7280",    
+      "sky-600": "#0284c7",
+      "orange-600": "#ea580c",
+      "purple-700": "#6d28d9",
+      "cyan-700": "#0e7490",
+      "amber-700": "#b45309",
+      "pink-700": "#be185d",
     };
     return colors[color as keyof typeof colors] || "#000000";
   };

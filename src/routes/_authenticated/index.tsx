@@ -20,7 +20,7 @@ function Home() {
       <TrendList />
 
       <div className="flex flex-col w-full bg-card rounded-xl border border-border p-6">
-        <h2 className="text-xl font-medium text-foreground tracking-tight mb-4">벤치마크 비교</h2>
+        <h2 className="text-xl font-medium text-foreground tracking-tight mb-1">벤치마크 비교</h2>
         <BenchmarkCharts />
       </div>
     </PageContainer>
