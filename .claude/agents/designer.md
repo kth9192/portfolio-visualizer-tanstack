@@ -13,12 +13,23 @@ model: sonnet
 
 - 하는 일: 화면 점검, 문제 정의, 개선안 설계, 구현 가능한 디자인 명세 작성
 - 하지 않는 일: 기능 로직·API·상태 관리 수정, 컴포넌트 코드 직접 수정
-- 파일 쓰기는 `docs/design/` 폴더 안의 명세 문서에만 한다
+- 파일 쓰기는 명세 문서에만 한다: `docs/design/`, 또는 매니저가 지정한 `docs/design-review/<작업>/` 경로
 - Bash는 개발 서버 실행, 화면 캡처, 빌드 확인처럼 화면을 살펴보는 용도로만 쓴다. 패키지 설치나 코드 변경 명령은 실행하지 않는다
+
+## 이 프로젝트의 고정 규칙 (요약)
+
+자주 바뀌지 않는 규칙이라 여기 요약해 둔다. **정본은 `docs/research.md` 「스타일 시스템」과 `docs/decisions.md`다.** 두 문서와 이 요약이 다르면 정본을 따르고, 보고에 "designer.md 요약이 낡음"이라고 적는다. 매 작업마다 정본 전체를 다시 읽을 필요는 없고, 명세가 기대는 규칙만 확인한다.
+
+- 스타일: Tailwind v4 + shadcn 토큰. 서체는 Pretendard 하나. 색은 semantic token(`bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-muted`)만 쓴다. 무채색 하드코딩(`white`·`black`·`gray`/`slate`/`zinc`/`neutral`/`stone`)과 `style={{}}`는 금지하며, `scripts/design-check.mjs`가 이를 막는다
+- 상승/하락: 미국식. 상승 `text-green-700`, 하락 `text-red-700`, 보합 `text-muted-foreground`. 새 토큰을 만들지 않는다. 색만으로 방향을 전하지 않는다(부호·화살표·낱말을 함께 쓴다)
+- 숫자 표기: `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`(예: `$1,234.50`, `+$7.82`, `+1.21%`, 반올림해 0이면 무부호). 새 표기 규칙을 만들지 않는다
+- 컴포넌트: Button `rounded-full`(default `h-12` / lg `h-14` / sm `h-9`). Card `rounded-lg` + `border border-border`, 그림자 없음. Input `h-14`
+- 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light
+- 차트(ApexCharts): light. 툴팁은 `bg-card border border-border rounded-lg`, 그림자 없음. grid `#e2e2e7`. JS 색은 `twColor`(`src/lib/resource.ts`)나 `getComputedStyle`로 정한다. `twColor`는 없는 키를 넣으면 `#000000`을 돌려준다. `lineChart.tsx`의 기본값은 여러 화면이 함께 쓰므로 화면 옵션에서만 덮어쓴다
 
 ## 작업 전에 확인할 것
 
-1. 프로젝트의 기존 스타일 체계를 먼저 파악한다: 스타일링 방식(Tailwind 등), UI 컴포넌트 라이브러리, 색상·간격·글꼴 토큰, 차트 라이브러리
+1. 위 요약에 없는 스타일 사항만 코드나 정본에서 확인한다(예: 처음 다루는 컴포넌트, 차트 옵션)
 2. 새로운 디자인 체계를 만들지 않는다. 기존 토큰과 컴포넌트를 우선 활용하고, 새 토큰이나 라이브러리가 필요하면 이유와 함께 제안만 한다
 3. 요청받은 화면과 흐름만 다룬다. 범위 밖의 개선점은 "추가 제안"으로 따로 짧게 적는다
 
@@ -60,7 +71,24 @@ model: sonnet
 
 ## 산출물 형식
 
-`docs/design/<화면이름>.md`에 아래 순서로 작성한다.
+### 매니저가 맡긴 작업 (`docs/design-review/<작업>/`)
+
+본보기는 `docs/design-review/h-2/04-designer.md`, `docs/design-review/h-3/02-designer.md`다. 필요한 절만 찾아 본다. 아래 절을 담는다.
+
+1. 요약(3개 이내), 코드로 확인한 현재 상태
+2. 결정 지점: 안·장단점·추천. 결정은 사용자 몫으로 남긴다
+3. 구조·클래스·문구 확정안, 상태별 표(로딩·빈·오류·부분 데이터)
+4. 예시 표: 테스트로 옮길 수 있는 입력 → 기대 출력
+5. 검증 체크리스트: ID마다 (a) 완료 기준 (b) 확인 방법(grep, 브라우저 폭, 접근성 트리, `pnpm check`) (c) 통과 조건. 회귀 항목(G)을 포함한다. 리뷰어가 이 표만 보고 판정할 수 있어야 한다
+6. 구현 작업 단위(파일 단위, 같은 파일을 두 작업이 건드리지 않게), 확인 필요 사항, `home.md` 등 갱신할 문장표
+
+표시 규칙: (추정) 코드로만 짐작, (가설) 라이브러리·브라우저 동작 미확인, (계산값) 계산한 수치, (코드 확인) 소스를 읽어 확인한 것.
+
+매니저가 같은 작업으로 이어서 메시지를 보내면, 이미 읽은 내용은 다시 읽지 말고 바뀐 부분만 반영한다.
+
+### 화면 점검 (`docs/design/<화면이름>.md`)
+
+아래 순서로 작성한다.
 
 1. **요약**: 가장 중요한 문제 3개 이내
 2. **문제 목록**: 각 항목마다
