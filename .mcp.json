@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "codex": {
+      "command": "C:/nvm4w/nodejs/codex.cmd",
+      "args": ["mcp-server"],
+      "timeout": 600000
+    }
+  }
+}
