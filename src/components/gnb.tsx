@@ -13,14 +13,14 @@ import {
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 import { twMerge } from 'tailwind-merge'
-import CustomTooltip from './tooltip/customTooltip'
 import { Button } from './ui/button'
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from './ui/dialog'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
 const NAV_ITEMS = [
-  { to: '/' as const, icon: Home, label: 'Home', exact: true },
+  { to: '/' as const, icon: Home, label: '홈', exact: true },
   { to: '/portfolio' as const, icon: FlaskConical, label: '포트폴리오', exact: false },
-  { to: '/market' as const, icon: BadgeDollarSign, label: '시장분석', exact: false },
+  { to: '/market' as const, icon: BadgeDollarSign, label: '시장 분석', exact: false },
 ]
 
 // 검정 사이드바 위 키보드 포커스 링. 전역 ring/50은 대비 1.61:1이라 흰색(21:1, 활성 배경 위 17.8:1)으로 바꾼다
@@ -75,7 +75,7 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
       <nav className="flex flex-col gap-1 px-2">
         {NAV_ITEMS.map(({ to, icon: Icon, label, exact }) => {
           const active = isActive(to, exact)
-          return (
+          const link = (
             <Link
               key={to}
               to={to}
@@ -93,13 +93,17 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
               {active && (
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />
               )}
-              <CustomTooltip content={<p>{label}</p>} disable={isOpen}>
-                <div className={twMerge('flex items-center gap-3', !isOpen && 'justify-center')}>
-                  <Icon className="size-5 shrink-0" />
-                  {isOpen ? <span>{label}</span> : <span className="sr-only">{label}</span>}
-                </div>
-              </CustomTooltip>
+              <Icon className="size-5 shrink-0" />
+              {isOpen ? <span>{label}</span> : <span className="sr-only">{label}</span>}
             </Link>
+          )
+          // 접힌 상태에서는 링크 자체를 툴팁 트리거로 써서 마우스·키보드 포커스 모두에서 이름이 뜨게 한다
+          if (isOpen) return link
+          return (
+            <Tooltip key={to}>
+              <TooltipTrigger asChild>{link}</TooltipTrigger>
+              <TooltipContent side="right">{label}</TooltipContent>
+            </Tooltip>
           )
         })}
       </nav>
@@ -178,7 +182,7 @@ function Gnb() {
           <Link
             to="/"
             className={twMerge(
-              'rounded-sm text-sm font-semibold tracking-tight truncate',
+              'rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight truncate',
               FOCUS_RING,
             )}
           >

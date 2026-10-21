@@ -9,7 +9,9 @@ import {
 } from '#/interface/enum/rebanalceFrequency'
 import useGetBacktestingMonthlyData from '#/lib/hooks/query/useGetBacktestingMonthlyData'
 import useGetBenchmarkInfos from '#/lib/hooks/query/useGetBenchmarks'
-import useGetPortfolio from '#/lib/hooks/query/useGetPortfolio'
+import useGetPortfolio, { fetchPortfolio } from '#/lib/hooks/query/useGetPortfolio'
+import { queryKeys } from '#/lib/hooks/query/keys'
+import { getQueryClient } from '#/lib/queryProvider'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
 import { twColor } from '#/lib/resource'
 import { formatWithCommas } from '#/lib/utils'
@@ -116,7 +118,24 @@ const getChartOptions = (startDate: Date, endDate: Date): ApexOptions => ({
 })
 
 export const Route = createFileRoute('/_authenticated/portfolio/$id')({
-  head: () => ({ meta: [{ title: '포트폴리오 상세 | Portfolio Visualizer' }] }),
+  // 탭 제목에 포트폴리오 이름을 쓰기 위해 미리 불러온다. 실패해도 화면은 컴포넌트의 오류 상태로 처리한다
+  loader: async ({ params }) => {
+    try {
+      return await getQueryClient().ensureQueryData({
+        queryKey: [queryKeys.portfolio, params.id],
+        queryFn: () => fetchPortfolio(params.id),
+      })
+    } catch {
+      return null
+    }
+  },
+  head: ({ loaderData }) => ({
+    meta: [
+      {
+        title: `${loaderData?.name.trim() || '포트폴리오 상세'} | Portfolio Visualizer`,
+      },
+    ],
+  }),
   component: RouteComponent,
 })
 

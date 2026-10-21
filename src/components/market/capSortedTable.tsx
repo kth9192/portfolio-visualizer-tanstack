@@ -100,7 +100,11 @@ function CapSortedTable({ stockRankings }: CapSortedTableProps) {
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1 font-semibold">
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
-                        {item.regularMarketPrice.toLocaleString()}
+                        {/* 금액 표기 규칙(en-US, 소수 둘째 자리)과 맞춘다. $는 아이콘이 대신한다 */}
+                        {item.regularMarketPrice.toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
                       </div>
                     </TableCell>
 
