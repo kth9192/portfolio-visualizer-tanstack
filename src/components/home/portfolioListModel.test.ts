@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatPortfolioPeriod,
   initialAmountLabel,
   portfolioDisplayName,
   portfolioLinkLabel,
@@ -38,6 +39,18 @@ describe('portfolioMetricsDisplay (M)', () => {
     expect(
       portfolioMetricsDisplay({ totalReturn: undefined, finalAmount: undefined }),
     ).toEqual({ amountText: '-', returnText: '-', direction: 'none', missing: true })
+  })
+})
+
+describe('formatPortfolioPeriod (P)', () => {
+  it.each([
+    ['P1', new Date(2015, 0, 15), new Date(2024, 11, 31), '2015.01 ~ 2024.12'],
+    ['P2', new Date(2024, 4, 1), new Date(2024, 4, 20), '2024.05 ~ 2024.05'],
+    ['P3', null, new Date(2024, 11, 31), ''],
+    ['P4', new Date('x'), new Date(2024, 11, 31), ''],
+    ['P5', undefined, undefined, ''],
+  ])('%s', (_, start, end, expected) => {
+    expect(formatPortfolioPeriod(start, end)).toBe(expected)
   })
 })
 

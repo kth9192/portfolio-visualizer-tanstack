@@ -3,7 +3,6 @@ import { formatSignedPercent, formatUsd } from '#/lib/utils'
 // 내 포트폴리오 목록의 표기 규칙.
 // 근거: docs/design-review/m-3/02-designer.md 4.4·5절, 결정 docs/decisions.md 2026-10-21 M-3
 // 저장 시 cagr·mdd·volatility·sharpRatio는 0으로 고정돼 있어(docs/plan.md 열린 작업) 목록에는 누적 수익률만 보인다.
-// 기간 줄은 저장 날짜가 하루 앞당겨지는 결함(plan.md 열린 작업)이 고쳐질 때까지 보이지 않는다.
 
 export type ReturnDirection = 'up' | 'down' | 'flat' | 'none'
 
@@ -45,6 +44,26 @@ export const portfolioMetricsDisplay = ({
     direction,
     missing,
   }
+}
+
+// 기간은 로컬 달력 기준 yyyy.MM ~ yyyy.MM. 조회 훅이 저장값을 로컬 자정으로 바꿔 준다(src/lib/calendarDate.ts).
+// 두 날짜 중 하나라도 해석할 수 없으면 빈 문자열
+type DateInput = Date | string | number | null | undefined
+
+const toValidDate = (value: DateInput) => {
+  if (value === null || value === undefined) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+const formatYearMonth = (date: Date) =>
+  `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}`
+
+export const formatPortfolioPeriod = (start: DateInput, end: DateInput) => {
+  const startDate = toValidDate(start)
+  const endDate = toValidDate(end)
+  if (!startDate || !endDate) return ''
+  return `${formatYearMonth(startDate)} ~ ${formatYearMonth(endDate)}`
 }
 
 export const initialAmountLabel = (value: number | null | undefined) =>

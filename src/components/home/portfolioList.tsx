@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from 'lucide-react'
 import { Button } from '../ui/button'
 import {
+  formatPortfolioPeriod,
   initialAmountLabel,
   portfolioDisplayName,
   portfolioLinkLabel,
@@ -76,6 +77,10 @@ function PortfolioList() {
           const direction = RETURN_DIRECTION_STYLE[display.direction]
           const DirectionIcon = direction.Icon
           const initialLabel = initialAmountLabel(portfolio.initialAmount)
+          const period = formatPortfolioPeriod(
+            portfolio.setting.startDate,
+            portfolio.setting.endDate,
+          )
 
           return (
             <li
@@ -150,6 +155,11 @@ function PortfolioList() {
                         <span className="sr-only">계산된 값이 없습니다</span>
                       )}
                     </dd>
+                    {period && (
+                      <dd className="whitespace-nowrap text-xs text-muted-foreground">
+                        기간 {period}
+                      </dd>
+                    )}
                   </div>
                 </dl>
               </div>

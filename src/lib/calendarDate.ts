@@ -11,3 +11,17 @@ export const fromUtcCalendarDate = (date: Date | string) => {
   const value = new Date(date)
   return new Date(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate())
 }
+
+/** 조회한 포트폴리오의 시작·종료일을 로컬 달력 날짜로 바꾼다(단건·목록 조회 공용) */
+export const withLocalSettingDates = <
+  T extends { setting: { startDate: Date | string; endDate: Date | string } },
+>(
+  portfolio: T,
+): T => ({
+  ...portfolio,
+  setting: {
+    ...portfolio.setting,
+    startDate: fromUtcCalendarDate(portfolio.setting.startDate),
+    endDate: fromUtcCalendarDate(portfolio.setting.endDate),
+  },
+})
