@@ -151,10 +151,16 @@
 
 ### M-3. 내 포트폴리오 목록의 표기 일관성 — 우선순위 중간
 
-- 위치: `portfolioList.tsx`
-- 문제: 평가액 `1,234 $`(기호 뒤. H-2에서 `$1,234.00`으로 반영됨), 제목 링크가 `underline text-lg`(밑줄 링크, 다른 목록의 링크 스타일과 다름), `{n}개의 자산` 텍스트에 `text-sm`만 있고 색 지정이 없다. (H-4 반영) 로딩·오류·빈 상태 카드는 `rounded-xl p-6`으로 맞췄고, 오류 카드는 H-3 형식으로 통일했다. research의 기준은 Card `rounded-lg`인데 Home의 카드 컨테이너가 `rounded-xl`(index.tsx, portfolioList, portfolioPresets)이다. 평가액이 **무엇의 평가액인지**(초기 투자금 대비 최종 금액?) 라벨이 없고 수익률(%)이 없다. 사용자가 가장 먼저 봐야 할 "누적 수익률·최대 낙폭"이 목록에 없다.
-- 개선안: 평가액에 라벨 "최종 평가액", 옆에 수익률 `+12.34%`(데이터 `portfolio.metrics`에 있는지 확인 필요, 확인 사항 11). 금액은 H-2 표기 규칙(`$1,234.00`). 링크는 `font-medium text-foreground hover:underline`. Home 카드 컨테이너는 `Card` 컴포넌트(`ui/card.tsx`) 또는 `rounded-lg` 중 하나로 통일(확인 사항 12: rounded-xl이 의도인지).
-- 구현 난이도: 스타일만 변경 + 데이터 필요(수익률).
+- 위치: `portfolioList.tsx`(목록 분기)
+- 문제 (반영됨): 평가액이 무엇의 값인지 라벨이 없었고 수익률(%)도 없었다. 제목 링크는 밑줄 링크(`underline text-lg`)였고, `{n}개의 자산`과 티커 `[ VTI ]`(마우스 전용 툴팁)는 추천 포트폴리오와 표기가 달랐다. 카드 반경은 research 문서(`rounded-lg`)와 실제(`rounded-xl`)가 달랐다.
+- 반영 (2026-10-21, 결정 `decisions.md` 2026-10-21 M-3, 명세 `docs/design-review/m-3/02-designer.md`):
+  - 수치는 `dl`로 표시한다. 「최종 평가액」(`formatUsd`)과 그 아래 `초기 $10,000.00`, 「누적 수익률」(`totalReturn`은 퍼센트 단위 그대로 `formatSignedPercent`, 부호·화살표·green-700/red-700). 수익률·금액이 둘 다 0이면 `-`.
+  - CAGR·MDD 등은 저장 시 항상 0이라 노출하지 않는다(`plan.md` 「저장 지표 0 고정·표시 단위 오류」).
+  - 기간 줄은 저장 날짜가 하루 앞당겨지는 결함 때문에 뺐다(사용자 결정 `decisions.md` 2026-10-21 「M-3 기간 줄 제외」, `plan.md` 「저장 날짜 하루 앞당겨짐」). 고쳐지면 다시 넣는다.
+  - 링크는 H-5와 같은 stretched link(`{이름} 상세 보기`, 행 전체 클릭·포커스 링, 오른쪽 화살표)이고, 티커는 칩 `VTI 60%`(`formatWeightPercent` 재사용)다. 툴팁·`useGetEtfInfos`·`{n}개의 자산`은 없앴다. `lg` 미만은 세로 배치.
+  - 카드 반경은 코드를 바꾸지 않고 research.md를 실제 규칙(페이지 카드 `rounded-xl`, 카드 안 요소 `rounded-lg`)으로 고쳤다.
+  - 순수 함수는 `portfolioListModel.ts`(테스트 22개)에 있다.
+  - 확인: 게스트 실데이터(양수·음수 포트폴리오)로 800·375에서 넘침 0, 클릭 영역 정상, 색·문구가 명세와 일치한다. 브라우저 검증 중 저장 시 `user_id`가 비어 목록에 나오지 않던 결함을 찾아 별도 커밋(61d42b0)으로 고쳤다. metrics 0/0은 정상 경로로 만들 수 없어 문자열만 테스트(M7)로 확인했다. 긴 내용 레이아웃은 실데이터(앱에 있는 ETF 7개 전부, 공백 없는 이름 100자, 설명 386자)로 확인했다: 375·800에서 넘침 0, 이름 줄바꿈, 설명 2줄 자름, 칩 4줄(375)·2줄(800), 행 전체 클릭. 접근성 트리는 코드 판독만 했다(미확인).
 
 ### M-4. 문서 메타·개발 도구 — 우선순위 중간
 
@@ -176,7 +182,7 @@
 | A. 레이아웃 | `src/routes/_authenticated.tsx`, `src/components/gnb.tsx` | 모바일 사이드바 접힘/오버레이, `main min-w-0`, `h-dvh`, 버튼 `aria-label` | H-1 |
 | B. 시장 현황 | `src/components/home/trendList.tsx`, `src/lib/hooks/useHorizontalScroll.ts`, 신규 `src/lib/horizontalScroll.ts`(+test), `src/styles.css`(`@utility scrollbar-hide` 추가만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화(H-2 반영됨), 캐러셀 조작·접근성·상태(M-2 반영됨) | H-2, M-2 |
 | C. 벤치마크 차트 | (반영됨) `resource.ts`, `benchmarkChartModel.ts`(+test), `benchmarkReturnTable.tsx`, `benchmarkCharts.tsx`, `index.tsx`(한 줄) | 색·점선·툴바·축·툴팁·범례·상태·표 보기·접근성 요약 | H-3 |
-| D. 상단/빈 상태 | `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx`, `src/routes/login.tsx`(한 줄) | (H-4 반영) CTA 항상 노출, 게스트 안내 상자·사실 문구, 빈 상태 축소, 로딩 막대, 오류 카드 H-3 형식. (M-3 남음) 라벨·수익률·링크·카드 반경 | H-4, M-3 |
+| D. 상단/빈 상태 | `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx`, `src/routes/login.tsx`(한 줄) | (H-4 반영) CTA 항상 노출, 게스트 안내 상자·사실 문구, 빈 상태 축소, 로딩 막대, 오류 카드 H-3 형식. (M-3 반영) 라벨·누적 수익률·링크·칩, 신규 `portfolioListModel.ts` | H-4, M-3 |
 | E. 추천 포트폴리오 | (반영됨) `src/components/home/portfolioPresets.tsx`, 신규 `portfolioPresetsModel.ts`(+test) | 위험도 5단계 점 게이지, 티커 칩(비중), 행 링크·aria-label, 로딩 제거 | H-5, M-1 |
 | F. 공용 포매터 | `src/lib/utils.ts` | (반영됨) `formatUsd`, `formatSignedUsd`, `formatSignedPercent` 추가 | H-2, M-3 |
 | G. 메타 | `src/routes/__root.tsx` | title, `lang="ko"`, 개발 도구 DEV 한정 | M-4 |
@@ -198,8 +204,8 @@
 8. (해결, H-4·M-2) 첫 화면 빈 카드는 크기 없는 4×4px 스피너 박스였다. H-4에서 내 포트폴리오 구간을, M-2에서 TrendList 구간을 스켈레톤으로 바꿔 서버 렌더 첫 프레임에서 스피너·빈 박스가 0개다. 백틱은 H-5 이후 원래 위치(티커 자리 스피너)가 사라져 재현하지 않았다. 측정은 서버 렌더 첫 프레임 기준이다(실제 지연 환경 프레임 관찰은 하지 않음).
 9. (해결: `decisions.md` 2026-10-20) 위험도는 중립 outline + 점 게이지로 표시하고 `destructive`를 쓰지 않는다.
 10. (해결: `decisions.md` 2026-10-20 M-2) 세로 휠 가로 변환을 없앴다. 세로 휠은 항상 `main` 세로 스크롤이다.
-11. 내 포트폴리오 목록에 수익률·최대 낙폭을 노출할 수 있는지(`portfolio.metrics`에 값이 있는지).
-12. Home 카드 컨테이너가 `rounded-xl`인 것이 의도인지(`research.md`는 Card `rounded-lg`).
+11. (해결: `decisions.md` 2026-10-21 M-3) `totalReturn`(퍼센트)·`finalAmount`는 노출한다. `cagr`·`mdd`·`volatility`·`sharpRatio`는 저장 시 항상 0이라 노출하지 않는다(`backtesting/index.tsx` 195~202행, `plan.md` 열린 작업 7).
+12. (해결: `decisions.md` 2026-10-21 M-3) `rounded-xl`이 앱 전체 관행(`ui/card.tsx` 포함)이고 카드 안 요소가 `rounded-lg`인 두 단계 규칙으로 `research.md`를 정정했다.
 13. `TanStackDevtools`가 프로덕션 빌드에서 자동 제외되는지(미확인).
 
 ## 5. 추가 제안 (범위 밖, 짧게)

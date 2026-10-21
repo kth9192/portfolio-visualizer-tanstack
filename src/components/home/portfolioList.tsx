@@ -1,9 +1,23 @@
-import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
 import useGetPortfolios from '#/lib/hooks/query/useGetPortfolios'
-import { formatUsd } from '#/lib/utils'
+import { cn } from '#/lib/utils'
 import { Link } from '@tanstack/react-router'
-import CustomTooltip from '../tooltip/customTooltip'
+import { ArrowDown, ArrowRight, ArrowUp, Minus } from 'lucide-react'
 import { Button } from '../ui/button'
+import {
+  initialAmountLabel,
+  portfolioDisplayName,
+  portfolioLinkLabel,
+  portfolioMetricsDisplay,
+} from './portfolioListModel'
+import { formatWeightPercent } from './portfolioPresetsModel'
+
+// 수익률 방향 색·아이콘(시장 현황 trendList와 같은 규칙)
+const RETURN_DIRECTION_STYLE = {
+  up: { color: 'text-green-700', Icon: ArrowUp },
+  down: { color: 'text-red-700', Icon: ArrowDown },
+  flat: { color: 'text-muted-foreground', Icon: Minus },
+  none: { color: 'text-muted-foreground', Icon: null },
+} as const
 
 function PortfolioList() {
   const {
@@ -14,12 +28,6 @@ function PortfolioList() {
   } = useGetPortfolios({
     options: {},
   })
-
-  const {
-    data: etfInfos,
-    // isLoading: etfInfosLoading,
-    // error: etfInfosError,
-  } = useGetEtfInfos({})
 
   const title = (
     <h2 className="text-xl font-medium text-foreground tracking-tight">
@@ -61,71 +69,98 @@ function PortfolioList() {
     </div>
   ) : portfolios && portfolios.length > 0 ? (
     <div className="flex flex-col w-full gap-6 bg-card rounded-xl border border-border p-6">
-      <h2 className="text-xl font-medium text-foreground tracking-tight">내 포트폴리오</h2>
+      {title}
+      <ul className="divide-y divide-border">
+        {portfolios.map((portfolio) => {
+          const display = portfolioMetricsDisplay(portfolio.metrics)
+          const direction = RETURN_DIRECTION_STYLE[display.direction]
+          const DirectionIcon = direction.Icon
+          const initialLabel = initialAmountLabel(portfolio.initialAmount)
 
-      <ol className="flex flex-col gap-4">
-        {portfolios.map((portfolio) => (
-          <li
-            key={portfolio.id}
-            className="flex justify-between items-center gap-2 border-y first:border-t-0 last:border-b-0 border-border py-2"
-          >
-            <div className="flex flex-col">
-              <Link
-                to="/portfolio/$id"
-                params={{ id: portfolio.id }}
-                className="underline text-lg"
-              >
-                <span className="font-medium">{portfolio.name}</span>
-              </Link>
-              <span className="text-muted-foreground text-sm">
-                {portfolio.description || '설명 없음'}
-              </span>
-            </div>
-            <div className="flex flex-col items-end gap-2">
-              <div className="font-medium">
-                {formatUsd(Number(portfolio.metrics.finalAmount))}
-              </div>
-
-              <span className="text-sm">
-                {portfolio.assets.length}개의 자산
-              </span>
-              <ul className="flex gap-2 text-muted-foreground text-sm">
-                {portfolio.assets.map((asset) => (
-                  <li key={asset.id}>
-                    <CustomTooltip
-                      contentClass="p-2 rounded-md"
-                      content={
-                        <div className="flex flex-col gap-2">
-                          <div>{asset.symbol}</div>
-                          <div>
-                            {
-                              etfInfos?.find(
-                                (item) => item.symbol === asset.symbol,
-                              )?.longName
-                            }
-                          </div>
-                          <div>
-                            {etfInfos
-                              ?.find((item) => item.symbol === asset.symbol)
-                              ?.holdings?.map((holding) => holding.name)}
-                          </div>
-                          <div>
-                            {etfInfos
-                              ?.find((item) => item.symbol === asset.symbol)
-                              ?.sectors?.map((sector) => sector.sectorName)}
-                          </div>
-                        </div>
-                      }
+          return (
+            <li
+              key={portfolio.id}
+              className="group relative flex items-center justify-between gap-3 rounded-lg p-3 transition-colors hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <h3 className="text-base font-medium text-foreground break-words">
+                    {/* 추천 포트폴리오와 같은 stretched link. 모서리 클릭이 빠지지 않게 오버레이는 각지게 둔다 */}
+                    <Link
+                      to="/portfolio/$id"
+                      params={{ id: portfolio.id }}
+                      aria-label={portfolioLinkLabel(portfolio.name)}
+                      className="text-foreground outline-none after:absolute after:inset-0"
                     >
-                      [ {asset.symbol} ]
-                    </CustomTooltip>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </li>
-        ))}
-      </ol>
+                      {portfolioDisplayName(portfolio.name)}
+                    </Link>
+                  </h3>
+                  <p className="line-clamp-2 break-words text-sm text-muted-foreground">
+                    {portfolio.description || '설명 없음'}
+                  </p>
+                  {portfolio.assets.length > 0 ? (
+                    <ul
+                      aria-label="구성 종목과 비중"
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      {portfolio.assets.map((asset) => (
+                        <li
+                          key={asset.id}
+                          className="rounded-full border border-border bg-card px-2.5 py-0.5 text-sm text-foreground"
+                        >
+                          <span className="font-medium">{asset.symbol}</span>{' '}
+                          <span className="text-muted-foreground">
+                            {formatWeightPercent(asset.weight)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      구성 종목 없음
+                    </p>
+                  )}
+                </div>
+
+                <dl className="flex shrink-0 flex-wrap gap-x-8 gap-y-3 lg:flex-col lg:items-end lg:gap-2">
+                  <div className="flex flex-col gap-0.5 lg:items-end">
+                    <dt className="text-xs text-muted-foreground">최종 평가액</dt>
+                    <dd className="whitespace-nowrap text-base font-medium text-foreground">
+                      {display.amountText}
+                    </dd>
+                    {initialLabel && (
+                      <dd className="whitespace-nowrap text-xs text-muted-foreground">
+                        {initialLabel}
+                      </dd>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-0.5 lg:items-end">
+                    <dt className="text-xs text-muted-foreground">누적 수익률</dt>
+                    <dd
+                      className={cn(
+                        'flex items-center gap-1 whitespace-nowrap text-base font-medium',
+                        direction.color,
+                      )}
+                    >
+                      {DirectionIcon && (
+                        <DirectionIcon aria-hidden="true" className="size-4" />
+                      )}
+                      {display.returnText}
+                      {display.missing && (
+                        <span className="sr-only">계산된 값이 없습니다</span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-6 shrink-0 text-primary transition-transform group-hover:translate-x-0.5"
+              />
+            </li>
+          )
+        })}
+      </ul>
     </div>
   ) : (
     // 만들기 버튼은 제목 줄(TitleComponent)에 항상 있으므로 여기서는 반복하지 않는다
