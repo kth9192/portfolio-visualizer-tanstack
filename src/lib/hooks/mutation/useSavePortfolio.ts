@@ -1,3 +1,4 @@
+import { toUtcCalendarDate } from '#/lib/calendarDate'
 import { savePortfolioFn } from '#/lib/server/functions/portfolio'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../query/keys'
@@ -7,7 +8,18 @@ function useSavePortfolio() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: PortfolioCreateDTO) => savePortfolioFn({ data }),
+    // 날짜만 저장되므로 로컬 달력 날짜를 UTC 자정으로 바꿔 보낸다
+    mutationFn: (data: PortfolioCreateDTO) =>
+      savePortfolioFn({
+        data: {
+          ...data,
+          setting: {
+            ...data.setting,
+            startDate: toUtcCalendarDate(data.setting.startDate),
+            endDate: toUtcCalendarDate(data.setting.endDate),
+          },
+        },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.portfolios })
     },
