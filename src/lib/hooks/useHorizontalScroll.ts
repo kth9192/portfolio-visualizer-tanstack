@@ -1,84 +1,63 @@
 // hooks/useHorizontalScroll.ts
-import { useRef, useState, useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getPageStep, getScrollEdges } from '#/lib/horizontalScroll'
 
-export const useHorizontalScroll = () => {
+// 가로 캐러셀: 끝 판정과 버튼으로 한 화면씩 넘기기만 맡는다.
+// 세로 휠은 페이지 스크롤로 두고(가로 변환 없음), 마우스 드래그는 지원하지 않는다.
+// 가로 이동은 Shift+휠·트랙패드·터치·키보드(←/→)의 브라우저 기본 동작에 맡긴다.
+// (2026-10-21 확인: 포커스한 목록에서 ←/→ 한 번에 카드 한 장씩 스냅 이동)
+export const useHorizontalScroll = (enabled: boolean) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
-  const [canScrollLeft, setCanScrollLeft] = useState(false)
-  const [canScrollRight, setCanScrollRight] = useState(false)
-  const [isDragging, setIsDragging] = useState(false)
-  const [dragState, setDragState] = useState({ startX: 0, scrollLeft: 0 })
+  const [left, setLeft] = useState(false)
+  const [right, setRight] = useState(false)
 
-  const checkScrollability = () => {
-    if (scrollContainerRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } =
-        scrollContainerRef.current
-      setCanScrollLeft(scrollLeft > 0)
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth)
-    }
-  }
+  const update = useCallback(() => {
+    const el = scrollContainerRef.current
+    if (!el) return
+    const edges = getScrollEdges(el)
+    setLeft(edges.canScrollLeft)
+    setRight(edges.canScrollRight)
+  }, [])
 
   useEffect(() => {
-    const container = scrollContainerRef.current
-    if (!container) return
+    if (!enabled) return
+    const el = scrollContainerRef.current
+    if (!el) return
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    if (el.firstElementChild) observer.observe(el.firstElementChild)
+    return () => observer.disconnect()
+  }, [enabled, update])
 
-    const handleWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-      e.preventDefault()
-      container.scrollLeft += e.deltaY
-    }
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDragging) return
-      e.preventDefault()
-      const x = e.pageX - container.offsetLeft
-      const walk = (x - dragState.startX) * 2
-      container.scrollLeft = dragState.scrollLeft - walk
-    }
-
-    const handleMouseUp = () => {
-      setIsDragging(false)
-    }
-
-    container.addEventListener('wheel', handleWheel, { passive: false })
-    container.addEventListener('mousemove', handleMouseMove, { passive: false })
-    container.addEventListener('mouseup', handleMouseUp)
-    container.addEventListener('mouseleave', handleMouseUp)
-
-    return () => {
-      container.removeEventListener('wheel', handleWheel)
-      container.removeEventListener('mousemove', handleMouseMove)
-      container.removeEventListener('mouseup', handleMouseUp)
-      container.removeEventListener('mouseleave', handleMouseUp)
-    }
-  }, [isDragging, dragState])
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (scrollContainerRef.current) {
-      setIsDragging(true)
-      setDragState({
-        startX: e.pageX - scrollContainerRef.current.offsetLeft,
-        scrollLeft: scrollContainerRef.current.scrollLeft,
-      })
-    }
-  }
-
-  const scrollTo = (direction: 'left' | 'right', amount = 320) => {
-    if (scrollContainerRef.current) {
-      const scrollAmount = direction === 'left' ? -amount : amount
-      scrollContainerRef.current.scrollBy({
-        left: scrollAmount,
-        behavior: 'smooth',
-      })
-    }
-  }
+  const scrollByPage = useCallback((direction: 'left' | 'right') => {
+    const el = scrollContainerRef.current
+    if (!el) return
+    // 렌더된 카드 폭과 간격을 직접 잰다(sm 경계에서 카드 폭이 바뀐다)
+    const items = el.querySelectorAll('li')
+    const first = items.item(0) as HTMLLIElement | null
+    const second = items.item(1) as HTMLLIElement | null
+    const itemWidth = first ? first.offsetWidth : 0
+    const gap =
+      first && second
+        ? second.offsetLeft - first.offsetLeft - first.offsetWidth
+        : 0
+    const step = getPageStep(el.clientWidth, itemWidth, gap)
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    el.scrollBy({
+      left: direction === 'left' ? -step : step,
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    })
+  }, [])
 
   return {
     scrollContainerRef,
-    canScrollLeft,
-    canScrollRight,
-    isDragging,
-    handleMouseDown,
-    checkScrollability,
-    scrollTo,
+    // enabled가 꺼지면 effect 안에서 setState하지 않고 파생값으로 끈다
+    canScrollLeft: enabled && left,
+    canScrollRight: enabled && right,
+    update,
+    scrollByPage,
   }
 }

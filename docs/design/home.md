@@ -48,7 +48,7 @@
   - 부제: `YYYY-MM-DD 수정 종가 · 전일 대비` / `배당·분할을 반영해 조정한 가격 · 미국 시장 마감 기준`. 기준일은 모든 종목 최신 날짜 중 가장 늦은 날짜다.
   - 툴팁을 없앴다. 종목 이름은 줄바꿈으로 다 보이고, 가격 설명은 부제에 있다. `CustomTooltip`은 바꾸지 않았다.
   - 종목 기준일이 다르면 카드에 `MM-DD 기준`, 직전 거래일이 아니면(달력 4일 초과) `MM-DD 대비`와 헤더 부제를 붙인다. 실데이터에서는 아직 재현되지 않았다(코드 경로로 확인).
-  - 확인: `pnpm check` 통과, 800px 브라우저에서 2줄·넘침 없음, gpt-reviewer 교차 검토(`06-review.md`). **375px 미검증(M-2 이후).**
+  - 확인: `pnpm check` 통과, 800px 브라우저에서 2줄·넘침 없음, gpt-reviewer 교차 검토(`06-review.md`). 375px는 M-2에서 확인했다(카드 280px, 제목 줄·카드 넘침 0, 페이지 가로 넘침 0).
 
 ### H-3. 벤치마크 비교 차트의 가독성과 신뢰성 — 우선순위 높음
 
@@ -128,15 +128,26 @@
 ### M-2. 시장 현황 캐러셀: 이중 조작과 보이는 스크롤바 — 우선순위 중간
 
 - 위치: `trendList.tsx`, `src/lib/hooks/useHorizontalScroll.ts`, `src/styles.css`
-- 문제: 가로 스크롤 컨테이너에 `scrollbar-hide` 클래스를 쓰지만 **`src/` 어디에도 이 유틸리티가 정의돼 있지 않다**(검색 결과 사용처 1곳뿐, 정의 없음. Tailwind v4 기본 제공 아님). 그래서 네이티브 스크롤바가 보이고, 이전/다음 버튼과 이중 조작이 된다(관찰 1과 일치). 또 `handleWheel`이 세로 휠을 `preventDefault()`하여 가로 이동으로 바꾼다 → 마우스가 캐러셀 위에 있으면 **페이지 세로 스크롤이 막힌다**. **(추정, 코드 근거 — 실제 동작 미확인)** 카드는 `w-[320px]` 고정이라 모바일 폭(279px)보다 넓다. 이전/다음 버튼에 `aria-label`이 없다. 포커스 가능한 요소가 없어 키보드로 스크롤할 수 없다.
-- 개선안:
-  - 스크롤바 숨김은 `styles.css`에 `@utility scrollbar-hide { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }` 형태로 **정의**(새 토큰이 아니라 누락된 유틸리티 보완이며 `.css`는 `design-check` 대상 아님). 단, 스크롤바를 숨기면 버튼+스와이프 가능성을 알려야 하므로 버튼은 유지.
-  - 버튼을 제목과 같은 줄 오른쪽(`justify-between`)으로 이동해 세로 공간 절약. `aria-label="이전 종목"`/`"다음 종목"`.
-  - 카드 폭 `w-[280px] sm:w-[320px]`. 컨테이너에 `tabIndex={0}`, `role="region"`, `aria-label="시장 현황 종목 목록"`, 포커스 링 `focus-visible:ring-2 ring-ring`.
-  - 세로 휠 가로 변환은 제거하거나 `Shift+휠`일 때만 동작(로직 변경, 확인 사항 10).
-  - 오류는 `<p>{trendsError.message}</p>` 원문 노출 → `PortfolioList`의 오류 블록 형식으로 통일.
-  - 로딩 스피너 박스(`p-12`) 대신 카드 크기의 스켈레톤 3장.
-- 구현 난이도: 스타일만 변경(스크롤바) ~ 데이터·로직 변경(휠 처리).
+- 문제 (모두 반영됨):
+  1. `scrollbar-hide`를 쓰지만 정의가 없어 네이티브 스크롤바가 보였고, 이전/다음 버튼과 이중 조작이 됐다.
+  2. 세로 휠이 캐러셀 위에서 가로 이동으로 바뀌어 `main`의 세로 스크롤이 막혔다(코드 확인). 끝에 닿아도 막았다.
+  3. 카드 위에서는 드래그가 시작되지 않았고(`li`의 `stopPropagation`), 커서만 `cursor-grab`이었다. 카드 글자도 `select-none`이라 선택할 수 없었다(코드 확인).
+  4. 버튼에 이름이 없었고 32px로 덮어썼다. 한 번에 320px씩 넘겨 카드 간격(336px)과 16px씩 어긋났다. 컨테이너는 포커스할 수 없었다.
+  5. 카드 `w-[320px]` 고정, 오류 원문 노출, 로딩 중 크기 없는 4×4px 스피너 박스(확인 사항 8).
+  6. (M-2에서 발견) H-2 카드 안 `sr-only`(absolute)가 위치 기준 조상이 없어 스크롤 영역에 잘리지 않았고, 문서 전체가 가로로 넓어졌다(H-2 이후부터).
+- 반영 (2026-10-20~21, 결정 `decisions.md` 2026-10-20 M-2, 명세 `docs/design-review/m-2/02-designer.md`):
+  - `styles.css`에 `@utility scrollbar-hide`를 정의했다(추가만).
+  - 세로 휠 가로 변환과 마우스 드래그를 없앴다(확인 사항 10 해결). 세로 휠은 항상 `main`을 스크롤한다. 가로 이동은 버튼, 포커스한 목록의 ←/→, Shift+휠·트랙패드·터치(브라우저 기본)로 한다.
+  - 버튼은 제목 줄 오른쪽 `Button size="icon-sm"`(36px), `aria-label` 이전 종목/다음 종목, `aria-controls`, 끝에서는 `aria-disabled`(포커스 유지). 한 번에 온전히 보이는 카드 수만큼(최소 1장) 넘기고, 넘기는 양은 렌더된 폭을 재서 정한다(`src/lib/horizontalScroll.ts` + 테스트).
+  - 목록은 `role="region"` + `tabIndex={0}` + 포커스 링, `snap-x snap-mandatory`, 카드 `snap-start`, `overscroll-x-contain`, 카드 폭 `w-[280px] sm:w-[320px]`. 스크롤 컨테이너에 `relative`를 둬 카드 안 `sr-only`가 밖으로 새지 않게 했다.
+  - 로딩은 카드 크기 스켈레톤 5장(`role="status"`)이다. 오류는 H-3·H-4 카드 형식(원문 비노출, `다시 시도`)이다. 빈 데이터 카드를 새로 뒀다. 오류여도 이전 데이터가 있으면 정상 카드를 계속 보여 준다.
+  - 확인(표시된 브라우저 창, 실제 smooth·키·휠 입력. 기록은 `docs/design-review/m-2/summary.md`):
+    - 800 에뮬레이션: 336px씩, 375: 296px씩 이동하고 끝 판정이 정확하다.
+    - ←/→ 기본 동작으로 한 장씩 스냅 이동한다(대체 핸들러 불필요).
+    - 세로 휠은 페이지로, 가로 휠은 캐러셀로 간다.
+    - Tab 순서는 이전 → 다음 → 목록이다.
+    - 정상·로딩 모두 `main`·문서 가로 넘침 0이다(800·375).
+    - 오류 화면, 터치·트랙패드 실기기, reduced-motion 실제 미디어는 확인하지 못했다.
 
 ### M-3. 내 포트폴리오 목록의 표기 일관성 — 우선순위 중간
 
@@ -163,7 +174,7 @@
 | 묶음 | 파일 | 내용 | 관련 항목 |
 |---|---|---|---|
 | A. 레이아웃 | `src/routes/_authenticated.tsx`, `src/components/gnb.tsx` | 모바일 사이드바 접힘/오버레이, `main min-w-0`, `h-dvh`, 버튼 `aria-label` | H-1 |
-| B. 시장 현황 | `src/components/home/trendList.tsx`, `src/styles.css`(`scrollbar-hide` 정의만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화(H-2 반영됨), 캐러셀 접근성·상태(M-2 남음) | H-2, M-2 |
+| B. 시장 현황 | `src/components/home/trendList.tsx`, `src/lib/hooks/useHorizontalScroll.ts`, 신규 `src/lib/horizontalScroll.ts`(+test), `src/styles.css`(`@utility scrollbar-hide` 추가만) | 숫자 표기·변동 %·화살표·기준일, 색 단일화(H-2 반영됨), 캐러셀 조작·접근성·상태(M-2 반영됨) | H-2, M-2 |
 | C. 벤치마크 차트 | (반영됨) `resource.ts`, `benchmarkChartModel.ts`(+test), `benchmarkReturnTable.tsx`, `benchmarkCharts.tsx`, `index.tsx`(한 줄) | 색·점선·툴바·축·툴팁·범례·상태·표 보기·접근성 요약 | H-3 |
 | D. 상단/빈 상태 | `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx`, `src/routes/login.tsx`(한 줄) | (H-4 반영) CTA 항상 노출, 게스트 안내 상자·사실 문구, 빈 상태 축소, 로딩 막대, 오류 카드 H-3 형식. (M-3 남음) 라벨·수익률·링크·카드 반경 | H-4, M-3 |
 | E. 추천 포트폴리오 | (반영됨) `src/components/home/portfolioPresets.tsx`, 신규 `portfolioPresetsModel.ts`(+test) | 위험도 5단계 점 게이지, 티커 칩(비중), 행 링크·aria-label, 로딩 제거 | H-5, M-1 |
@@ -184,9 +195,9 @@
 5. (이관: `plan.md` 「벤치마크 데이터 확인」) VTI·QQQ 벤치마크가 25-02부터 시작하는 것이 데이터 누락인지 확인.
 6. (해결: `decisions.md` 2026-10-20) 기본 표시는 벤치마크 2 + 포트폴리오 3, 나머지는 범례로 켠다.
 7. (해결: `decisions.md` 2026-10-20) 가정 문구는 현재 계산 그대로(모든 프리셋 월 1회 리밸런싱, 수수료·세금 미반영)로 쓴다. 프리셋별 주기 계산은 후속 후보(`docs/handoff/h-3.md`).
-8. (일부 해결, H-4) 첫 화면 빈 카드는 크기 없는 4×4px 스피너 박스였다. 내 포트폴리오 구간은 해소됐고, TrendList 구간은 M-2로 넘긴다. 백틱은 H-5 이후 원래 위치(티커 자리 스피너)가 사라져 재현하지 않았다. 측정은 서버 렌더 첫 프레임 기준이다.
+8. (해결, H-4·M-2) 첫 화면 빈 카드는 크기 없는 4×4px 스피너 박스였다. H-4에서 내 포트폴리오 구간을, M-2에서 TrendList 구간을 스켈레톤으로 바꿔 서버 렌더 첫 프레임에서 스피너·빈 박스가 0개다. 백틱은 H-5 이후 원래 위치(티커 자리 스피너)가 사라져 재현하지 않았다. 측정은 서버 렌더 첫 프레임 기준이다(실제 지연 환경 프레임 관찰은 하지 않음).
 9. (해결: `decisions.md` 2026-10-20) 위험도는 중립 outline + 점 게이지로 표시하고 `destructive`를 쓰지 않는다.
-10. 시장 현황 캐러셀에서 세로 휠의 가로 변환을 없애도 되는지.
+10. (해결: `decisions.md` 2026-10-20 M-2) 세로 휠 가로 변환을 없앴다. 세로 휠은 항상 `main` 세로 스크롤이다.
 11. 내 포트폴리오 목록에 수익률·최대 낙폭을 노출할 수 있는지(`portfolio.metrics`에 값이 있는지).
 12. Home 카드 컨테이너가 `rounded-xl`인 것이 의도인지(`research.md`는 Card `rounded-lg`).
 13. `TanStackDevtools`가 프로덕션 빌드에서 자동 제외되는지(미확인).

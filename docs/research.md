@@ -78,6 +78,8 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
 - **기계 강제: `scripts/design-check.mjs`** — `src/`의 무채색 하드코딩(`white`·`black`·`gray`/`slate`/`zinc`/`neutral`/`stone`), `.tsx`의 `style={{`, Pretendard 외 `font-family`. 의미색과 문자열 HTML의 `style="..."`(차트 툴팁)은 보지 않는다. 예외는 스크립트의 `EXCEPTIONS`에만 두고 여기에 이유를 적는다:
   - `ui/dialog.tsx`의 `bg-black/50` — 모달 스크림. 토큰은 모드에 따라 뒤집혀서 쓸 수 없다.
+- `styles.css`의 `@utility scrollbar-hide`는 Tailwind v4에 없는 유틸리티를 보완한 것이다(새 토큰 아님, `decisions.md` 2026-10-20 M-2).
+- **가로 캐러셀**: 휠 가로 변환과 마우스 드래그를 쓰지 않는다. 이동은 버튼(`icon-sm`, `aria-controls`, 끝에서 `aria-disabled`), 포커스 가능한 `role="region"`(←/→ 기본 동작), 터치 기본 스와이프로 한다. `snap-x snap-mandatory` + `scrollbar-hide`를 쓰고, 스크롤 컨테이너에 `relative`를 둔다(안쪽 `sr-only`가 밖으로 새면 문서가 가로로 넓어진다). 끝 판정과 넘기는 양의 정본은 `src/lib/horizontalScroll.ts`와 그 테스트다.
 - 크기: Button `rounded-full`, default `h-12`/lg `h-14`/sm `h-9`. Card `rounded-lg`(20px) + `border border-border`, shadow 미사용. Input `h-14`.
 - 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light.
 - 차트: light 유지. 툴팁 `bg-card border border-border rounded-lg`(shadow 없음), grid `#e2e2e7`.

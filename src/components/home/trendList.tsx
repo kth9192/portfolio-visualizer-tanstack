@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useId, useMemo } from 'react'
 
 import { differenceInCalendarDays, differenceInDays } from 'date-fns'
 import {
@@ -15,7 +15,6 @@ import { DEFAULT_TICKERS } from '#/lib/resource'
 import { useHorizontalScroll } from '#/lib/hooks/useHorizontalScroll'
 import { formatSignedPercent, formatSignedUsd, formatUsd } from '#/lib/utils'
 import { Button } from '../ui/button'
-import CustomSpinner from '../spinner/customSpinner'
 
 // 두 날짜가 달력으로 4일 이내면 연속 거래일로 본다.
 // 주말(금→월 3일), 월요일 공휴일 연휴(금→화 4일), 성금요일(목→월 4일)을 통과시키고
@@ -58,6 +57,7 @@ function TrendList() {
     data: trends,
     isLoading: trendsLoading,
     error: trendsError,
+    refetch,
   } = useGetTrends({})
 
   const { dataSource, baseDateKey } = useMemo(() => {
@@ -113,25 +113,58 @@ function TrendList() {
   )
   const hasNonConsecutive = dataSource.some((trend) => !trend.isConsecutive)
 
+  // 상태 우선순위: 로딩 → 오류(이전 데이터 없음) → 빈 데이터 → 정상.
+  // 오류가 나도 이전에 받은 데이터가 있으면 정상 카드를 계속 보여 준다
+  const hasAnyPrice = dataSource.some((row) => row.latest)
+  const showError = !trendsLoading && !!trendsError && !trends
+  const isReady = !trendsLoading && !showError && hasAnyPrice
+
+  const listId = useId()
   const {
     scrollContainerRef,
     canScrollLeft,
     canScrollRight,
-    isDragging,
-    handleMouseDown,
-    checkScrollability,
-    scrollTo,
-  } = useHorizontalScroll()
-
-  // 데이터 변경 시 스크롤 상태 업데이트
-  useEffect(() => {
-    checkScrollability()
-  }, [dataSource, checkScrollability])
+    update,
+    scrollByPage,
+  } = useHorizontalScroll(isReady)
 
   return (
     <div className="flex flex-col w-full gap-6 ">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-medium text-foreground tracking-tight">시장 현황</h2>
+        {/* min-h-9: 버튼이 없는 상태에서도 제목 줄 높이를 같게 둔다 */}
+        <div className="flex min-h-9 items-center justify-between gap-4">
+          <h2 className="text-xl font-medium text-foreground tracking-tight">
+            시장 현황
+          </h2>
+          {isReady && (
+            <div className="flex shrink-0 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label="이전 종목"
+                aria-controls={listId}
+                aria-disabled={!canScrollLeft}
+                onClick={() => canScrollLeft && scrollByPage('left')}
+                className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              >
+                <ChevronLeft aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label="다음 종목"
+                aria-controls={listId}
+                aria-disabled={!canScrollRight}
+                onClick={() => canScrollRight && scrollByPage('right')}
+                className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              >
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </div>
         {baseDateKey && (
           <>
             <p className="text-sm text-muted-foreground">
@@ -154,44 +187,56 @@ function TrendList() {
         )}
       </div>
 
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => scrollTo('left')}
-          disabled={!canScrollLeft}
-          className="h-8 w-8"
+      {trendsLoading ? (
+        <div role="status" className="flex gap-4 overflow-hidden">
+          <span className="sr-only">시장 현황을 불러오는 중입니다</span>
+          {DEFAULT_TICKERS.map((ticker) => (
+            <div
+              key={ticker}
+              aria-hidden="true"
+              className="h-36 w-[280px] shrink-0 rounded-lg bg-muted animate-pulse motion-reduce:animate-none sm:w-[320px]"
+            />
+          ))}
+        </div>
+      ) : showError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-4 rounded-lg border border-destructive/20 bg-card p-6 text-center"
         >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => scrollTo('right')}
-          disabled={!canScrollRight}
-          className="h-8 w-8"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-
-      <div
-        ref={scrollContainerRef}
-        className={`overflow-x-auto scrollbar-hide select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-        onMouseDown={handleMouseDown}
-        onScroll={checkScrollability}
-      >
-        {trendsLoading ? (
-          <div className="flex flex-col items-center justify-center w-full gap-4 bg-card rounded-lg border border-border p-12">
-            <CustomSpinner />
+          <div className="flex flex-col gap-1">
+            <h3 className="text-lg font-semibold text-foreground">
+              시장 현황을 불러올 수 없습니다
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              잠시 후 다시 시도해 주세요.
+            </p>
           </div>
-        ) : trendsError ? (
-          <p>{trendsError.message}</p>
-        ) : (
-          <ol
-            className="flex gap-4 items-stretch"
-            onMouseDown={handleMouseDown}
-          >
+          <Button size="sm" variant="outline" onClick={() => refetch()}>
+            다시 시도
+          </Button>
+        </div>
+      ) : !hasAnyPrice ? (
+        <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card p-6 text-center">
+          <h3 className="text-lg font-semibold text-foreground">
+            표시할 시세가 없습니다
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            시장 현황 데이터를 찾지 못했습니다.
+          </p>
+        </div>
+      ) : (
+        // 세로 휠은 페이지로 보내고, 가로 이동은 Shift+휠·트랙패드·터치·←/→·버튼에 맡긴다
+        // relative: 카드 안 sr-only(absolute)가 이 스크롤 영역에 잘리도록 기준을 둔다. 없으면 문서 전체가 가로로 넓어진다
+        <div
+          id={listId}
+          ref={scrollContainerRef}
+          role="region"
+          tabIndex={0}
+          aria-label="시장 현황 종목 목록"
+          onScroll={update}
+          className="relative overflow-x-auto scrollbar-hide snap-x snap-mandatory overscroll-x-contain rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ol className="flex gap-4 items-stretch">
             {dataSource.map((trend) => {
               const percentText = formatSignedPercent(trend.changePercent)
               const direction = DIRECTION_STYLE[getDirection(percentText)]
@@ -203,10 +248,9 @@ function TrendList() {
                 <li
                   key={trend.symbol}
                   className={twMerge(
-                    'flex w-[320px] flex-col gap-4 bg-card rounded-lg p-4 border border-border flex-shrink-0 flex-grow-0',
+                    'flex w-[280px] sm:w-[320px] snap-start flex-col gap-4 bg-card rounded-lg p-4 border border-border flex-shrink-0 flex-grow-0',
                     'hover:bg-muted transition-colors duration-200',
                   )}
-                  onMouseDown={(e) => e.stopPropagation()}
                 >
                   <div className="flex flex-col">
                     <span className="font-semibold text-lg">
@@ -280,8 +324,8 @@ function TrendList() {
               )
             })}
           </ol>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -217,3 +217,11 @@
     @apply font-sans;
   }
 }
+
+@utility scrollbar-hide {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
