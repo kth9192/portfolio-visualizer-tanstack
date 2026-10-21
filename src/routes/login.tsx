@@ -6,6 +6,7 @@ import { Button } from '#/components/ui/button'
 import { usePostGuestLogin } from '#/lib/hooks/query/usePostGuestLogin'
 
 export const Route = createFileRoute('/login')({
+  head: () => ({ meta: [{ title: '로그인 | Portfolio Visualizer' }] }),
   component: LoginPage,
 })
 

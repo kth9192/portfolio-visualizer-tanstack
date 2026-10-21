@@ -25,6 +25,7 @@ const searchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_authenticated/backtesting/')({
+  head: () => ({ meta: [{ title: '백테스팅 | Portfolio Visualizer' }] }),
   validateSearch: searchSchema,
   component: RouteComponent,
 })

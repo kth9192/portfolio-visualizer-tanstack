@@ -116,6 +116,7 @@ const getChartOptions = (startDate: Date, endDate: Date): ApexOptions => ({
 })
 
 export const Route = createFileRoute('/_authenticated/portfolio/$id')({
+  head: () => ({ meta: [{ title: '포트폴리오 상세 | Portfolio Visualizer' }] }),
   component: RouteComponent,
 })
 

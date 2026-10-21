@@ -28,7 +28,7 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: 'Portfolio Visualizer',
       },
     ],
     links: [
@@ -45,7 +45,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient()
 
   return (
-    <html lang="en">
+    <html lang="ko">
       <head>
         <HeadContent />
       </head>

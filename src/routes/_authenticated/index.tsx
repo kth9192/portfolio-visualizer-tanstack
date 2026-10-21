@@ -7,6 +7,7 @@ import TrendList from '#/components/home/trendList'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authenticated/')({
+  head: () => ({ meta: [{ title: '홈 | Portfolio Visualizer' }] }),
   component: Home,
 })
 

@@ -165,8 +165,8 @@
 ### M-4. 문서 메타·개발 도구 — 우선순위 중간
 
 - 위치: `src/routes/__root.tsx`
-- 문제: 탭 제목이 `TanStack Start Starter`(관찰 6, 코드 확인), `<html lang="en">`(한국어 콘텐츠인데 `en`이라 스크린리더 발음·번역 제안에 영향). `TanStackDevtools`가 조건 없이 렌더된다(관찰 7). 프로덕션 번들에서 자동 제외되는지는 `@tanstack/react-devtools` 동작이라 **확인 필요**(AGENT.md: 외부 시스템은 추측 금지) — 확인 사항 13.
-- 개선안: title `Portfolio Visualizer`(필요하면 라우트별 `head`에 `홈 | Portfolio Visualizer`), `lang="ko"`. 개발 도구는 `import.meta.env.DEV`일 때만 렌더하는 방식을 제안.
+- 문제: 탭 제목이 `TanStack Start Starter`(관찰 6, 코드 확인), `<html lang="en">`(한국어 콘텐츠인데 `en`이라 스크린리더 발음·번역 제안에 영향). `TanStackDevtools`가 조건 없이 렌더된다(관찰 7). 프로덕션 번들에서 자동 제외되는지는 `@tanstack/react-devtools` 동작이라 **확인 필요**(AGENT.md: 외부 시스템은 추측 금지) — 확인 사항 13(해결).
+- 개선안: (해결: decisions.md 2026-10-21 M-4) 루트 title `Portfolio Visualizer`, 라우트별 `<화면명> | Portfolio Visualizer`, `lang="ko"`. 개발 도구는 코드를 바꾸지 않고 devtools-vite의 빌드 시 자동 제거에 맡긴다.
 - 구현 난이도: 스타일만 변경 수준(메타) / 데이터·로직 변경(개발 도구 분기).
 
 ### L-1. 그 외 낮음
@@ -185,7 +185,7 @@
 | D. 상단/빈 상태 | `src/components/home/titleComponent.tsx`, `src/components/home/portfolioList.tsx`, `src/routes/login.tsx`(한 줄) | (H-4 반영) CTA 항상 노출, 게스트 안내 상자·사실 문구, 빈 상태 축소, 로딩 막대, 오류 카드 H-3 형식. (M-3 반영) 라벨·누적 수익률·링크·칩, 신규 `portfolioListModel.ts` | H-4, M-3 |
 | E. 추천 포트폴리오 | (반영됨) `src/components/home/portfolioPresets.tsx`, 신규 `portfolioPresetsModel.ts`(+test) | 위험도 5단계 점 게이지, 티커 칩(비중), 행 링크·aria-label, 로딩 제거 | H-5, M-1 |
 | F. 공용 포매터 | `src/lib/utils.ts` | (반영됨) `formatUsd`, `formatSignedUsd`, `formatSignedPercent` 추가 | H-2, M-3 |
-| G. 메타 | `src/routes/__root.tsx` | title, `lang="ko"`, 개발 도구 DEV 한정 | M-4 |
+| G. 메타 | `src/routes/__root.tsx` | title, `lang="ko"`(해결). 개발 도구는 빌드 시 자동 제거 | M-4 |
 | H. 데이터(디자이너 범위 밖, 확인 후) | `src/lib/hooks/useMonthlySeries.ts` | `forEach` 내 `return` 점검 | H-3-10 |
 
 순서 제안: F → (A, B, C, D, E, G 병렬) . H는 확인 후 별도.
@@ -206,7 +206,7 @@
 10. (해결: `decisions.md` 2026-10-20 M-2) 세로 휠 가로 변환을 없앴다. 세로 휠은 항상 `main` 세로 스크롤이다.
 11. (해결: `decisions.md` 2026-10-21 M-3) `totalReturn`(퍼센트)·`finalAmount`는 노출한다. `cagr`·`mdd`·`volatility`·`sharpRatio`는 저장 시 항상 0이라 노출하지 않는다(`backtesting/index.tsx` 195~202행, `plan.md` 열린 작업 7).
 12. (해결: `decisions.md` 2026-10-21 M-3) `rounded-xl`이 앱 전체 관행(`ui/card.tsx` 포함)이고 카드 안 요소가 `rounded-lg`인 두 단계 규칙으로 `research.md`를 정정했다.
-13. `TanStackDevtools`가 프로덕션 빌드에서 자동 제외되는지(미확인).
+13. (해결: decisions.md 2026-10-21 M-4) `@tanstack/devtools-vite` 0.7.0의 `removeDevtoolsOnBuild`(기본 true)가 빌드에서 devtools를 제거한다. 산출물 grep으로 확인했다.
 
 ## 5. 추가 제안 (범위 밖, 짧게)
 

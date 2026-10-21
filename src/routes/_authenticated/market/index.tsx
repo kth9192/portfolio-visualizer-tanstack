@@ -12,6 +12,7 @@ import MarketTrendTable from '#/components/market/marketTrendTable'
 import UsTreeMap from '#/components/market/usTreeMap'
 
 export const Route = createFileRoute('/_authenticated/market/')({
+  head: () => ({ meta: [{ title: '시장 분석 | Portfolio Visualizer' }] }),
   loader: () =>
     getQueryClient().ensureQueryData({
       queryKey: queryKeys.market,

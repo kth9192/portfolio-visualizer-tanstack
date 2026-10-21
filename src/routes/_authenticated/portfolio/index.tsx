@@ -6,6 +6,7 @@ import PageContainer from '#/components/container/pageContainer'
 import PortfolioList from '#/components/portfolio/portfolioList'
 
 export const Route = createFileRoute('/_authenticated/portfolio/')({
+  head: () => ({ meta: [{ title: '내 포트폴리오 | Portfolio Visualizer' }] }),
   loader: () =>
     getQueryClient().ensureQueryData({
       queryKey: queryKeys.portfolios,
