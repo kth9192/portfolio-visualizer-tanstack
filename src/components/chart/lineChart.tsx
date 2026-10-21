@@ -45,8 +45,11 @@ function LineChart({ options, series, containerClass }: LineChartProps) {
   return (
     <Suspense
       fallback={
-        <div className="animate-pulse bg-muted h-64 rounded">
-          차트 로딩 중...
+        <div
+          role="status"
+          className="h-64 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"
+        >
+          <span className="sr-only">차트를 불러오는 중입니다</span>
         </div>
       }
     >

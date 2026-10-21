@@ -171,9 +171,9 @@
 
 ### L-1. 그 외 낮음
 
-- 로딩 시 `p-12` 스피너 박스가 3곳(`PortfolioList`, `TrendList`, `BenchmarkCharts`)에 복제되어 있고 `LineChart` 폴백은 별도 텍스트다. 공용 스켈레톤으로 통일(DRY). 낮음.
-- `CustomSpinner`에 크기 기본값이 없다(`size-*` 미지정). 부모가 크기를 주지 않으면 보이지 않는다. 기본 `size-6` 제안. 낮음.
-- 사이드바 활성 항목 표시가 색 대비(`bg-sidebar-accent`)와 좌측 2px 막대. 키보드 포커스 링이 사이드바(검정 배경)에서 보이는지 확인 필요 **(추정, 미확인)**. 낮음.
+- (해결: decisions.md 2026-10-21 L-1) Home의 스피너 박스는 H-3·H-4·M-2에서 이미 스켈레톤으로 바뀌었다. 공용 컴포넌트는 만들지 않고, 차트 폴백(`lineChart`·`pieChart`)을 `role="status"` + sr-only + `animate-pulse motion-reduce:animate-none` 형식으로 맞췄다.
+- (해결: decisions.md 2026-10-21 L-1) `CustomSpinner` 기본 `size-6`, `role="status"` + sr-only 문구. login은 `size-8`로 덮어쓴다.
+- (해결: decisions.md 2026-10-21 L-1) 기존 링 색은 검정 위 1.61:1이라 미달이었다. 사이드바 링크·버튼에 `focus-visible` 2px 흰색 링(`sidebar-foreground`, 대비 21:1)을 적용했고 800px·375px 스크린샷으로 확인했다.
 
 ## 3. implementer에게 넘길 작업 목록 (파일 단위, 서로 겹치지 않음)
 

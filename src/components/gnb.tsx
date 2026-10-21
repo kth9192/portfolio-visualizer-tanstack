@@ -23,6 +23,11 @@ const NAV_ITEMS = [
   { to: '/market' as const, icon: BadgeDollarSign, label: '시장분석', exact: false },
 ]
 
+// 검정 사이드바 위 키보드 포커스 링. 전역 ring/50은 대비 1.61:1이라 흰색(21:1, 활성 배경 위 17.8:1)으로 바꾼다
+// 근거: docs/design-review/l-1/02-designer.md 3·4.4절
+const FOCUS_RING =
+  'outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground'
+
 interface SidebarBodyProps {
   isOpen: boolean
   toggleButton: React.ReactNode
@@ -55,7 +60,10 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
           <Link
             to="/"
             onClick={onNavigate}
-            className="text-sm font-semibold text-sidebar-foreground tracking-tight truncate"
+            className={twMerge(
+              'rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight truncate',
+              FOCUS_RING,
+            )}
           >
             Portfolio Visualizer
           </Link>
@@ -75,6 +83,7 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
               aria-current={active ? 'page' : undefined}
               className={twMerge(
                 'relative flex h-11 items-center gap-3 px-3 rounded-lg text-sm font-medium transition-colors',
+                FOCUS_RING,
                 active
                   ? 'bg-sidebar-accent text-sidebar-foreground'
                   : 'text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground',
@@ -103,6 +112,7 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
         aria-label="로그아웃"
         className={twMerge(
           'mt-auto text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent',
+          FOCUS_RING,
           isOpen ? 'ml-auto mr-2' : 'mx-auto',
         )}
         onClick={handleSignOut}
@@ -113,8 +123,10 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
   )
 }
 
-const ICON_BUTTON_CLASS =
-  'shrink-0 hover:bg-sidebar-accent text-sidebar-foreground/70 hover:text-sidebar-foreground'
+const ICON_BUTTON_CLASS = twMerge(
+  'shrink-0 hover:bg-sidebar-accent text-sidebar-foreground/70 hover:text-sidebar-foreground',
+  FOCUS_RING,
+)
 
 function Gnb() {
   const [isOpen, setIsOpen] = useState(true)
@@ -163,7 +175,13 @@ function Gnb() {
           >
             <MenuIcon className="size-5" />
           </Button>
-          <Link to="/" className="text-sm font-semibold tracking-tight truncate">
+          <Link
+            to="/"
+            className={twMerge(
+              'rounded-sm text-sm font-semibold tracking-tight truncate',
+              FOCUS_RING,
+            )}
+          >
             Portfolio Visualizer
           </Link>
         </header>

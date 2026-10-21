@@ -82,6 +82,7 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - **가로 캐러셀**: 휠 가로 변환과 마우스 드래그를 쓰지 않는다. 이동은 버튼(`icon-sm`, `aria-controls`, 끝에서 `aria-disabled`), 포커스 가능한 `role="region"`(←/→ 기본 동작), 터치 기본 스와이프로 한다. `snap-x snap-mandatory` + `scrollbar-hide`를 쓰고, 스크롤 컨테이너에 `relative`를 둔다(안쪽 `sr-only`가 밖으로 새면 문서가 가로로 넓어진다). 끝 판정과 넘기는 양의 정본은 `src/lib/horizontalScroll.ts`와 그 테스트다.
 - 크기: Button `rounded-full`, default `h-12`/lg `h-14`/sm `h-9`. 페이지 카드(`ui/card.tsx`, Home의 섹션 카드)는 `rounded-xl`(28px) + `border border-border`, shadow 미사용. 카드 안의 행·타일·오류 박스·툴팁은 `rounded-lg`(20px). 토큰은 `--radius-lg` 20px, `--radius-xl` 28px(`styles.css`). Input `h-14`.
 - 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light.
+- 어두운 영역(사이드바) 포커스는 `focus-visible:ring-2 ring-sidebar-foreground`(흰색)를 쓴다. 로딩 표시는 `role="status"` + sr-only + `animate-pulse motion-reduce:animate-none`, 스피너는 회전을 유지한다(`decisions.md` 2026-10-21 L-1).
 - 차트: light 유지. 툴팁 `bg-card border border-border rounded-lg`(shadow 없음), grid `#e2e2e7`.
   - 비교 차트 계열: 벤치마크는 무채색 점선, 포트폴리오는 색 실선. red/green 계열 금지(의미색). 색·선 모양은 시리즈 순서가 아니라 키로 매핑한다(정본: `src/components/home/benchmarkChartModel.ts`). 툴팁 값 글자는 `text-foreground`이고 시리즈 색은 선·견본에만 쓴다.
   - 접근성은 `role="img"` 래퍼 대신 `chart.accessibility.description`을 쓴다(ApexCharts 5가 SVG에 `role="application"`·범례 버튼·키보드 이동을 넣는데 `role="img"`가 이를 가린다).

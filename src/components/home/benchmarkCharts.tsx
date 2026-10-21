@@ -312,7 +312,7 @@ function BenchmarkCharts() {
         {benchmarkLoading ? (
           <div
             role="status"
-            className="h-full w-full rounded-lg bg-muted animate-pulse"
+            className="h-full w-full rounded-lg bg-muted animate-pulse motion-reduce:animate-none"
           >
             <span className="sr-only">
               벤치마크 비교 차트를 불러오는 중입니다
