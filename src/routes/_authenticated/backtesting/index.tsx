@@ -109,6 +109,8 @@ function RouteComponent() {
     assets: assetsWatch,
   })
 
+  // 저장된 포트폴리오나 프리셋 값을 폼에 채운다. 새로 만들 때의 기간은 defaultValues(오늘)를 쓴다.
+  // 여기서 setting을 다시 오늘로 덮지 않는다(docs/plan.md 열린 작업 9)
   useEffect(() => {
     if (portfolioId && portfolioData) {
       setValue('name', portfolioData.name)
@@ -132,14 +134,6 @@ function RouteComponent() {
       setValue('initialAmount', INITIAL_AMOUNT)
     }
   }, [portfolioId, portfolioData, presetId, setValue])
-
-  useEffect(() => {
-    setValue('setting', {
-      startDate: new Date(),
-      endDate: new Date(),
-      rebalanceFrequency: RebalanceFrequency.MONTHLY,
-    })
-  }, [portfolioData, setValue])
 
   useEffect(() => {
     console.warn(formState.errors)
