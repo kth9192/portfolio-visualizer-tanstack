@@ -110,9 +110,25 @@ export class PortfolioService {
     portfolioData: PortfolioCreateDTO & { portfolio_id?: string },
   ): Promise<PortfolioCreateDTO | null> {
     try {
+      // 소유자는 클라이언트 값이 아니라 세션에서 정한다.
+      // 이전에는 user_id가 비어 저장돼, 세션 사용자로 거르는 목록(getPortfolios)에 나오지 않았다
+      const session = await auth.api.getSession({
+        headers: getRequest().headers,
+      })
+      if (!session) throw new Error('Unauthorized')
+      const userId = session.user.id
+
       await this.prisma.$transaction(async (tx) => {
         let portfolio
         if (portfolioData.portfolio_id) {
+          // 다른 사용자의 포트폴리오는 수정하지 않는다
+          const existing = await tx.portfolios.findUnique({
+            where: { id: portfolioData.portfolio_id },
+            select: { user_id: true },
+          })
+          if (!existing || existing.user_id !== userId) {
+            throw new Error('Forbidden')
+          }
           portfolio = await tx.portfolios.update({
             where: {
               id: portfolioData.portfolio_id,
@@ -121,7 +137,7 @@ export class PortfolioService {
               name: portfolioData.name,
               initial_amount: portfolioData.initialAmount,
               description: portfolioData.description,
-              user_id: portfolioData.user_id,
+              user_id: userId,
             },
           })
         } else {
@@ -130,7 +146,7 @@ export class PortfolioService {
               name: portfolioData.name,
               initial_amount: portfolioData.initialAmount,
               description: portfolioData.description,
-              user_id: portfolioData.user_id,
+              user_id: userId,
             },
           })
         }
