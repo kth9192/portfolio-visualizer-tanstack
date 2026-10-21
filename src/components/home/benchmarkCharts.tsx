@@ -170,7 +170,13 @@ function BenchmarkCharts() {
         events: {
           // series[].hidden은 범례만 흐리게 하고 선은 그대로 그렸다(apexcharts 5.11, 브라우저 확인).
           // 그려진 뒤 숨김 대상 계열을 직접 숨긴다
-          mounted: (chart: { hideSeries: (name: string) => void }) => {
+          // 그리는 도중 차트가 파기되면(언마운트·key 변경) series가 null인 채로 mounted가 불린다
+          // (apexcharts 5.11 Destroy.clear). 그때는 숨길 대상이 없으므로 건너뛴다
+          mounted: (chart: {
+            hideSeries: (name: string) => void
+            series?: unknown
+          }) => {
+            if (!chart.series) return
             chartSeries
               .filter((item) => item.hidden)
               .forEach((item) => chart.hideSeries(item.name))

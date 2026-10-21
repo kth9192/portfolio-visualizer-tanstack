@@ -79,7 +79,11 @@ function RouteComponent() {
     [assetsWatch, startDateWatch, endDateWatch, rebalanceFrequencyWatch],
   )
 
-  const { data: portfolioData } = useGetPortfolio({ id: portfolioId })
+  // 새로 만들기·프리셋은 id가 없으므로 조회하지 않는다(빈 문자열을 uuid로 조회하면 서버 오류)
+  const { data: portfolioData } = useGetPortfolio({
+    id: portfolioId,
+    options: { enabled: !!portfolioId },
+  })
 
   const {
     data: backtestingData,
