@@ -6,9 +6,29 @@ import PortfolioListItem from './portfolioListItem'
 
 function PortfolioList() {
   const navigate = useNavigate()
-  const { data: portfolios, isLoading } = useGetPortfolios({})
+  const { data: portfolios, isLoading, error, refetch } = useGetPortfolios({})
 
   if (isLoading) return null
+
+  // 조회 실패를 빈 목록으로 보이지 않게 한다
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-col items-center gap-4 rounded-xl border border-destructive/20 bg-card p-6 text-center"
+      >
+        <div className="flex flex-col gap-1">
+          <h3 className="text-lg font-semibold text-foreground">
+            포트폴리오를 불러올 수 없습니다
+          </h3>
+          <p className="text-sm text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => refetch()}>
+          다시 시도
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <>

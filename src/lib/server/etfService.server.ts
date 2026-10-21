@@ -83,8 +83,7 @@ export class ETFService {
       })
     } catch (error) {
       console.error('getETFList error', error)
-
-      return []
+      throw error
     }
   }
 
@@ -170,8 +169,7 @@ export class ETFService {
       }))
     } catch (error) {
       console.error('getTrends error', error)
-
-      return []
+      throw error
     }
   }
 
@@ -209,7 +207,7 @@ export class ETFService {
       )
     } catch (error) {
       console.error('ETF 히스토리 조회 실패:', error)
-      return []
+      throw error
     }
   }
 }

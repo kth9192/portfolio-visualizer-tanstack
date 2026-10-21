@@ -24,6 +24,9 @@ type PortfolioRow = Prisma.portfoliosGetPayload<{
   }
 }>
 
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export class PortfolioService {
   private prisma: PrismaClient
 
@@ -100,9 +103,9 @@ export class PortfolioService {
 
       return portfolios.map((portfolio) => this.matToDTO(portfolio))
     } catch (error) {
-      console.error(error)
-
-      return []
+      // 장애를 빈 목록으로 감추지 않는다(docs/plan.md 서비스 에러 구분)
+      console.error('portfolio service list error', error)
+      throw error
     }
   }
 
@@ -212,12 +215,13 @@ export class PortfolioService {
       return createPortfolioReqDTO({ ...portfolioData })
     } catch (error) {
       console.error('portfolio service save error', error)
-
-      return null
+      throw error
     }
   }
 
   async getPortfolioById(id: string) {
+    // 형식이 맞지 않는 id는 조회 오류가 아니라 없는 포트폴리오로 본다
+    if (!UUID_PATTERN.test(id)) return null
     try {
       const portfolio = await this.prisma.portfolios.findUnique({
         where: { id },
@@ -232,8 +236,7 @@ export class PortfolioService {
       return this.matToDTO(portfolio)
     } catch (error) {
       console.error('portfolio service get error', error)
-
-      return null
+      throw error
     }
   }
 
@@ -261,8 +264,7 @@ export class PortfolioService {
       return this.matToDTO(portfolioWithRelations)
     } catch (error) {
       console.error('portfolio service delete error', error)
-
-      return null
+      throw error
     }
   }
 }

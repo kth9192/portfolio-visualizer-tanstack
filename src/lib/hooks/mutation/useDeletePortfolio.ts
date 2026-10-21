@@ -27,14 +27,25 @@ function useDeletePortfolio() {
 
         return { prevPortfolios }
       },
-      onSuccess: () => {
+      onSuccess: (deleted) => {
         queryClient.invalidateQueries({ queryKey: queryKeys.portfolios })
+        // 서버는 없는 포트폴리오에 null을 돌려준다
+        if (!deleted) {
+          showToast.error('삭제할 포트폴리오를 찾을 수 없습니다.')
+          return
+        }
         showToast.success('포트폴리오가 삭제되었습니다.')
       },
-      onError: (error) => {
+      onError: (error, _portfolioId, context) => {
         console.error('포트폴리오 삭제 실패:', error)
-        showToast.error('포트폴리오 삭제 실패')
+        // 미리 지운 목록을 되돌린다
+        queryClient.setQueryData(queryKeys.portfolios, context?.prevPortfolios)
+        showToast.error(
+          '포트폴리오를 삭제하지 못했습니다.',
+          '잠시 후 다시 시도해 주세요.',
+        )
       },
+      onSettled: () => setDeletingId(null),
       retry: 1,
     }),
     deletingId,

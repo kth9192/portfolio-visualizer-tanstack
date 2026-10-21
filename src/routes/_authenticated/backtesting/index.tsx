@@ -80,7 +80,7 @@ function RouteComponent() {
   )
 
   // 새로 만들기·프리셋은 id가 없으므로 조회하지 않는다(빈 문자열을 uuid로 조회하면 서버 오류)
-  const { data: portfolioData } = useGetPortfolio({
+  const { data: portfolioData, isError: portfolioLoadError } = useGetPortfolio({
     id: portfolioId,
     options: { enabled: !!portfolioId },
   })
@@ -140,6 +140,15 @@ function RouteComponent() {
   }, [portfolioId, portfolioData, presetId, setValue])
 
   useEffect(() => {
+    if (portfolioLoadError) {
+      showToast.error(
+        '포트폴리오를 불러오지 못했습니다',
+        '새로고침하거나 잠시 후 다시 시도해 주세요.',
+      )
+    }
+  }, [portfolioLoadError])
+
+  useEffect(() => {
     console.warn(formState.errors)
   }, [formState.errors])
 
@@ -174,10 +183,25 @@ function RouteComponent() {
       return
     }
 
-    const lastItem =
-      portfolioSimulationMonthlyData[portfolioSimulationMonthlyData.length - 1]
+    // 수정 중인데 원본을 불러오지 못했으면 빈 값으로 덮어쓰지 않는다
+    if (portfolioId && !portfolioData) {
+      showToast.error('불러오지 못한 포트폴리오는 저장할 수 없습니다')
+      return
+    }
 
-    await savePortfolioMutation.mutateAsync({
+    const lastItem = portfolioSimulationMonthlyData.at(-1)
+    // 월간 백테스트 데이터를 받지 못하면 저장할 결과가 없다
+    if (!lastItem) {
+      showToast.error(
+        '백테스트 결과가 없어 저장할 수 없습니다',
+        '백테스트를 다시 실행해 주세요.',
+      )
+      return
+    }
+
+    // 저장이 실패하면 알리고 이동하지 않는다(서버가 오류를 던진다)
+    try {
+      await savePortfolioMutation.mutateAsync({
       name: watch('name'),
       initialAmount: watch('initialAmount'),
       description: watch('description'),
@@ -200,7 +224,14 @@ function RouteComponent() {
         finalAmount: lastItem.portfolioValue,
       },
       ...(portfolioId ? { portfolio_id: portfolioId } : {}),
-    })
+      })
+    } catch {
+      showToast.error(
+        '포트폴리오를 저장하지 못했습니다',
+        '잠시 후 다시 시도해 주세요.',
+      )
+      return
+    }
 
     showToast.success('포트폴리오가 저장되었습니다')
     await navigate({ to: '/portfolio' })

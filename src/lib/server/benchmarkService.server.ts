@@ -43,8 +43,7 @@ export class BenchmarkService {
       )
     } catch (error) {
       console.error('getBenchmarkForPeriod error', error)
-
-      return []
+      throw error
     }
   }
 }

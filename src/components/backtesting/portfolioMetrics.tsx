@@ -64,8 +64,7 @@ function PortfolioMetrics({
 
   const {
     data: benchmarks,
-    // isLoading: benchmarkLoading,
-    // error: benchmarkError,
+    isError: benchmarkError,
   } = useGetBenchmarkInfos({
     startDate: startDateWatch,
     endDate: endDateWatch,
@@ -270,6 +269,12 @@ function PortfolioMetrics({
 
   return (
     <div ref={metricsRef} className="flex flex-col gap-6 mb-4">
+      {/* 벤치마크를 받지 못하면 포트폴리오 선만 그려지므로 알린다 */}
+      {benchmarkError && portfolioSimulationData.length > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          벤치마크 데이터를 불러오지 못해 포트폴리오만 표시합니다.
+        </p>
+      )}
       <div className="flex justify-center items-center bg-card rounded-xl border border-border p-6">
         {backtestingLoading ? (
           <CustomSpinner className=" my-6" />

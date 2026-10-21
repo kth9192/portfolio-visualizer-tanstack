@@ -148,7 +148,8 @@ function RouteComponent() {
     isError: portfolioError,
   } = useGetPortfolio({ id })
 
-  const { data: monthlyPortfolioData } = useGetBacktestingMonthlyData({
+  const { data: monthlyPortfolioData, isError: monthlyError } =
+    useGetBacktestingMonthlyData({
     req: {
       ticker: portfolioData?.assets.map((asset) => asset.symbol) ?? [],
       startDate: portfolioData?.setting.startDate,
@@ -172,7 +173,7 @@ function RouteComponent() {
     assets: portfolioData?.assets ?? [],
   })
 
-  const { data: benchmarks } = useGetBenchmarkInfos({
+  const { data: benchmarks, isError: benchmarkError } = useGetBenchmarkInfos({
     startDate: portfolioData?.setting.startDate ?? new Date(),
     endDate: portfolioData?.setting.endDate ?? new Date(),
   })
@@ -412,6 +413,14 @@ function RouteComponent() {
             <Activity className="h-5 w-5 text-orange-600" />
           </CardHeader>
           <CardContent>
+            {/* 일부 데이터를 받지 못하면 빈 선을 그대로 두지 않고 알린다 */}
+            {(monthlyError || benchmarkError) && (
+              <p role="alert" className="mb-2 text-sm text-destructive">
+                {monthlyError
+                  ? '포트폴리오 수익률 데이터를 불러오지 못했습니다.'
+                  : '벤치마크 데이터를 불러오지 못해 포트폴리오만 표시합니다.'}
+              </p>
+            )}
             <LineChart
               options={getChartOptions(
                 portfolioData.setting.startDate,

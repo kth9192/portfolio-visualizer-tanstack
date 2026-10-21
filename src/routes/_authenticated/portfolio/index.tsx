@@ -7,11 +7,17 @@ import PortfolioList from '#/components/portfolio/portfolioList'
 
 export const Route = createFileRoute('/_authenticated/portfolio/')({
   head: () => ({ meta: [{ title: '내 포트폴리오 | Portfolio Visualizer' }] }),
-  loader: () =>
-    getQueryClient().ensureQueryData({
-      queryKey: queryKeys.portfolios,
-      queryFn: fetchPortfolios,
-    }),
+  // 실패해도 라우트 오류 화면 대신 목록의 오류 상태로 보여 준다
+  loader: async () => {
+    try {
+      await getQueryClient().ensureQueryData({
+        queryKey: queryKeys.portfolios,
+        queryFn: fetchPortfolios,
+      })
+    } catch {
+      // 컴포넌트가 다시 조회하고 오류 상태를 그린다
+    }
+  },
   component: RouteComponent,
 })
 

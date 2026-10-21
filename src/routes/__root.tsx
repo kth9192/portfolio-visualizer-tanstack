@@ -6,6 +6,7 @@ import appCss from '../styles.css?url'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { getQueryClient } from '#/lib/queryProvider'
 import { TooltipProvider } from '#/components/ui/tooltip'
+import { Toaster } from '#/components/ui/sonner'
 
 function NotFound() {
   return (
@@ -55,6 +56,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             {children}
           </TooltipProvider>
         </QueryClientProvider>
+        {/* showToast(sonner)의 출력 위치. 개발 도구 버튼(오른쪽 아래)과 겹치지 않게 위쪽 가운데에 둔다 */}
+        <Toaster position="top-center" />
         <TanStackDevtools
           config={{
             position: 'bottom-right',
