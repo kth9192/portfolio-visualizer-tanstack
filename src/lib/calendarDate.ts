@@ -12,6 +12,9 @@ export const fromUtcCalendarDate = (date: Date | string) => {
   return new Date(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate())
 }
 
+/** UTC 자정 달력 날짜 → 'YYYY-MM'. 서버 시간대와 무관하다 */
+export const utcYearMonth = (date: Date | string) => new Date(date).toISOString().slice(0, 7)
+
 /** 조회한 포트폴리오의 시작·종료일을 로컬 달력 날짜로 바꾼다(단건·목록 조회 공용) */
 export const withLocalSettingDates = <
   T extends { setting: { startDate: Date | string; endDate: Date | string } },

@@ -4,6 +4,7 @@ import type { UseQueryOptions } from '@tanstack/react-query'
 import { queryKeys } from './keys'
 import type { BenchmarkData } from '#/interface/dto/benchmark'
 import { format } from 'date-fns'
+import { toUtcCalendarDate } from '#/lib/calendarDate'
 
 interface useBenchmarksProps {
   startDate: Date
@@ -30,7 +31,13 @@ function useBenchmarks({
       format(endDate, 'yyyy-MM-dd'),
     ),
     queryFn: () =>
-      getBenchmark({ data: { start_date: startDate, end_date: endDate } }),
+      getBenchmark({
+        data: {
+          // 같은 달력 날짜의 UTC 자정으로 보낸다(서버는 UTC 기준으로 년월을 만든다)
+          start_date: toUtcCalendarDate(startDate),
+          end_date: toUtcCalendarDate(endDate),
+        },
+      }),
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
     retry: 3,

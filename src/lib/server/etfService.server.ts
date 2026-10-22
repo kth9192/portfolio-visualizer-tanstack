@@ -1,3 +1,4 @@
+import { utcYearMonth } from '#/lib/calendarDate'
 import type { PrismaClient } from '#/generated/prisma/client'
 import type {
   EtfInfoDTO,
@@ -13,7 +14,6 @@ import {
   createEtfSector,
 } from '#/interface/dto/etf'
 import { prisma } from '#/lib/prisma'
-import { format } from 'date-fns'
 
 export class EtfService {
   private static DEFAULT_TICKERS = ['VOO', 'QQQ', 'VTI', 'BND', 'VXUS']
@@ -179,14 +179,16 @@ export class EtfService {
     endDate: Date,
   ): Promise<EtfPriceMonthlyDTO[]> {
     try {
+      // 고른 시작 달·끝 달을 모두 포함하도록 년월로 거른다.
+      // 월별 행의 date는 그달 마지막 거래일이라, 끝 날짜(예: 10월 1일)와 비교하면 끝 달이 빠진다
       const pricesData = await this.prisma.etf_prices_monthly.findMany({
         where: {
           symbol: {
             in: symbols,
           },
-          date: {
-            gte: startDate,
-            lte: endDate,
+          year_month: {
+            gte: utcYearMonth(startDate),
+            lte: utcYearMonth(endDate),
           },
         },
         orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
@@ -195,7 +197,7 @@ export class EtfService {
       return pricesData.map((price) =>
         createEtfPriceMonthlyDTO({
           symbol: price.symbol,
-          year_month: format(price.date, 'yyyy-MM'),
+          year_month: price.year_month,
           open: Number(price.open || 0),
           high: Number(price.high || 0),
           low: Number(price.low || 0),
