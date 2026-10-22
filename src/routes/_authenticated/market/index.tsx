@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_authenticated/market/')({
   head: () => ({ meta: [{ title: '시장 분석 | Portfolio Visualizer' }] }),
   loader: () =>
     getQueryClient().ensureQueryData({
-      queryKey: queryKeys.market,
+      queryKey: queryKeys.market.all,
       queryFn: getMarketDataFn,
     }),
   component: RouteComponent,
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/_authenticated/market/')({
 
 function RouteComponent() {
   const { data } = useQuery({
-    queryKey: queryKeys.market,
+    queryKey: queryKeys.market.all,
     queryFn: getMarketDataFn,
     staleTime: 1000 * 60 * 5,
   })

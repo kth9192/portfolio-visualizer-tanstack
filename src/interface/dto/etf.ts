@@ -1,5 +1,5 @@
 // ETF 기본 정보 타입 정의
-export interface ETFInfoDTO {
+export interface EtfInfoDTO {
   // 기본 정보
   symbol: string // 티커
   shortName: string
@@ -9,11 +9,11 @@ export interface ETFInfoDTO {
   currency: string
   market?: string
   industry?: string
-  holdings?: ETFHolding[]
-  sectors?: ETFSector[]
+  holdings?: EtfHolding[]
+  sectors?: EtfSector[]
 }
 
-export const createETFInfoDTO = (data: ETFInfoDTO): ETFInfoDTO => {
+export const createEtfInfoDTO = (data: EtfInfoDTO): EtfInfoDTO => {
   return {
     symbol: data.symbol,
     shortName: data.shortName,
@@ -28,7 +28,7 @@ export const createETFInfoDTO = (data: ETFInfoDTO): ETFInfoDTO => {
   }
 }
 
-export interface ETFPriceDTOBase {
+export interface EtfPriceDTOBase {
   symbol: string
   open: number
   high: number
@@ -40,17 +40,17 @@ export interface ETFPriceDTOBase {
 }
 
 // 일일 가격 데이터 타입 정의
-export interface ETFPriceDTO extends ETFPriceDTOBase {
+export interface EtfPriceDTO extends EtfPriceDTOBase {
   date: Date
 }
 
-export interface ETFPriceMonthlyDTO extends ETFPriceDTOBase {
+export interface EtfPriceMonthlyDTO extends EtfPriceDTOBase {
   year_month: string
 }
 
-export const createETFPriceMonthlyDTO = (
-  data: ETFPriceMonthlyDTO,
-): ETFPriceMonthlyDTO => {
+export const createEtfPriceMonthlyDTO = (
+  data: EtfPriceMonthlyDTO,
+): EtfPriceMonthlyDTO => {
   return {
     symbol: data.symbol,
     year_month: data.year_month,
@@ -65,31 +65,31 @@ export const createETFPriceMonthlyDTO = (
 }
 
 // 시계열 가격 데이터 타입 정의
-export interface ETFTimeSeriesDTO {
+export interface EtfTimeSeriesDTO {
   ticker: string
-  prices: ETFPriceDTO[]
+  prices: EtfPriceDTO[]
   startDate: Date
   endDate: Date
 }
 
 // ETF 검색 결과 타입 정의
-export interface ETFSearchResultDTO {
-  items: ETFInfoDTO[]
+export interface EtfSearchResultDTO {
+  items: EtfInfoDTO[]
   total: number
 }
 
-export interface ETFTrendDTO {
+export interface EtfTrendDTO {
   symbol: string
-  prices: ETFPriceDTO[]
+  prices: EtfPriceDTO[]
 }
 
-export interface ETFDetail {
+export interface EtfDetail {
   symbol: string // 티커
-  holdings: ETFHolding[]
-  sector: ETFSector[]
+  holdings: EtfHolding[]
+  sector: EtfSector[]
 }
 
-export const createETFDetail = (data: ETFDetail): ETFDetail => {
+export const createEtfDetail = (data: EtfDetail): EtfDetail => {
   return {
     symbol: data.symbol,
     holdings: data.holdings,
@@ -97,13 +97,13 @@ export const createETFDetail = (data: ETFDetail): ETFDetail => {
   }
 }
 
-export interface ETFHolding {
+export interface EtfHolding {
   name: string
   symbol: string
   weight: number
 }
 
-export const createETFHolding = (data: ETFHolding): ETFHolding => {
+export const createEtfHolding = (data: EtfHolding): EtfHolding => {
   return {
     name: data.name,
     symbol: data.symbol,
@@ -111,20 +111,20 @@ export const createETFHolding = (data: ETFHolding): ETFHolding => {
   }
 }
 
-export interface ETFSector {
+export interface EtfSector {
   sectorName: string
   sectorWeight: number
 }
 
-export const createETFSector = (data: ETFSector): ETFSector => {
+export const createEtfSector = (data: EtfSector): EtfSector => {
   return {
     sectorName: data.sectorName,
     sectorWeight: data.sectorWeight,
   }
 }
 
-export interface ETFDetailDTO {
+export interface EtfDetailDTO {
   symbol: string
-  holdings: ETFHolding[]
-  sector: ETFSector[]
+  holdings: EtfHolding[]
+  sector: EtfSector[]
 }

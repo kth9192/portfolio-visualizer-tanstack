@@ -21,7 +21,7 @@ lib 리팩터링이 확장 기능의 선행 조건이다 — 확장 기능이 �
 | 1 | 계산 버그 | 미착수. 단위 테스트와 같이 한다 |
 | 2 | 시뮬레이션 단일화 | 1 다음. `lib/finance/` 신설과 함께 |
 | 3 | 서비스 에러 구분 | 해결(2026-10-21, 아래 절). 배당 NULL 처리는 배당 분석 기능에서 다룬다 |
-| 4 | 이름·위치 정리 | 영향 범위가 넓어 한 번에 일괄 처리 |
+| 4 | 이름·위치 정리 | 해결(2026-10-22, 아래 절) |
 | 5 | 벤치마크 데이터 확인 | 미착수. 2026-10-20 H-3 승인 9번으로 등록. 순위는 등록 순서일 뿐 사용자가 정하지 않았다 |
 | 6 | 게스트 판정·만료 정리 | 판정은 해결(2026-10-22). 만료 삭제는 앱 밖 예약 작업으로 동작하는 것으로 보인다(*추정*, 아래). 작업 내용 확인과 문구·세션 기간 정리가 남았다 |
 | 7 | 저장 지표 0 고정·표시 단위 오류 | 미착수. 2026-10-21 M-3 승인 3번으로 등록. 순위는 등록 순서일 뿐 사용자가 정하지 않았다. 1(계산 버그)과 함께 하는 것이 자연스럽다(아래) |
@@ -131,6 +131,20 @@ lib 리팩터링이 확장 기능의 선행 조건이다 — 확장 기능이 �
 - 서버 함수 위치: 루트 `server/guestAuthFn.ts`·`sessionFn.ts`를 `server/functions/`로. 게스트 관련 이름을 `guestAuth*`로 정렬.
 - Query key 평면 상수 → 팩토리(`{ all, detail(id) }`).
 - 결정 지점: 훅 폴더를 query/mutation으로 끝까지 분리할지, 평면화할지 — 착수 시 묻는다.
+- 해결(2026-10-22, 사용자 결정: 폴더는 query/mutation 분리 유지, 약어는 ETF만 `Etf`로 하고 DTO는 그대로)
+  - 오타: `mapToDTO`, `calculateMaximumDrawdown`, `interface/enum/rebalanceFrequency.ts`
+  - 조회 훅: `useGet*` → `use<Domain>`
+    - `useBacktesting`, `useBacktestingMonthly`, `useBenchmarks`, `useEtfInfos`, `usePortfolio`, `usePortfolios`, `useTrends`
+  - 변이 훅: `usePostGuestLogin` → `hooks/mutation/useGuestLogin`
+  - 약어: ETF가 들어간 식별자 29종을 `Etf`로 바꿨다(예: `EtfInfoDTO`, `EtfService`, `getEtfList`). 화면 문구의 "ETF"는 그대로다.
+  - 서버 함수 위치와 이름
+    - `server/guestAuthFn.ts` → `server/functions/guestAuth.ts`
+    - `server/sessionFn.ts` → `server/functions/session.ts`
+    - `authGuestService.server.ts`(`AuthGuestService`) → `guestAuthService.server.ts`(`GuestAuthService`)
+  - Query key: 도메인별 팩토리(`all`, `list()`, `detail(id)`, `daily(...)`, `monthly(...)`, `period(...)`)로 바꿨다. 포트폴리오 목록·단건이 `portfolios.all` 아래에 모여, 저장·삭제 시 단건 캐시도 함께 무효화된다. 쓰지 않던 `portfolioSave` 키는 지웠다.
+  - 확인
+    - `pnpm check` 156/156, `pnpm build` 성공
+    - 브라우저(3000번): Home, 시장 분석, 내 포트폴리오, 백테스트 실행 → 저장(목록 즉시 갱신) → 상세 → 삭제(토스트), 로그아웃 → 게스트 로그인
 
 ## 📦 보류 (착수 미정)
 

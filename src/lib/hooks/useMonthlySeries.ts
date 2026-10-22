@@ -1,6 +1,6 @@
 import { startOfDay, subYears } from 'date-fns'
 
-import useGetBacktestingMonthlyData from './query/useGetBacktestingMonthlyData'
+import useBacktestingMonthly from './query/useBacktestingMonthly'
 import {
   checkRebalanceCondition,
   createMonthPriceMap,
@@ -8,7 +8,7 @@ import {
   rebalancePortfolioForChart,
 } from '../backtestCalculator'
 import type { PortfolioAssetPackage } from '#/interface/dto/portfolio'
-import type { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import type { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import type { MonthlyPriceData } from '#/interface/dto/backtesting'
 
 interface useMonthlySeriesProps {
@@ -142,7 +142,7 @@ export const useMonthlySeries = ({
   initialAmount,
 }: useMonthlySeriesProps) => {
   // 자산당 기간내 월별 데이터를 가져옴
-  const { data: backtestingMonthlyData } = useGetBacktestingMonthlyData({
+  const { data: backtestingMonthlyData } = useBacktestingMonthly({
     req: {
       ticker: portfolio.flatMap((portfolioInfo) =>
         portfolioInfo.assets.map((asset) => asset.symbol),

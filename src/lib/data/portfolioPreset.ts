@@ -1,6 +1,6 @@
 import { createPortfolioAssetReqDTO } from '#/interface/dto/portfolio'
 import type { PortfolioPreset } from '#/interface/dto/portfolio'
-import { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { RiskType } from '#/interface/enum/riskType'
 
 export const INITIAL_AMOUNT = 10000

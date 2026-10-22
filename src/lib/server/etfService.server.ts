@@ -1,21 +1,21 @@
 import type { PrismaClient } from '#/generated/prisma/client'
 import type {
-  ETFInfoDTO,
-  ETFPriceDTO,
-  ETFPriceMonthlyDTO,
-  ETFTimeSeriesDTO,
+  EtfInfoDTO,
+  EtfPriceDTO,
+  EtfPriceMonthlyDTO,
+  EtfTimeSeriesDTO,
 } from '#/interface/dto/etf'
 
 import {
-  createETFHolding,
-  createETFInfoDTO,
-  createETFPriceMonthlyDTO,
-  createETFSector,
+  createEtfHolding,
+  createEtfInfoDTO,
+  createEtfPriceMonthlyDTO,
+  createEtfSector,
 } from '#/interface/dto/etf'
 import { prisma } from '#/lib/prisma'
 import { format } from 'date-fns'
 
-export class ETFService {
+export class EtfService {
   private static DEFAULT_TICKERS = ['VOO', 'QQQ', 'VTI', 'BND', 'VXUS']
 
   private prisma: PrismaClient
@@ -24,7 +24,7 @@ export class ETFService {
     this.prisma = prisma
   }
 
-  async getETFList(): Promise<ETFInfoDTO[]> {
+  async getEtfList(): Promise<EtfInfoDTO[]> {
     try {
       const [etfs, allHoldings, allSectorWeights] = await Promise.all([
         this.prisma.etf_infos.findMany({
@@ -59,7 +59,7 @@ export class ETFService {
         const etfHoldings = holdingsMap.get(item.symbol) || []
         const etfSectors = sectorsMap.get(item.symbol) || []
 
-        return createETFInfoDTO({
+        return createEtfInfoDTO({
           ...item,
           shortName: item.short_name || '',
           longName: item.long_name || '',
@@ -67,14 +67,14 @@ export class ETFService {
           exchange: item.exchange || '',
           currency: item.currency || '',
           holdings: etfHoldings.map((holding) =>
-            createETFHolding({
+            createEtfHolding({
               symbol: holding.symbol,
               name: holding.name,
               weight: holding.weight.toNumber(),
             }),
           ),
           sectors: etfSectors.map((sector) =>
-            createETFSector({
+            createEtfSector({
               sectorName: sector.sector,
               sectorWeight: sector.weight.toNumber(),
             }),
@@ -82,16 +82,16 @@ export class ETFService {
         })
       })
     } catch (error) {
-      console.error('getETFList error', error)
+      console.error('getEtfList error', error)
       throw error
     }
   }
 
-  async getETFHistory(
+  async getEtfHistory(
     symbols: string[],
     startDate: Date,
     endDate: Date,
-  ): Promise<ETFTimeSeriesDTO[]> {
+  ): Promise<EtfTimeSeriesDTO[]> {
     try {
       const pricesData = await this.prisma.etf_prices.findMany({
         where: {
@@ -121,10 +121,10 @@ export class ETFService {
           })
           return acc
         },
-        {} as Record<string, ETFPriceDTO[]>,
+        {} as Record<string, EtfPriceDTO[]>,
       )
 
-      // ETFTimeSeriesDTO 형태로 변환
+      // EtfTimeSeriesDTO 형태로 변환
       return Object.entries(groupedData).map(([symbol, prices]) => ({
         ticker: symbol,
         prices,
@@ -137,10 +137,10 @@ export class ETFService {
     }
   }
 
-  async getTrends(): Promise<ETFPriceDTO[]> {
+  async getTrends(): Promise<EtfPriceDTO[]> {
     try {
       const result = await Promise.all(
-        ETFService.DEFAULT_TICKERS.map(async (ticker) => {
+        EtfService.DEFAULT_TICKERS.map(async (ticker) => {
           const prices = await this.prisma.etf_prices.findMany({
             where: {
               symbol: ticker,
@@ -173,11 +173,11 @@ export class ETFService {
     }
   }
 
-  async getETFHistoryMonth(
+  async getEtfHistoryMonth(
     symbols: string[],
     startDate: Date,
     endDate: Date,
-  ): Promise<ETFPriceMonthlyDTO[]> {
+  ): Promise<EtfPriceMonthlyDTO[]> {
     try {
       const pricesData = await this.prisma.etf_prices_monthly.findMany({
         where: {
@@ -193,7 +193,7 @@ export class ETFService {
       })
 
       return pricesData.map((price) =>
-        createETFPriceMonthlyDTO({
+        createEtfPriceMonthlyDTO({
           symbol: price.symbol,
           year_month: format(price.date, 'yyyy-MM'),
           open: Number(price.open || 0),

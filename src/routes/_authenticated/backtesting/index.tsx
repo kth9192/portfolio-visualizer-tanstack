@@ -1,11 +1,11 @@
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
-import { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { portfolioSaveSchema } from '#/interface/schema/portfolio'
 import { INITIAL_AMOUNT, PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import useSavePortfolio from '#/lib/hooks/mutation/useSavePortfolio'
-import useGetBacktestingData from '#/lib/hooks/query/useGetBacktestingData'
-import useGetBacktestingMonthlyData from '#/lib/hooks/query/useGetBacktestingMonthlyData'
-import useGetPortfolio from '#/lib/hooks/query/useGetPortfolio'
+import useBacktesting from '#/lib/hooks/query/useBacktesting'
+import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
+import usePortfolio from '#/lib/hooks/query/usePortfolio'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
 import { showToast } from '#/components/toast/customToast'
 import { Button } from '#/components/ui/button'
@@ -80,7 +80,7 @@ function RouteComponent() {
   )
 
   // 새로 만들기·프리셋은 id가 없으므로 조회하지 않는다(빈 문자열을 uuid로 조회하면 서버 오류)
-  const { data: portfolioData, isError: portfolioLoadError } = useGetPortfolio({
+  const { data: portfolioData, isError: portfolioLoadError } = usePortfolio({
     id: portfolioId,
     options: { enabled: !!portfolioId },
   })
@@ -90,13 +90,13 @@ function RouteComponent() {
     refetch: executeBacktesting,
     isLoading: backtestingLoading,
     isError: backtestingError,
-  } = useGetBacktestingData({
+  } = useBacktesting({
     req: backtestingReq,
     options: { enabled: false, retry: false },
   })
 
   const { data: monthlyPortfolioData, refetch: executeMonthlyBacktest } =
-    useGetBacktestingMonthlyData({
+    useBacktestingMonthly({
       req: {
         ticker: assetsWatch.map((asset) => asset.symbol),
         startDate: startDateWatch,

@@ -1,14 +1,14 @@
-import type { RebalanceFrequency } from '../enum/rebanalceFrequency'
+import type { RebalanceFrequency } from '../enum/rebalanceFrequency'
 import type { RiskType } from '../enum/riskType'
 import type { BacktestingSetting } from './backtesting'
-import type { ETFInfoDTO } from './etf'
+import type { EtfInfoDTO } from './etf'
 
 export interface Portfolio {
   name: string
   description?: string
   amount: number
   remainCash: number
-  assets: ETFAssetDTO[]
+  assets: EtfAssetDTO[]
   setting: BacktestingSetting
 }
 
@@ -22,16 +22,16 @@ export const emptyPortfolio: Portfolio = {
 }
 
 // 포트폴리오에서 사용할 ETF 자산 타입 정의
-export interface ETFAssetDTO extends ETFInfoDTO {
+export interface EtfAssetDTO extends EtfInfoDTO {
   weight: number // 0.0 ~ 1.0 사이의 값
   shares: number
 }
 
-export const createETFAssetDTO = (
-  data: ETFInfoDTO,
+export const createEtfAssetDTO = (
+  data: EtfInfoDTO,
   weight: number,
   shares: number,
-): ETFAssetDTO => {
+): EtfAssetDTO => {
   return {
     symbol: data.symbol,
     shortName: data.shortName,

@@ -1,7 +1,7 @@
 import { createPortfolioAssetPackage } from '#/interface/dto/portfolio'
-import { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
-import useGetBenchmarkInfos from '#/lib/hooks/query/useGetBenchmarks'
+import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
 import { useMonthlySeries } from '#/lib/hooks/useMonthlySeries'
 import { BENCHMARK_TICKERS, twColor } from '#/lib/resource'
 import type { ApexOptions } from 'apexcharts'
@@ -42,7 +42,7 @@ function BenchmarkCharts() {
     isLoading: benchmarkLoading,
     error: benchmarkError,
     refetch,
-  } = useGetBenchmarkInfos({
+  } = useBenchmarks({
     startDate: subYears(new Date(), 3),
     endDate: new Date(),
   })

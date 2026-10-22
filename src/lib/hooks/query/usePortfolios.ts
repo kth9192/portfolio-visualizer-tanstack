@@ -10,16 +10,16 @@ import { withLocalSettingDates } from '#/lib/calendarDate'
 export const fetchPortfolios = async () =>
   (await getPortfoliosFn()).map(withLocalSettingDates)
 
-interface useGetPortfoliosProps {
+interface usePortfoliosProps {
   options?: Omit<
     UseQueryOptions<PortfolioDTO[], Error, PortfolioDTO[], readonly unknown[]>,
     'queryKey' | 'queryFn' | 'initalData'
   >
 }
 
-function useGetPortfolios({ options }: useGetPortfoliosProps) {
+function usePortfolios({ options }: usePortfoliosProps) {
   return useQuery({
-    queryKey: queryKeys.portfolios,
+    queryKey: queryKeys.portfolios.list(),
     queryFn: fetchPortfolios,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
@@ -29,4 +29,4 @@ function useGetPortfolios({ options }: useGetPortfoliosProps) {
   })
 }
 
-export default useGetPortfolios
+export default usePortfolios

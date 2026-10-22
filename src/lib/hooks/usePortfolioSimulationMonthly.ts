@@ -1,14 +1,14 @@
 import { useMemo } from 'react'
-import type { ETFPriceMonthlyDTO } from '#/interface/dto/etf'
+import type { EtfPriceMonthlyDTO } from '#/interface/dto/etf'
 import type {
   PortfolioAssetReqDTO,
   PortfolioSettingReqDTO,
   PortfolioSimulationMonthData,
 } from '#/interface/dto/portfolio'
-import { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 
 interface UsePortfolioSimulationMonthlyProps {
-  data: ETFPriceMonthlyDTO[] | undefined
+  data: EtfPriceMonthlyDTO[] | undefined
   initialAmount: number
   setting: PortfolioSettingReqDTO
   assets: PortfolioAssetReqDTO[]
@@ -16,7 +16,7 @@ interface UsePortfolioSimulationMonthlyProps {
 
 type MonthlyPriceData = Record<string, Record<string, number>>
 
-function buildPriceMap(data: ETFPriceMonthlyDTO[]): MonthlyPriceData {
+function buildPriceMap(data: EtfPriceMonthlyDTO[]): MonthlyPriceData {
   const map: MonthlyPriceData = {}
   for (const item of data) {
     if (!item.year_month || !item.symbol || item.adj_close <= 0) continue

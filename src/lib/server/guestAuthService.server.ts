@@ -5,7 +5,7 @@ import { auth } from '#/lib/auth'
 import { prisma } from '#/lib/prisma'
 import { addHours } from 'date-fns'
 
-export class AuthGuestService {
+export class GuestAuthService {
   private prisma: PrismaClient
   constructor() {
     this.prisma = prisma

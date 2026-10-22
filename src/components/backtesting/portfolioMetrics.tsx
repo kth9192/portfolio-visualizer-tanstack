@@ -10,10 +10,10 @@ import {
   calculateCAGR,
   calculateDailyReturns,
   calculateVariance,
-  calculatMaximumDrawdown,
+  calculateMaximumDrawdown,
 } from '#/lib/backtestCalculator'
 
-import useGetBenchmarkInfos from '#/lib/hooks/query/useGetBenchmarks'
+import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
 import { twColor } from '#/lib/resource'
 import {
   DIRECTION_TEXT_CLASS,
@@ -71,7 +71,7 @@ function PortfolioMetrics({
   const {
     data: benchmarks,
     isError: benchmarkError,
-  } = useGetBenchmarkInfos({
+  } = useBenchmarks({
     startDate: startDateWatch,
     endDate: endDateWatch,
   })
@@ -198,7 +198,7 @@ function PortfolioMetrics({
     const mddData = chartSeries[0].data.map(
       (point) => 100 * (1 + point.y / 100),
     )
-    const mdd = calculatMaximumDrawdown(mddData)
+    const mdd = calculateMaximumDrawdown(mddData)
 
     // 변동성 계산
     const dailyReturns = calculateDailyReturns(

@@ -1,37 +1,30 @@
-import { getBacktestingMonthly } from '#/lib/server/functions/backtesting'
-import type { ETFPriceMonthlyDTO } from '#/interface/dto/etf'
+import { getBacktesting } from '#/lib/server/functions/backtesting'
+import type {
+  BacktestingReq,
+  BacktestingRes,
+} from '#/interface/dto/backtesting'
 import { useQuery } from '@tanstack/react-query'
 import type { UseQueryOptions } from '@tanstack/react-query'
 import { queryKeys } from './keys'
-import type { BacktestingReq } from '#/interface/dto/backtesting'
 
-interface useGetBacktestingMonthlyDataProps {
+interface useBacktestingProps {
   req: BacktestingReq
   options?: Omit<
-    UseQueryOptions<
-      ETFPriceMonthlyDTO[],
-      Error,
-      ETFPriceMonthlyDTO[],
-      readonly unknown[]
-    >,
+    UseQueryOptions<BacktestingRes, Error, BacktestingRes, readonly unknown[]>,
     'queryKey' | 'queryFn'
   >
 }
 
-function useGetBacktestingMonthlyData({
-  req,
-  options,
-}: useGetBacktestingMonthlyDataProps) {
+function useBacktesting({ req, options }: useBacktestingProps) {
   return useQuery({
-    queryKey: [
-      queryKeys.backtestingMonthly,
+    queryKey: queryKeys.backtesting.daily(
       req.ticker,
       req.startDate,
       req.endDate,
       req.rebalanceFrequency,
-    ],
+    ),
     queryFn: () =>
-      getBacktestingMonthly({
+      getBacktesting({
         data: {
           ticker: req.ticker.join(','),
           start_date: req.startDate!,
@@ -46,4 +39,4 @@ function useGetBacktestingMonthlyData({
   })
 }
 
-export default useGetBacktestingMonthlyData
+export default useBacktesting

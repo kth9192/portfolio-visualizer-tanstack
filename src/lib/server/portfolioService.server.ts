@@ -14,7 +14,7 @@ import {
   createPortfolioSettingDTO,
   createPortfolioReqDTO,
 } from '#/interface/dto/portfolio'
-import type { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import type { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 
 type PortfolioRow = Prisma.portfoliosGetPayload<{
   include: {
@@ -30,7 +30,7 @@ const UUID_PATTERN =
 export class PortfolioService {
   private prisma: PrismaClient
 
-  private matToDTO(portfolio: PortfolioRow): PortfolioDTO {
+  private mapToDTO(portfolio: PortfolioRow): PortfolioDTO {
     const setting = portfolio.portfolio_settings
     const metrics = portfolio.portfolio_metrics
     if (!setting || !metrics)
@@ -103,7 +103,7 @@ export class PortfolioService {
         },
       })
 
-      return portfolios.map((portfolio) => this.matToDTO(portfolio))
+      return portfolios.map((portfolio) => this.mapToDTO(portfolio))
     } catch (error) {
       // 장애를 빈 목록으로 감추지 않는다(docs/plan.md 서비스 에러 구분)
       console.error('portfolio service list error', error)
@@ -246,7 +246,7 @@ export class PortfolioService {
       })
       if (!portfolio) return null
 
-      return this.matToDTO(portfolio)
+      return this.mapToDTO(portfolio)
     } catch (error) {
       console.error('portfolio service get error', error)
       throw error
@@ -279,7 +279,7 @@ export class PortfolioService {
         where: { id: portfolioId, user_id: userId },
       })
 
-      return this.matToDTO(portfolioWithRelations)
+      return this.mapToDTO(portfolioWithRelations)
     } catch (error) {
       console.error('portfolio service delete error', error)
       throw error

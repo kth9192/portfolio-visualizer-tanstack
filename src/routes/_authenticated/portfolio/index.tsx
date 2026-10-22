@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getQueryClient } from '#/lib/queryProvider'
 import { queryKeys } from '#/lib/hooks/query/keys'
-import { fetchPortfolios } from '#/lib/hooks/query/useGetPortfolios'
+import { fetchPortfolios } from '#/lib/hooks/query/usePortfolios'
 import PageContainer from '#/components/container/pageContainer'
 import PortfolioList from '#/components/portfolio/portfolioList'
 
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_authenticated/portfolio/')({
   loader: async () => {
     try {
       await getQueryClient().ensureQueryData({
-        queryKey: queryKeys.portfolios,
+        queryKey: queryKeys.portfolios.list(),
         queryFn: fetchPortfolios,
       })
     } catch {

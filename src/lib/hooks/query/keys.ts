@@ -1,12 +1,33 @@
+// 도메인별 쿼리 키 팩토리. all은 그 도메인 전체(무효화 범위)이고, 하위 키는 모두 all로 시작한다.
+// 그래서 portfolios.all을 무효화하면 목록과 단건이 함께 다시 조회된다
 export const queryKeys = {
-  list: ['etf-infos'] as const,
-  portfolios: ['portfolios'] as const,
-  portfolio: ['portfolio'] as const,
-  portfolioSave: ['portfolio-save'] as const,
-  backtesting: ['backtesting'] as const,
-  backtestingMonthly: ['backtesting-monthly'] as const,
-  trends: ['trends'] as const,
-  benchmarks: ['benchmarks'] as const,
-  login: ['login'] as const,
-  market: ['market'] as const,
+  etfInfos: {
+    all: ['etf-infos'] as const,
+  },
+  portfolios: {
+    all: ['portfolios'] as const,
+    list: () => [...queryKeys.portfolios.all, 'list'] as const,
+    detail: (id: string) => [...queryKeys.portfolios.all, 'detail', id] as const,
+  },
+  backtesting: {
+    all: ['backtesting'] as const,
+    daily: (...params: readonly unknown[]) =>
+      [...queryKeys.backtesting.all, 'daily', ...params] as const,
+    monthly: (...params: readonly unknown[]) =>
+      [...queryKeys.backtesting.all, 'monthly', ...params] as const,
+  },
+  benchmarks: {
+    all: ['benchmarks'] as const,
+    period: (startDate: string, endDate: string) =>
+      [...queryKeys.benchmarks.all, startDate, endDate] as const,
+  },
+  trends: {
+    all: ['trends'] as const,
+  },
+  market: {
+    all: ['market'] as const,
+  },
+  login: {
+    all: ['login'] as const,
+  },
 }

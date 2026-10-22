@@ -9,8 +9,8 @@ import {
   Minus,
 } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
-import useGetTrends from '#/lib/hooks/query/useGetTrends'
-import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
+import useTrends from '#/lib/hooks/query/useTrends'
+import useEtfInfos from '#/lib/hooks/query/useEtfInfos'
 import { DEFAULT_TICKERS } from '#/lib/resource'
 import { useHorizontalScroll } from '#/lib/hooks/useHorizontalScroll'
 import { formatSignedPercent, formatSignedUsd, formatUsd } from '#/lib/utils'
@@ -51,14 +51,14 @@ function TrendList() {
     data: etfList,
     // isLoading: etfLoading,
     // error: etfError,
-  } = useGetEtfInfos({})
+  } = useEtfInfos({})
 
   const {
     data: trends,
     isLoading: trendsLoading,
     error: trendsError,
     refetch,
-  } = useGetTrends({})
+  } = useTrends({})
 
   const { dataSource, baseDateKey } = useMemo(() => {
     const rows = DEFAULT_TICKERS.map((ticker) => {

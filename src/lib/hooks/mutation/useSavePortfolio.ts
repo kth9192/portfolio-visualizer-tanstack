@@ -21,7 +21,7 @@ function useSavePortfolio() {
         },
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.portfolios })
+      queryClient.invalidateQueries({ queryKey: queryKeys.portfolios.all })
     },
     onError: (error) => {
       console.error('포트폴리오 생성 실패:', error)

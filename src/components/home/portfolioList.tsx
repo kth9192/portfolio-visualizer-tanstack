@@ -1,4 +1,4 @@
-import useGetPortfolios from '#/lib/hooks/query/useGetPortfolios'
+import usePortfolios from '#/lib/hooks/query/usePortfolios'
 import { cn } from '#/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from 'lucide-react'
@@ -26,7 +26,7 @@ function PortfolioList() {
     isLoading,
     error,
     refetch,
-  } = useGetPortfolios({
+  } = usePortfolios({
     options: {},
   })
 

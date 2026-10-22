@@ -1,15 +1,15 @@
 import { prisma } from '#/lib/prisma'
 
-import { ETFService } from './etfService.server'
+import { EtfService } from './etfService.server'
 import { PortfolioService } from './portfolioService.server'
 import { BenchmarkService } from './benchmarkService.server'
-import { AuthGuestService } from './authGuestService.server'
+import { GuestAuthService } from './guestAuthService.server'
 import { MarketService } from './marketService.server'
 
 export { prisma }
 
-export function createETFService() {
-  return new ETFService()
+export function createEtfService() {
+  return new EtfService()
 }
 
 export function createPortfolioService() {
@@ -20,8 +20,8 @@ export function createBenchmarkService() {
   return new BenchmarkService()
 }
 
-export function createAuthGuestService() {
-  return new AuthGuestService()
+export function createGuestAuthService() {
+  return new GuestAuthService()
 }
 
 export function createMarketService() {

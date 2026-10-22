@@ -1,5 +1,5 @@
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
-import type { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import type { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { GEMINI_MODEL, getGeminiClient } from './gemini'
 
 export interface PortfolioAnalysisInput {

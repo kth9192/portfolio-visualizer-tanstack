@@ -1,5 +1,5 @@
 import Gnb from '#/components/gnb'
-import { getSessionFn } from '#/lib/server/sessionFn'
+import { getSessionFn } from '#/lib/server/functions/session'
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authenticated')({

@@ -7,10 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import {
   RebalanceFrequency,
   rebalanceFrequencyToKorean,
-} from '#/interface/enum/rebanalceFrequency'
-import useGetBacktestingMonthlyData from '#/lib/hooks/query/useGetBacktestingMonthlyData'
-import useGetBenchmarkInfos from '#/lib/hooks/query/useGetBenchmarks'
-import useGetPortfolio, { fetchPortfolio } from '#/lib/hooks/query/useGetPortfolio'
+} from '#/interface/enum/rebalanceFrequency'
+import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
+import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
+import usePortfolio, { fetchPortfolio } from '#/lib/hooks/query/usePortfolio'
 import { queryKeys } from '#/lib/hooks/query/keys'
 import { getQueryClient } from '#/lib/queryProvider'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
@@ -135,7 +135,7 @@ export const Route = createFileRoute('/_authenticated/portfolio/$id')({
   loader: async ({ params }) => {
     try {
       const portfolio = await getQueryClient().ensureQueryData({
-        queryKey: [queryKeys.portfolio, params.id],
+        queryKey: queryKeys.portfolios.detail(params.id),
         queryFn: () => fetchPortfolio(params.id),
       })
       return { name: portfolio?.name.trim() ?? '' }
@@ -160,10 +160,10 @@ function RouteComponent() {
     data: portfolioData,
     isLoading: portfolioLoading,
     isError: portfolioError,
-  } = useGetPortfolio({ id })
+  } = usePortfolio({ id })
 
   const { data: monthlyPortfolioData, isError: monthlyError } =
-    useGetBacktestingMonthlyData({
+    useBacktestingMonthly({
     req: {
       ticker: portfolioData?.assets.map((asset) => asset.symbol) ?? [],
       startDate: portfolioData?.setting.startDate,
@@ -187,7 +187,7 @@ function RouteComponent() {
     assets: portfolioData?.assets ?? [],
   })
 
-  const { data: benchmarks, isError: benchmarkError } = useGetBenchmarkInfos({
+  const { data: benchmarks, isError: benchmarkError } = useBenchmarks({
     startDate: portfolioData?.setting.startDate ?? new Date(),
     endDate: portfolioData?.setting.endDate ?? new Date(),
   })

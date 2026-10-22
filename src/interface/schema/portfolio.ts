@@ -1,5 +1,5 @@
 import z from "zod";
-import { RebalanceFrequency } from "../enum/rebanalceFrequency";
+import { RebalanceFrequency } from "../enum/rebalanceFrequency";
 import { isAfter } from "date-fns";
 
 export const portfolioSaveSchema = z.object({

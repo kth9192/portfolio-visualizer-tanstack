@@ -2,8 +2,8 @@ import type { GuestLoginRes } from '#/interface/dto/auth'
 import type { UseMutationOptions } from '@tanstack/react-query'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { queryKeys } from './keys'
-import { guestLoginFn } from '#/lib/server/guestAuthFn'
+import { queryKeys } from '../query/keys'
+import { guestLoginFn } from '#/lib/server/functions/guestAuth'
 
 interface UseGuestLoginProps {
   onCreateSuccess?: (data: GuestLoginRes) => void
@@ -11,7 +11,7 @@ interface UseGuestLoginProps {
   mutationOptions?: UseMutationOptions<GuestLoginRes, Error, void, unknown>
 }
 
-export const usePostGuestLogin = ({
+export const useGuestLogin = ({
   onCreateSuccess,
   onCreateError,
   mutationOptions,
@@ -22,7 +22,7 @@ export const usePostGuestLogin = ({
     mutationFn: () => guestLoginFn(),
     onSuccess: (data) => {
       queryClient.invalidateQueries({
-        queryKey: queryKeys.login,
+        queryKey: queryKeys.login.all,
       })
 
       onCreateSuccess?.(data)

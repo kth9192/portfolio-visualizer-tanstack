@@ -1,7 +1,7 @@
-import type { ETFPriceMonthlyDTO } from '#/interface/dto/etf'
+import type { EtfPriceMonthlyDTO } from '#/interface/dto/etf'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { createMonthPriceMap } from '#/lib/backtestCalculator'
-import { calcETFRiskReturn } from '#/lib/riskCalculator'
+import { calcEtfRiskReturn } from '#/lib/riskCalculator'
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import BubbleChart from './chart/bubbleChart'
@@ -10,7 +10,7 @@ import type { ApexOptions } from 'apexcharts'
 
 interface RiskBubbleCardProps {
   portfolioData: PortfolioDTO
-  monthlyPortfolioData: ETFPriceMonthlyDTO[]
+  monthlyPortfolioData: EtfPriceMonthlyDTO[]
 }
 
 function RiskBubbleCard({
@@ -21,7 +21,7 @@ function RiskBubbleCard({
     return createMonthPriceMap(monthlyPortfolioData)
   }, [monthlyPortfolioData])
 
-  function getPerETFMonthlyReturns(
+  function getPerEtfMonthlyReturns(
     monthPriceMap: Record<string, Record<string, number> | undefined>,
     symbol: string,
   ): number[] {
@@ -40,9 +40,9 @@ function RiskBubbleCard({
 
   const { etfRisks, chartOptions } = useMemo(() => {
     const etfRisks = portfolioData.assets.map((data) => {
-      const risks = getPerETFMonthlyReturns(priceMap, data.symbol)
+      const risks = getPerEtfMonthlyReturns(priceMap, data.symbol)
 
-      const { annualizedReturn, annualizedRisk } = calcETFRiskReturn(risks)
+      const { annualizedReturn, annualizedRisk } = calcEtfRiskReturn(risks)
 
       return {
         symbol: data.symbol,

@@ -1,5 +1,5 @@
-import type { RebalanceFrequency } from '../enum/rebanalceFrequency'
-import type { ETFTimeSeriesDTO } from './etf'
+import type { RebalanceFrequency } from '../enum/rebalanceFrequency'
+import type { EtfTimeSeriesDTO } from './etf'
 
 export interface BacktestingReq {
   ticker: string[]
@@ -9,13 +9,13 @@ export interface BacktestingReq {
 }
 
 export interface BacktestingRes {
-  priceInfos: ETFTimeSeriesDTO[]
+  priceInfos: EtfTimeSeriesDTO[]
 }
 
 export const createBacktestingRes = ({
   priceInfos,
 }: {
-  priceInfos: ETFTimeSeriesDTO[]
+  priceInfos: EtfTimeSeriesDTO[]
 }): BacktestingRes => ({ priceInfos })
 
 export interface BacktestingSetting {

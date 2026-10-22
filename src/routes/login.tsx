@@ -3,7 +3,7 @@ import GoogleSignInButton from '#/components/button/googleLoginBtn'
 import CustomSpinner from '#/components/spinner/customSpinner'
 import { showToast } from '#/components/toast/customToast'
 import { Button } from '#/components/ui/button'
-import { usePostGuestLogin } from '#/lib/hooks/query/usePostGuestLogin'
+import { useGuestLogin } from '#/lib/hooks/mutation/useGuestLogin'
 
 export const Route = createFileRoute('/login')({
   head: () => ({ meta: [{ title: '로그인 | Portfolio Visualizer' }] }),
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/login')({
 function LoginPage() {
   const navigate = useNavigate()
 
-  const { mutateAsync, isPending } = usePostGuestLogin({
+  const { mutateAsync, isPending } = useGuestLogin({
     onCreateSuccess: () => {
       setTimeout(() => {
         showToast.success('로그인 성공')

@@ -3,12 +3,12 @@ import type {
   MonthlyBacktestAsset,
   MonthlyPriceData,
 } from '#/interface/dto/backtesting'
-import type { ETFPriceMonthlyDTO, ETFTimeSeriesDTO } from '#/interface/dto/etf'
+import type { EtfPriceMonthlyDTO, EtfTimeSeriesDTO } from '#/interface/dto/etf'
 import type {
   PortfolioAssetPackage,
   PortfolioAssetReqDTO,
 } from '#/interface/dto/portfolio'
-import { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { format } from 'date-fns'
 
 export const createInitialPortfolio = (
@@ -186,7 +186,7 @@ export const calculateTotalUsedAmount = (
 }
 
 export const createMonthPriceMap = (
-  etfPriceInfo: ETFPriceMonthlyDTO[],
+  etfPriceInfo: EtfPriceMonthlyDTO[],
 ): MonthlyPriceData => {
   const monthlyPriceMap: MonthlyPriceData = {}
 
@@ -407,7 +407,7 @@ export const calculateCumulativeReturn = (returns: number[]) => {
  * MDD = 현재값 - 고점 / 고점 * 100
  */
 
-export const calculatMaximumDrawdown = (prices: number[]) => {
+export const calculateMaximumDrawdown = (prices: number[]) => {
   let peak = prices[0]
   let mdd = 0
 
@@ -484,7 +484,7 @@ export const getRebalanceDates = (
   )
 }
 
-export const getCommonDates = (pricesInfo: ETFTimeSeriesDTO[]): string[] => {
+export const getCommonDates = (pricesInfo: EtfTimeSeriesDTO[]): string[] => {
   const tmpMap = new Map<string, number>()
   const count = pricesInfo.length
 
@@ -504,7 +504,7 @@ export const getCommonDates = (pricesInfo: ETFTimeSeriesDTO[]): string[] => {
     .sort()
 }
 
-export function getPerETFMonthlyReturns(
+export function getPerEtfMonthlyReturns(
   priceMap: Record<string, Record<string, number>>,
   symbol: string,
 ): number[] {

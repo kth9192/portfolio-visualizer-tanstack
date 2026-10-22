@@ -1,4 +1,4 @@
-import { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { createPortfolioService } from '#/lib/server/services.server'
 import { createServerFn } from '@tanstack/react-start'
 import z from 'zod'

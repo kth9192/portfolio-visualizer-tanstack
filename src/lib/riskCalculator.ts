@@ -1,4 +1,4 @@
-export function calcETFRiskReturn(monthlyReturns: number[]) {
+export function calcEtfRiskReturn(monthlyReturns: number[]) {
   if (monthlyReturns.length < 2)
     return { annualizedReturn: 0, annualizedRisk: 0, weight: 0 }
 

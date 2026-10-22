@@ -5,7 +5,7 @@ import { queryKeys } from './keys'
 import type { BenchmarkData } from '#/interface/dto/benchmark'
 import { format } from 'date-fns'
 
-interface useGetBenchmarksProps {
+interface useBenchmarksProps {
   startDate: Date
   endDate: Date
   options?: Omit<
@@ -19,17 +19,16 @@ interface useGetBenchmarksProps {
   >
 }
 
-function useGetBenchmarkInfos({
+function useBenchmarks({
   startDate,
   endDate,
   options,
-}: useGetBenchmarksProps) {
+}: useBenchmarksProps) {
   return useQuery({
-    queryKey: [
-      queryKeys.benchmarks,
+    queryKey: queryKeys.benchmarks.period(
       format(startDate, 'yyyy-MM-dd'),
       format(endDate, 'yyyy-MM-dd'),
-    ],
+    ),
     queryFn: () =>
       getBenchmark({ data: { start_date: startDate, end_date: endDate } }),
     staleTime: 1000 * 60 * 5,
@@ -40,4 +39,4 @@ function useGetBenchmarkInfos({
   })
 }
 
-export default useGetBenchmarkInfos
+export default useBenchmarks

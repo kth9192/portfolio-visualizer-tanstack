@@ -1,5 +1,5 @@
 import { createBacktestingRes } from '#/interface/dto/backtesting'
-import { createETFService } from '#/lib/server/services.server'
+import { createEtfService } from '#/lib/server/services.server'
 import { createServerFn } from '@tanstack/react-start'
 import z from 'zod'
 
@@ -12,8 +12,8 @@ const backtestingSchema = z.object({
 export const getBacktesting = createServerFn({ method: 'GET' })
   .inputValidator(backtestingSchema)
   .handler(async ({ data }) => {
-    const etfService = createETFService()
-    const etfHistories = await etfService.getETFHistory(
+    const etfService = createEtfService()
+    const etfHistories = await etfService.getEtfHistory(
       data.ticker.split(','),
       data.start_date,
       data.end_date,
@@ -36,8 +36,8 @@ const backtestingMonthlySchema = z.object({
 export const getBacktestingMonthly = createServerFn({ method: 'GET' })
   .inputValidator(backtestingMonthlySchema)
   .handler(async ({ data }) => {
-    const etfService = createETFService()
-    const etfHistories = await etfService.getETFHistoryMonth(
+    const etfService = createEtfService()
+    const etfHistories = await etfService.getEtfHistoryMonth(
       data.ticker.split(','),
       data.start_date,
       data.end_date,

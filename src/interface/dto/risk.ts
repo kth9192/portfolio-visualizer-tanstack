@@ -1,4 +1,4 @@
-export interface ETFRiskReturn {
+export interface EtfRiskReturn {
   symbol: string;
   annualizedReturn: number; // CAGR (%)
   annualizedRisk: number; // 연환산 변동성 (%)

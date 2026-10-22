@@ -1,12 +1,12 @@
 import { Button } from '#/components/ui/button'
-import useGetPortfolios from '#/lib/hooks/query/useGetPortfolios'
+import usePortfolios from '#/lib/hooks/query/usePortfolios'
 import { CircleOff } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import PortfolioListItem from './portfolioListItem'
 
 function PortfolioList() {
   const navigate = useNavigate()
-  const { data: portfolios, isLoading, error, refetch } = useGetPortfolios({})
+  const { data: portfolios, isLoading, error, refetch } = usePortfolios({})
 
   if (isLoading) return null
 

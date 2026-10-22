@@ -1,7 +1,7 @@
 'use client'
 
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
-import useGetEtfInfos from '#/lib/hooks/query/useGetEtfInfos'
+import useEtfInfos from '#/lib/hooks/query/useEtfInfos'
 import PieChart from '#/components/chart/pieChart'
 import CustomSelect from '#/components/select/customSelect'
 import { Button } from '#/components/ui/button'
@@ -18,7 +18,7 @@ function PortfolioBuilder() {
     data: etfList,
     isLoading,
     isError,
-  } = useGetEtfInfos({
+  } = useEtfInfos({
     options: {},
   })
 
@@ -41,13 +41,13 @@ function PortfolioBuilder() {
     [assetsWatch],
   )
 
-  function handleETFSelect(value: string): void {
-    const searchedETF = etfList?.find((asset) => asset.symbol === value)
+  function handleEtfSelect(value: string): void {
+    const searchedEtf = etfList?.find((asset) => asset.symbol === value)
 
-    if (searchedETF) {
+    if (searchedEtf) {
       setValue('assets', [
         ...assetsWatch,
-        { symbol: searchedETF.symbol, weight: 0, shares: 0 },
+        { symbol: searchedEtf.symbol, weight: 0, shares: 0 },
       ])
     }
   }
@@ -153,7 +153,7 @@ function PortfolioBuilder() {
               triggerClass="w-1/2"
               mode="single"
               placeholder="ETF를 선택하세요"
-              onSelect={(value) => handleETFSelect(value)}
+              onSelect={(value) => handleEtfSelect(value)}
             />
           )}
         </div>

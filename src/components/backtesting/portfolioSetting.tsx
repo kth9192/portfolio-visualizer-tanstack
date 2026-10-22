@@ -1,7 +1,7 @@
 'use client'
 
-import type { RebalanceFrequency } from '#/interface/enum/rebanalceFrequency'
-import { rebalanceOptions } from '#/interface/enum/rebanalceFrequency'
+import type { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
+import { rebalanceOptions } from '#/interface/enum/rebalanceFrequency'
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
 import CustomSelect from '#/components/select/customSelect'
 import DateSelect from '#/components/select/dateSelect'

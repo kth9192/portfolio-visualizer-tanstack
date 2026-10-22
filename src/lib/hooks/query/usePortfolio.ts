@@ -12,7 +12,7 @@ export const fetchPortfolio = async (id: string) => {
   return portfolio && withLocalSettingDates(portfolio)
 }
 
-interface useGetPortfolioProps {
+interface usePortfolioProps {
   id: string
   options?: Omit<
     UseQueryOptions<
@@ -25,9 +25,9 @@ interface useGetPortfolioProps {
   >
 }
 
-function useGetPortfolio({ id, options }: useGetPortfolioProps) {
+function usePortfolio({ id, options }: usePortfolioProps) {
   return useQuery({
-    queryKey: [queryKeys.portfolio, id] as const,
+    queryKey: queryKeys.portfolios.detail(id),
     queryFn: () => fetchPortfolio(id),
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
@@ -37,4 +37,4 @@ function useGetPortfolio({ id, options }: useGetPortfolioProps) {
   })
 }
 
-export default useGetPortfolio
+export default usePortfolio

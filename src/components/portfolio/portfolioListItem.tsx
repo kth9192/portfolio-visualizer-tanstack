@@ -1,5 +1,5 @@
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
-import { rebalanceFrequencyToKorean } from '#/interface/enum/rebanalceFrequency'
+import { rebalanceFrequencyToKorean } from '#/interface/enum/rebalanceFrequency'
 import DeletePortfolioDialog from '#/components/dialog/deletePortfolioDialog'
 import { Button } from '#/components/ui/button'
 import useDeletePortfolio from '#/lib/hooks/mutation/useDeletePortfolio'
