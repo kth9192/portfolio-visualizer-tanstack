@@ -3,7 +3,6 @@ import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { portfolioSaveSchema } from '#/interface/schema/portfolio'
 import { INITIAL_AMOUNT, PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import useSavePortfolio from '#/lib/hooks/mutation/useSavePortfolio'
-import useBacktesting from '#/lib/hooks/query/useBacktesting'
 import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
 import usePortfolio from '#/lib/hooks/query/usePortfolio'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
@@ -70,42 +69,27 @@ function RouteComponent() {
   const initialAmountWatch = useWatch({ control, name: 'initialAmount' })
   const settingWatch = useWatch({ control, name: 'setting' })
 
-  const backtestingReq = useMemo(
-    () => ({
-      ticker: assetsWatch.map((asset) => asset.symbol),
-      startDate: startDateWatch,
-      endDate: endDateWatch,
-      rebalanceFrequency: rebalanceFrequencyWatch,
-    }),
-    [assetsWatch, startDateWatch, endDateWatch, rebalanceFrequencyWatch],
-  )
-
   // 새로 만들기·프리셋은 id가 없으므로 조회하지 않는다(빈 문자열을 uuid로 조회하면 서버 오류)
   const { data: portfolioData, isError: portfolioLoadError } = usePortfolio({
     id: portfolioId,
     options: { enabled: !!portfolioId },
   })
 
+  // 백테스트는 월별 가격만 쓴다(일별 조회는 계산에 쓰이지 않아 없앴다, docs/plan.md 2번)
   const {
-    data: backtestingData,
-    refetch: executeBacktesting,
-    isLoading: backtestingLoading,
+    data: monthlyPortfolioData,
+    refetch: executeMonthlyBacktest,
+    isFetching: backtestingLoading,
     isError: backtestingError,
-  } = useBacktesting({
-    req: backtestingReq,
+  } = useBacktestingMonthly({
+    req: {
+      ticker: assetsWatch.map((asset) => asset.symbol),
+      startDate: startDateWatch,
+      endDate: endDateWatch,
+      rebalanceFrequency: rebalanceFrequencyWatch,
+    },
     options: { enabled: false, retry: false },
   })
-
-  const { data: monthlyPortfolioData, refetch: executeMonthlyBacktest } =
-    useBacktestingMonthly({
-      req: {
-        ticker: assetsWatch.map((asset) => asset.symbol),
-        startDate: startDateWatch,
-        endDate: endDateWatch,
-        rebalanceFrequency: rebalanceFrequencyWatch,
-      },
-      options: { enabled: false, retry: false },
-    })
 
   const portfolioSimulationMonthlyData = usePortfolioSimulationMonthly({
     data: monthlyPortfolioData,
@@ -154,10 +138,6 @@ function RouteComponent() {
   }, [formState.errors])
 
   const chartSeries = useMemo(() => {
-    if (portfolioSimulationMonthlyData.length > 0 && !backtestingData) {
-      return [{ name: 'Portfolio', data: [{ x: 0, y: 0 }] }]
-    }
-
     return [
       {
         name: 'Portfolio',
@@ -167,7 +147,7 @@ function RouteComponent() {
         })),
       },
     ]
-  }, [portfolioSimulationMonthlyData, backtestingData])
+  }, [portfolioSimulationMonthlyData])
 
   const handleBacktesting = useCallback(() => {
     if (!formState.isValid) {
@@ -175,8 +155,7 @@ function RouteComponent() {
       return
     }
     executeMonthlyBacktest()
-    executeBacktesting()
-  }, [executeBacktesting, executeMonthlyBacktest, formState.isValid])
+  }, [executeMonthlyBacktest, formState.isValid])
 
   const handleSave = handleSubmit(async () => {
     if (!formState.isValid) {
@@ -202,35 +181,36 @@ function RouteComponent() {
 
     // 화면의 성과 지표와 같은 함수·같은 데이터로 계산해 저장한다(이전에는 0으로 고정, docs/plan.md 7번).
     // 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수
-    const { cagr, mdd, volatility, sharpRatio } = calculateMonthlyPortfolioMetrics(
-      portfolioSimulationMonthlyData.map((item) => 1 + item.cumulativeReturn),
-    )
+    const { cagr, mdd, volatility, sharpRatio } =
+      calculateMonthlyPortfolioMetrics(
+        portfolioSimulationMonthlyData.map((item) => 1 + item.cumulativeReturn),
+      )
 
     // 저장이 실패하면 알리고 이동하지 않는다(서버가 오류를 던진다)
     try {
       await savePortfolioMutation.mutateAsync({
-      name: watch('name'),
-      initialAmount: watch('initialAmount'),
-      description: watch('description'),
-      assets: watch('assets').map((asset) => ({
-        symbol: asset.symbol,
-        weight: asset.weight,
-        shares: asset.shares,
-      })),
-      setting: {
-        startDate: watch('setting.startDate'),
-        endDate: watch('setting.endDate'),
-        rebalanceFrequency: watch('setting.rebalanceFrequency'),
-      },
-      metrics: {
-        totalReturn: lastItem.cumulativeReturnsPercent,
-        cagr,
-        mdd,
-        volatility,
-        sharpRatio,
-        finalAmount: lastItem.portfolioValue,
-      },
-      ...(portfolioId ? { portfolio_id: portfolioId } : {}),
+        name: watch('name'),
+        initialAmount: watch('initialAmount'),
+        description: watch('description'),
+        assets: watch('assets').map((asset) => ({
+          symbol: asset.symbol,
+          weight: asset.weight,
+          shares: asset.shares,
+        })),
+        setting: {
+          startDate: watch('setting.startDate'),
+          endDate: watch('setting.endDate'),
+          rebalanceFrequency: watch('setting.rebalanceFrequency'),
+        },
+        metrics: {
+          totalReturn: lastItem.cumulativeReturnsPercent,
+          cagr,
+          mdd,
+          volatility,
+          sharpRatio,
+          finalAmount: lastItem.portfolioValue,
+        },
+        ...(portfolioId ? { portfolio_id: portfolioId } : {}),
       })
     } catch {
       showToast.error(

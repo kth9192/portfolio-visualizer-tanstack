@@ -11,7 +11,12 @@ export const savedMetricsDisplay = (metrics: {
   volatility?: number | null
   sharpRatio?: number | null
 }) => {
-  const values = [metrics.cagr, metrics.mdd, metrics.volatility, metrics.sharpRatio]
+  const values = [
+    metrics.cagr,
+    metrics.mdd,
+    metrics.volatility,
+    metrics.sharpRatio,
+  ]
   const notComputed = values.every((v) => !v)
   const finite = (v: number | null | undefined): v is number =>
     typeof v === 'number' && Number.isFinite(v)
@@ -26,12 +31,16 @@ export const savedMetricsDisplay = (metrics: {
     }
   }
 
-  const cagrText = finite(metrics.cagr) ? formatSignedPercent(metrics.cagr * 100) : '-'
+  const cagrText = finite(metrics.cagr)
+    ? formatSignedPercent(metrics.cagr * 100)
+    : '-'
   return {
     notComputed: false,
     cagrText,
     cagrDirection: directionOf(cagrText),
     mddText: finite(metrics.mdd) ? formatSignedPercent(metrics.mdd * 100) : '-',
-    sharpeText: finite(metrics.sharpRatio) ? metrics.sharpRatio.toFixed(2) : '-',
+    sharpeText: finite(metrics.sharpRatio)
+      ? metrics.sharpRatio.toFixed(2)
+      : '-',
   }
 }

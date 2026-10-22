@@ -64,14 +64,6 @@ export const createEtfPriceMonthlyDTO = (
   }
 }
 
-// 시계열 가격 데이터 타입 정의
-export interface EtfTimeSeriesDTO {
-  ticker: string
-  prices: EtfPriceDTO[]
-  startDate: Date
-  endDate: Date
-}
-
 // ETF 검색 결과 타입 정의
 export interface EtfSearchResultDTO {
   items: EtfInfoDTO[]

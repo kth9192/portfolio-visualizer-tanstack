@@ -19,7 +19,7 @@ lib 리팩터링이 확장 기능의 선행 조건이다 — 확장 기능이 �
 | 순위 | 항목 | 상태·착수 조건 |
 |---|---|---|
 | 1 | 계산 버그 | 해결(2026-10-22, 아래 절). 시작일 시간대 문제(11번)도 해결 |
-| 2 | 시뮬레이션 단일화 | 1 다음. `lib/finance/` 신설과 함께 |
+| 2 | 시뮬레이션 단일화 | 해결(2026-10-22, 아래 절) |
 | 3 | 서비스 에러 구분 | 해결(2026-10-21, 아래 절). 배당 NULL 처리는 배당 분석 기능에서 다룬다 |
 | 4 | 이름·위치 정리 | 해결(2026-10-22, 아래 절) |
 | 5 | 벤치마크 데이터 확인 | 해결(2026-10-22). 배치 수정·재적재·검증 완료(아래). 남은 것: Home 부제("수정 종가 기준") 문구 |
@@ -156,6 +156,19 @@ lib 리팩터링이 확장 기능의 선행 조건이다 — 확장 기능이 �
 - `getPerETFMonthlyReturns`가 `backtestCalculator.ts`(export만 하고 호출처 0)와 `riskBubbleCard.tsx`(로컬 함수)에 따로 있다.
 - `rebalancePortfolio` ↔ `rebalancePortfolioForChart` 사실상 동일. `DEFAULT_TICKERS`가 `resource.ts` ↔ `etfService.server.ts`에 중복.
 - `backtestCalculator.ts`가 520줄(구성·리밸런싱·수익률·지표·날짜 혼재) → `lib/finance/`로 도메인 분리.
+- 해결(2026-10-22, 사용자 결정: 소수 주로 통일, 일별 조회 제거, 버블 차트는 1번 규칙)
+  - `src/lib/finance/simulation.ts`를 새로 만들었다. `buildMonthlyPriceMap`·`getCommonMonths`·`shouldRebalance`·`simulateMonthlyPortfolio`·`assetMonthlyReturns`가 있고 테스트 S1~S5 등을 붙였다.
+  - 규칙: 소수 주로 비중대로 투자하고 현금은 0이다. 첫 달 월말 가격으로 매수하고, 리밸런싱 달에는 그달 가치로 다시 나눈다.
+  - 백테스트·상세(`usePortfolioSimulationMonthly`)와 Home(`useMonthlySeries`)이 이 함수 하나를 쓴다. 이전 Home 구현은 가격이 빠진 달을 건너뛰면 다음 달 수익률 비교 대상이 어긋났는데, 함께 없어졌다.
+  - 버블 차트는 `annualizedReturnAndRisk`(metrics, 표본 표준편차 × √12, 실제 개월 수 기준 복리)를 쓴다. `riskCalculator.ts`와 카드 안의 중복 함수를 지웠다.
+  - 일별 조회 제거: 백테스트 화면의 `useBacktesting`(계산에 쓰이지 않던 일별 가격)과 서버 `getBacktesting`·`getPriceHistory`·`getEtfHistory`, 관련 DTO·쿼리 키를 지웠다. 로딩·오류 표시는 월별 조회 상태를 쓴다.
+  - `backtestCalculator.ts` 전체를 지웠다(남은 함수가 위로 옮겨 가거나 쓰이지 않았다). `DEFAULT_TICKERS`는 서버도 `resource.ts`를 쓴다.
+  - 확인
+    - `pnpm check` 200/200, `pnpm build` 성공
+    - 백테스트 실행 시 서버 요청이 월별 하나뿐이다.
+    - 3펀드 2025-10~2026-10 결과는 $11,317.20, +13.17%다. 이전 정수 주 방식은 $11,316.32, +13.16%였다.
+    - 같은 구성·같은 기간(2023-10~2026-10, 매월 리밸런싱)에서 상세 차트와 Home 3펀드가 모두 +78.12%로 같다.
+    - 버블 차트에 3종목이 그려진다. 확인용 행은 삭제했다.
 
 ## 서비스 에러 구분
 

@@ -1,7 +1,10 @@
 import type { EtfPriceMonthlyDTO } from '#/interface/dto/etf'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
-import { createMonthPriceMap } from '#/lib/backtestCalculator'
-import { calcEtfRiskReturn } from '#/lib/riskCalculator'
+import { annualizedReturnAndRisk } from '#/lib/finance/metrics'
+import {
+  assetMonthlyReturns,
+  buildMonthlyPriceMap,
+} from '#/lib/finance/simulation'
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import BubbleChart from './chart/bubbleChart'
@@ -18,31 +21,15 @@ function RiskBubbleCard({
   monthlyPortfolioData,
 }: RiskBubbleCardProps) {
   const priceMap = useMemo(() => {
-    return createMonthPriceMap(monthlyPortfolioData)
+    return buildMonthlyPriceMap(monthlyPortfolioData)
   }, [monthlyPortfolioData])
-
-  function getPerEtfMonthlyReturns(
-    monthPriceMap: Record<string, Record<string, number> | undefined>,
-    symbol: string,
-  ): number[] {
-    const sortedMonths = Object.keys(monthPriceMap).sort()
-    const returns: number[] = []
-
-    for (let i = 1; i < sortedMonths.length; i++) {
-      const prev = monthPriceMap[sortedMonths[i - 1]]?.[symbol]
-      const curr = monthPriceMap[sortedMonths[i]]?.[symbol]
-      if (prev && curr && prev > 0) {
-        returns.push((curr - prev) / prev)
-      }
-    }
-    return returns
-  }
 
   const { etfRisks, chartOptions } = useMemo(() => {
     const etfRisks = portfolioData.assets.map((data) => {
-      const risks = getPerEtfMonthlyReturns(priceMap, data.symbol)
-
-      const { annualizedReturn, annualizedRisk } = calcEtfRiskReturn(risks)
+      // 백테스트 지표와 같은 규칙(표본 표준편차 × √12, 실제 개월 수 기준 복리)
+      const { annualizedReturn, annualizedRisk } = annualizedReturnAndRisk(
+        assetMonthlyReturns(priceMap, data.symbol),
+      )
 
       return {
         symbol: data.symbol,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   calculateCAGR,
   calculateMaximumDrawdown,
+  annualizedReturnAndRisk,
   calculateMonthlyPortfolioMetrics,
   formatPeriodMonths,
   periodReturns,
@@ -24,7 +25,9 @@ describe('periodReturns', () => {
 describe('sampleStdDev', () => {
   it('n-1로 나눈다', () => {
     // [2,4,4,4,5,5,7,9] 모집단 표준편차 2, 표본 표준편차 √(32/7)
-    expect(sampleStdDev([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(Math.sqrt(32 / 7))
+    expect(sampleStdDev([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(
+      Math.sqrt(32 / 7),
+    )
   })
 
   it('값이 2개 미만이면 0', () => {
@@ -46,7 +49,9 @@ describe('calculateCAGR', () => {
 
 describe('calculateMaximumDrawdown', () => {
   it('고점 대비 최대 하락률', () => {
-    expect(calculateMaximumDrawdown([100, 120, 90, 130, 104])).toBeCloseTo(-0.25)
+    expect(calculateMaximumDrawdown([100, 120, 90, 130, 104])).toBeCloseTo(
+      -0.25,
+    )
   })
 
   it('하락이 없으면 0', () => {
@@ -99,5 +104,28 @@ describe('formatPeriodMonths', () => {
     [0, '-'],
   ])('%d', (months, expected) => {
     expect(formatPeriodMonths(months)).toBe(expected)
+  })
+})
+
+describe('annualizedReturnAndRisk', () => {
+  it('매달 1%씩 24개월: 연 수익률 (1.01^12-1)×100, 변동성 0', () => {
+    const r = annualizedReturnAndRisk(Array.from({ length: 24 }, () => 0.01))
+    expect(r.annualizedReturn).toBeCloseTo((1.01 ** 12 - 1) * 100, 8)
+    expect(r.annualizedRisk).toBeCloseTo(0, 8)
+  })
+
+  it('변동성은 표본 표준편차 × √12 × 100', () => {
+    const returns = [0.1, -0.1, 0.05, -0.05]
+    expect(annualizedReturnAndRisk(returns).annualizedRisk).toBeCloseTo(
+      sampleStdDev(returns) * Math.sqrt(12) * 100,
+      10,
+    )
+  })
+
+  it('수익률이 2개 미만이면 0', () => {
+    expect(annualizedReturnAndRisk([0.1])).toEqual({
+      annualizedReturn: 0,
+      annualizedRisk: 0,
+    })
   })
 })

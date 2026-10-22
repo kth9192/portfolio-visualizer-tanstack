@@ -7,12 +7,11 @@ export const queryKeys = {
   portfolios: {
     all: ['portfolios'] as const,
     list: () => [...queryKeys.portfolios.all, 'list'] as const,
-    detail: (id: string) => [...queryKeys.portfolios.all, 'detail', id] as const,
+    detail: (id: string) =>
+      [...queryKeys.portfolios.all, 'detail', id] as const,
   },
   backtesting: {
     all: ['backtesting'] as const,
-    daily: (...params: readonly unknown[]) =>
-      [...queryKeys.backtesting.all, 'daily', ...params] as const,
     monthly: (...params: readonly unknown[]) =>
       [...queryKeys.backtesting.all, 'monthly', ...params] as const,
   },

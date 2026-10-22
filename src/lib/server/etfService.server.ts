@@ -1,10 +1,10 @@
+import { DEFAULT_TICKERS } from '#/lib/resource'
 import { utcYearMonth } from '#/lib/calendarDate'
 import type { PrismaClient } from '#/generated/prisma/client'
 import type {
   EtfInfoDTO,
   EtfPriceDTO,
   EtfPriceMonthlyDTO,
-  EtfTimeSeriesDTO,
 } from '#/interface/dto/etf'
 
 import {
@@ -16,8 +16,6 @@ import {
 import { prisma } from '#/lib/prisma'
 
 export class EtfService {
-  private static DEFAULT_TICKERS = ['VOO', 'QQQ', 'VTI', 'BND', 'VXUS']
-
   private prisma: PrismaClient
 
   constructor() {
@@ -87,60 +85,10 @@ export class EtfService {
     }
   }
 
-  async getEtfHistory(
-    symbols: string[],
-    startDate: Date,
-    endDate: Date,
-  ): Promise<EtfTimeSeriesDTO[]> {
-    try {
-      const pricesData = await this.prisma.etf_prices.findMany({
-        where: {
-          symbol: {
-            in: symbols,
-          },
-          date: {
-            gte: startDate,
-            lte: endDate,
-          },
-        },
-        orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
-      })
-
-      const groupedData = pricesData.reduce(
-        (acc, price) => {
-          ;(acc[price.symbol] ??= []).push({
-            symbol: price.symbol,
-            date: price.date,
-            open: Number(price.open || 0),
-            high: Number(price.high || 0),
-            low: Number(price.low || 0),
-            close: Number(price.close),
-            adj_close: Number(price.adj_close || price.close),
-            volume: Number(price.volume || 0),
-            dividend: Number(price.dividend || 0),
-          })
-          return acc
-        },
-        {} as Record<string, EtfPriceDTO[]>,
-      )
-
-      // EtfTimeSeriesDTO 형태로 변환
-      return Object.entries(groupedData).map(([symbol, prices]) => ({
-        ticker: symbol,
-        prices,
-        startDate,
-        endDate,
-      }))
-    } catch (error) {
-      console.error('ETF 히스토리 조회 실패:', error)
-      throw new Error('ETF 가격 데이터를 가져올 수 없습니다.')
-    }
-  }
-
   async getTrends(): Promise<EtfPriceDTO[]> {
     try {
       const result = await Promise.all(
-        EtfService.DEFAULT_TICKERS.map(async (ticker) => {
+        DEFAULT_TICKERS.map(async (ticker) => {
           const prices = await this.prisma.etf_prices.findMany({
             where: {
               symbol: ticker,

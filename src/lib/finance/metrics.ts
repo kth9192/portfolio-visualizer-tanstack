@@ -31,7 +31,11 @@ export const sampleStdDev = (values: number[]): number => {
  * 연평균 성장률. cagr = (end / start)^(1 / years) - 1
  * years는 소수 연도(예: 35개월 = 2.9167년)
  */
-export const calculateCAGR = (startVal: number, endVal: number, years: number): number => {
+export const calculateCAGR = (
+  startVal: number,
+  endVal: number,
+  years: number,
+): number => {
   if (startVal <= 0 || endVal <= 0 || years <= 0) return 0
   return Math.pow(endVal / startVal, 1 / years) - 1
 }
@@ -45,6 +49,21 @@ export const calculateMaximumDrawdown = (values: number[]): number => {
     if (peak > 0) mdd = Math.min(mdd, (value - peak) / peak)
   }
   return mdd
+}
+
+/**
+ * 월 수익률 배열 → 연환산 수익률·변동성(퍼센트). 위험·수익 버블 차트용
+ * 수익률은 복리(CAGR, 기간 = 수익률 개수 / 12), 변동성은 표본 표준편차 × √12
+ */
+export const annualizedReturnAndRisk = (monthlyReturns: number[]) => {
+  if (monthlyReturns.length < 2)
+    return { annualizedReturn: 0, annualizedRisk: 0 }
+  const growth = monthlyReturns.reduce((acc, r) => acc * (1 + r), 1)
+  const annualizedReturn =
+    calculateCAGR(1, growth, monthlyReturns.length / MONTHS_PER_YEAR) * 100
+  const annualizedRisk =
+    sampleStdDev(monthlyReturns) * Math.sqrt(MONTHS_PER_YEAR) * 100
+  return { annualizedReturn, annualizedRisk }
 }
 
 /** 분석 기간 표기. 35 → '2년 11개월', 24 → '2년', 5 → '5개월', 0 → '-' */
@@ -68,8 +87,16 @@ export interface PortfolioMetrics {
  * 월말 포트폴리오 가치 배열(첫 값 = 시작 달)로 지표를 계산한다.
  * 기간(개월) = 값 개수 - 1
  */
-export const calculateMonthlyPortfolioMetrics = (values: number[]): PortfolioMetrics => {
-  const empty = { totalReturn: 0, cagr: 0, mdd: 0, volatility: 0, sharpRatio: 0 }
+export const calculateMonthlyPortfolioMetrics = (
+  values: number[],
+): PortfolioMetrics => {
+  const empty = {
+    totalReturn: 0,
+    cagr: 0,
+    mdd: 0,
+    volatility: 0,
+    sharpRatio: 0,
+  }
   if (values.length < 2 || !(values[0] > 0)) return empty
 
   const start = values[0]
@@ -79,7 +106,8 @@ export const calculateMonthlyPortfolioMetrics = (values: number[]): PortfolioMet
   const totalReturn = end / start - 1
   const cagr = calculateCAGR(start, end, months / MONTHS_PER_YEAR)
   const mdd = calculateMaximumDrawdown(values)
-  const rawVolatility = sampleStdDev(periodReturns(values)) * Math.sqrt(MONTHS_PER_YEAR)
+  const rawVolatility =
+    sampleStdDev(periodReturns(values)) * Math.sqrt(MONTHS_PER_YEAR)
   const volatility = rawVolatility < VOLATILITY_EPSILON ? 0 : rawVolatility
   const sharpRatio = volatility > 0 ? cagr / volatility : 0
 
