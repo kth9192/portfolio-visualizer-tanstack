@@ -7,11 +7,9 @@ import CustomTooltip from '#/components/tooltip/customTooltip'
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
 import {
-  calculateCAGR,
-  calculateDailyReturns,
-  calculateVariance,
-  calculateMaximumDrawdown,
-} from '#/lib/backtestCalculator'
+  calculateMonthlyPortfolioMetrics,
+  formatPeriodMonths,
+} from '#/lib/finance/metrics'
 
 import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
 import { twColor } from '#/lib/resource'
@@ -187,33 +185,11 @@ function PortfolioMetrics({
       portfolioSimulationData[portfolioSimulationData.length - 1]
         ?.portfolioValue || initialAmountWatch
 
-    // CAGR 계산
-    const totalReturnPercent =
-      chartSeries[0].data[chartSeries[0].data.length - 1]?.y || 0
-    const years = differenceInYears(endDateWatch, startDateWatch)
-    const cagr =
-      years > 0 ? calculateCAGR(100, 100 + totalReturnPercent, years) : 0
-
-    // MDD 계산
-    const mddData = chartSeries[0].data.map(
-      (point) => 100 * (1 + point.y / 100),
-    )
-    const mdd = calculateMaximumDrawdown(mddData)
-
-    // 변동성 계산
-    const dailyReturns = calculateDailyReturns(
+    // CAGR·MDD·변동성·샤프는 월간 시뮬레이션의 누적 배율로 계산한다(src/lib/finance/metrics.ts).
+    // 이전에는 월간 값에 √252를 곱했고, CAGR 기간을 연 단위로 내림했다(docs/plan.md 「계산 버그」)
+    const { cagr, mdd, volatility, sharpRatio } = calculateMonthlyPortfolioMetrics(
       portfolioSimulationData.map((item) => 1 + item.cumulativeReturn),
     )
-    let volatility = 0
-    if (dailyReturns.length > 0) {
-      const variance = calculateVariance(dailyReturns)
-      const dailyVolatility = Math.sqrt(variance)
-      volatility = dailyVolatility * Math.sqrt(252) // 연간 변동성
-    }
-
-    // 샤프 비율 계산 (무위험 수익률 0으로 가정)
-    const sharpRatio =
-      cagr && volatility && volatility !== 0 ? cagr / volatility : 0
 
     setValue('metrics', {
       totalReturn,
@@ -536,11 +512,8 @@ function PortfolioMetrics({
             <li className="p-4 bg-muted rounded-xl">
               <h3 className="text-xs font-medium text-muted-foreground mb-1">분석 기간</h3>
               <p className="text-lg font-medium text-foreground">
-                {differenceInYears(
-                  watch('setting.endDate'),
-                  watch('setting.startDate'),
-                )}
-                년
+                {/* CAGR과 같은 기준(시뮬레이션의 실제 개월 수) */}
+                {formatPeriodMonths(Math.max(portfolioSimulationData.length - 1, 0))}
               </p>
             </li>
           </ul>

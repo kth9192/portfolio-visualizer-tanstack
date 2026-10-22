@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import {
+  calculateCAGR,
+  calculateMaximumDrawdown,
+  calculateMonthlyPortfolioMetrics,
+  formatPeriodMonths,
+  periodReturns,
+  sampleStdDev,
+} from './metrics'
+
+describe('periodReturns', () => {
+  it('값 n개 → 수익률 n-1개(앞에 0을 넣지 않는다)', () => {
+    const r = periodReturns([100, 110, 99])
+    expect(r).toHaveLength(2)
+    expect(r[0]).toBeCloseTo(0.1)
+    expect(r[1]).toBeCloseTo(-0.1)
+  })
+
+  it('값이 1개 이하면 빈 배열', () => {
+    expect(periodReturns([100])).toEqual([])
+  })
+})
+
+describe('sampleStdDev', () => {
+  it('n-1로 나눈다', () => {
+    // [2,4,4,4,5,5,7,9] 모집단 표준편차 2, 표본 표준편차 √(32/7)
+    expect(sampleStdDev([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(Math.sqrt(32 / 7))
+  })
+
+  it('값이 2개 미만이면 0', () => {
+    expect(sampleStdDev([0.1])).toBe(0)
+  })
+})
+
+describe('calculateCAGR', () => {
+  it.each([
+    ['2배, 2년', 100, 200, 2, Math.SQRT2 - 1],
+    ['10% 1년', 100, 110, 1, 0.1],
+    ['35개월(소수 연도)', 100, 150, 35 / 12, Math.pow(1.5, 12 / 35) - 1],
+    ['기간 0', 100, 150, 0, 0],
+    ['시작값 0', 0, 150, 2, 0],
+  ])('%s', (_, start, end, years, expected) => {
+    expect(calculateCAGR(start, end, years)).toBeCloseTo(expected, 10)
+  })
+})
+
+describe('calculateMaximumDrawdown', () => {
+  it('고점 대비 최대 하락률', () => {
+    expect(calculateMaximumDrawdown([100, 120, 90, 130, 104])).toBeCloseTo(-0.25)
+  })
+
+  it('하락이 없으면 0', () => {
+    expect(calculateMaximumDrawdown([100, 110, 120])).toBe(0)
+  })
+})
+
+describe('calculateMonthlyPortfolioMetrics', () => {
+  it('매달 1%씩 36개월: CAGR=(1.01^36)^(1/3)-1, 변동성 0', () => {
+    const values = Array.from({ length: 37 }, (_, i) => 100 * 1.01 ** i)
+    const m = calculateMonthlyPortfolioMetrics(values)
+    expect(m.totalReturn).toBeCloseTo(1.01 ** 36 - 1, 10)
+    expect(m.cagr).toBeCloseTo(1.01 ** 12 - 1, 10)
+    expect(m.volatility).toBeCloseTo(0, 10)
+    expect(m.sharpRatio).toBe(0)
+    expect(m.mdd).toBe(0)
+  })
+
+  it('35개월이면 연도를 내림하지 않는다(2년이 아니라 35/12년)', () => {
+    const values = Array.from({ length: 36 }, (_, i) => 100 + i)
+    const m = calculateMonthlyPortfolioMetrics(values)
+    expect(m.cagr).toBeCloseTo(Math.pow(135 / 100, 12 / 35) - 1, 10)
+  })
+
+  it('변동성은 월 수익률 표본 표준편차 × √12, 샤프 = CAGR / 변동성', () => {
+    const values = [100, 110, 99, 108.9, 98.01]
+    const returns = [0.1, -0.1, 0.1, -0.1]
+    const m = calculateMonthlyPortfolioMetrics(values)
+    expect(m.volatility).toBeCloseTo(sampleStdDev(returns) * Math.sqrt(12), 10)
+    expect(m.sharpRatio).toBeCloseTo(m.cagr / m.volatility, 10)
+    expect(m.mdd).toBeCloseTo((98.01 - 110) / 110, 10)
+  })
+
+  it('값이 2개 미만이면 모두 0', () => {
+    expect(calculateMonthlyPortfolioMetrics([100])).toEqual({
+      totalReturn: 0,
+      cagr: 0,
+      mdd: 0,
+      volatility: 0,
+      sharpRatio: 0,
+    })
+  })
+})
+
+describe('formatPeriodMonths', () => {
+  it.each([
+    [35, '2년 11개월'],
+    [24, '2년'],
+    [5, '5개월'],
+    [0, '-'],
+  ])('%d', (months, expected) => {
+    expect(formatPeriodMonths(months)).toBe(expected)
+  })
+})
