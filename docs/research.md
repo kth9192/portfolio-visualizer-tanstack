@@ -44,7 +44,7 @@
 - Better Auth. `tanstackStartCookies()` 플러그인 필수. 세션 7일, cookieCache 5분.
 - Google OAuth는 `NODE_ENV !== 'production'`에서만 켜진다 — 배포본에는 Google 로그인이 없다.
 - 게스트: `guest_{랜덤}@guest.tmp` 계정을 `signUpEmail` → `signInEmail`로 만든다. `user.isGuest`·`guestExpiresAt`(생성 +24h) 커스텀 필드.
-- **24시간 만료는 기록만 되고 강제되지 않는다** — `isExpired`를 읽는 곳이 없고, 정리 함수 `clearGuestAccount`는 호출처 0건이다(2026-10-19 grep). 게스트 계정·포트폴리오는 계속 쌓인다.
+- **24시간 만료는 앱 코드에서는 강제되지 않는다** — `isExpired`를 읽는 곳이 없고, 정리 함수 `clearGuestAccount`는 호출처 0건이다(2026-10-19 grep). 다만 원격 DB에는 `pg_cron`이 있고, 24시간이 지난 게스트가 사라지는 것이 관찰됐다. 앱 밖 예약 작업으로 지워지는 것으로 보인다(2026-10-22, *추정*, `plan.md` 6번).
 - 화면 안내(Home·로그인)는 2026-10-20부터 삭제를 약속하지 않는다. 대신 "로그아웃하거나 브라우저 데이터를 지우면 다시 볼 수 없다"는 사실만 적는다. 저장소 밖 예약 작업의 존재 여부는 미확인이다(`plan.md` 「게스트 판정·만료 정리」).
 - 인증 가드는 `_authenticated.tsx`의 `beforeLoad`에서 세션 없으면 `/login`으로 redirect.
 
