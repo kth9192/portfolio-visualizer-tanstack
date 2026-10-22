@@ -129,7 +129,8 @@ function TrendList() {
   } = useHorizontalScroll(isReady)
 
   return (
-    <div className="flex flex-col w-full gap-6 ">
+    // 다른 Home 섹션과 같은 카드 컨테이너
+    <div className="flex flex-col w-full gap-6 rounded-xl border border-border bg-card p-6">
       <div className="flex flex-col gap-1">
         {/* min-h-9: 버튼이 없는 상태에서도 제목 줄 높이를 같게 둔다 */}
         <div className="flex min-h-9 items-center justify-between gap-4">
@@ -165,6 +166,13 @@ function TrendList() {
             </div>
           )}
         </div>
+        {/* 로딩 중에는 부제 두 줄 자리를 잡아, 데이터가 와도 아래 내용이 밀리지 않게 한다 */}
+        {trendsLoading && (
+          <div aria-hidden="true" className="flex flex-col gap-1">
+            <div className="h-5 w-56 max-w-full rounded-md bg-muted animate-pulse motion-reduce:animate-none" />
+            <div className="h-5 w-72 max-w-full rounded-md bg-muted animate-pulse motion-reduce:animate-none" />
+          </div>
+        )}
         {baseDateKey && (
           <>
             <p className="text-sm text-muted-foreground">

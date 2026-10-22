@@ -1,6 +1,7 @@
 'use client'
 
 import LineChart from '#/components/chart/lineChart'
+import { describeReturnLineChart } from '#/components/chart/lineChartDescription'
 import CustomSpinner from '#/components/spinner/customSpinner'
 import CustomTooltip from '#/components/tooltip/customTooltip'
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
@@ -14,7 +15,12 @@ import {
 
 import useGetBenchmarkInfos from '#/lib/hooks/query/useGetBenchmarks'
 import { twColor } from '#/lib/resource'
-import { formatWithCommas } from '#/lib/utils'
+import {
+  DIRECTION_TEXT_CLASS,
+  directionOf,
+  formatSignedPercent,
+  formatUsd,
+} from '#/lib/utils'
 import type { ApexAxisChartSeries, ApexNonAxisChartSeries } from 'apexcharts'
 import { differenceInYears, format } from 'date-fns'
 import { ko } from 'date-fns/locale'
@@ -90,8 +96,6 @@ function PortfolioMetrics({
     const startDate = new Date(startDateWatch)
     const endDate = new Date(endDateWatch)
 
-    console.log('benchmarks', benchmarks)
-
     // 벤치마크 데이터 필터링 및 정제
     const filteredBenchmarks = benchmarks.filter((benchmark) => {
       const [year, month] = benchmark.year_month.split('-').map(Number)
@@ -108,8 +112,6 @@ function PortfolioMetrics({
 
       return dataYearMonth >= startYearMonth && dataYearMonth <= endYearMonth
     })
-
-    console.log(' filteredBenchmarks', filteredBenchmarks)
 
     // 포트폴리오 월 차트 데이터
     const portfolioMonthlySeries = {
@@ -160,18 +162,6 @@ function PortfolioMetrics({
     endDateWatch,
     portfolioSimulationData,
   ])
-
-  useEffect(() => {
-    console.log('reworkChartSeries', reworkChartSeries)
-  }, [reworkChartSeries])
-
-  useEffect(() => {
-    console.log(
-      'startDateWatch, endDateWatch',
-      format(startDateWatch, 'yyyy-MM-dd'),
-      format(endDateWatch, 'yyyy-MM-dd'),
-    )
-  }, [startDateWatch, endDateWatch])
 
   // 성과지표 계산
   const metrics = useMemo(() => {
@@ -251,6 +241,11 @@ function PortfolioMetrics({
     setValue,
   ])
 
+  // 표시 문자열(퍼센트 단위). 색은 이 문자열의 부호로 정한다
+  const totalReturnText = formatSignedPercent(metrics.totalReturn)
+  const cagrText = formatSignedPercent(metrics.cagr * 100)
+  const mddText = formatSignedPercent(metrics.mdd * 100)
+
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       requestAnimationFrame(() => {
@@ -294,6 +289,13 @@ function PortfolioMetrics({
                 type: 'line',
                 toolbar: {
                   show: true,
+                },
+                // 스크린리더용 요약(Home 벤치마크 차트와 같은 규칙)
+                accessibility: {
+                  description: describeReturnLineChart(
+                    '백테스트 누적 수익률',
+                    reworkChartSeries,
+                  ),
                 },
               },
               colors: [
@@ -395,14 +397,14 @@ function PortfolioMetrics({
             <li className="p-4 bg-muted rounded-xl">
               <h3 className="text-xs font-medium text-muted-foreground mb-1">시작 금액</h3>
               <p className="text-lg font-medium text-foreground">
-                ${formatWithCommas(watch('initialAmount'))}
+                {formatUsd(watch('initialAmount'))}
               </p>
             </li>
 
             <li className="p-4 bg-muted rounded-xl">
               <h3 className="text-xs font-medium text-muted-foreground mb-1">최종 금액</h3>
               <p className="text-lg font-medium text-foreground">
-                ${formatWithCommas(Math.round(metrics.finalAmount))}
+                {formatUsd(metrics.finalAmount)}
               </p>
             </li>
 
@@ -411,10 +413,10 @@ function PortfolioMetrics({
               <p
                 className={twMerge(
                   'text-lg font-medium',
-                  metrics.totalReturn > 0 ? 'text-green-600' : 'text-red-600',
+                  DIRECTION_TEXT_CLASS[directionOf(totalReturnText)],
                 )}
               >
-                {metrics.totalReturn.toFixed(2)}%
+                {totalReturnText}
               </p>
             </li>
 
@@ -422,6 +424,8 @@ function PortfolioMetrics({
               <div className="flex items-center gap-1">
                 <h3 className="text-sm font-medium text-muted-foreground">CAGR</h3>
                 <CustomTooltip
+                  focusable
+                  triggerLabel="CAGR 설명"
                   content={
                     <div className="flex gap-2 flex-col">
                       <span>
@@ -434,16 +438,16 @@ function PortfolioMetrics({
                   }
                   contentClass="py-2"
                 >
-                  <InfoIcon className="size-3 " />
+                  <InfoIcon aria-hidden="true" className="size-3" />
                 </CustomTooltip>
               </div>
               <p
                 className={twMerge(
                   'text-lg font-medium',
-                  metrics.cagr > 0 ? 'text-green-600' : 'text-red-600',
+                  DIRECTION_TEXT_CLASS[directionOf(cagrText)],
                 )}
               >
-                {(metrics.cagr * 100).toFixed(2)}%
+                {cagrText}
               </p>
             </li>
 
@@ -451,6 +455,8 @@ function PortfolioMetrics({
               <div className="flex items-center gap-1">
                 <h3 className="text-sm font-medium text-muted-foreground">MDD</h3>
                 <CustomTooltip
+                  focusable
+                  triggerLabel="MDD 설명"
                   content={
                     <div className="flex gap-2 flex-col">
                       <span>최대낙폭 (Maximum Drawdown).</span>
@@ -459,12 +465,17 @@ function PortfolioMetrics({
                   }
                   contentClass="py-2"
                 >
-                  <InfoIcon className="size-3 " />
+                  <InfoIcon aria-hidden="true" className="size-3" />
                 </CustomTooltip>
               </div>
 
-              <p className="text-lg font-medium text-red-600">
-                {(metrics.mdd * 100).toFixed(2)}%
+              <p
+                className={twMerge(
+                  'text-lg font-medium',
+                  DIRECTION_TEXT_CLASS[directionOf(mddText)],
+                )}
+              >
+                {mddText}
               </p>
             </li>
 
@@ -474,6 +485,8 @@ function PortfolioMetrics({
                   변동성 (연간)
                 </h3>
                 <CustomTooltip
+                  focusable
+                  triggerLabel="변동성 설명"
                   content={
                     <div className="flex flex-col gap-1">
                       <span>변동성 (Volatility).</span>
@@ -485,7 +498,7 @@ function PortfolioMetrics({
                     </div>
                   }
                 >
-                  <InfoIcon className="size-3 " />
+                  <InfoIcon aria-hidden="true" className="size-3" />
                 </CustomTooltip>
               </div>
               <p className="text-lg font-medium text-foreground">
@@ -497,6 +510,8 @@ function PortfolioMetrics({
               <div className="flex items-center gap-1">
                 <h3 className="text-sm font-medium text-muted-foreground">샤프 비율</h3>
                 <CustomTooltip
+                  focusable
+                  triggerLabel="샤프 비율 설명"
                   content={
                     <div className="flex flex-col gap-1">
                       <span>샤프 비율 (Sharpe Ratio). 위험 대비 수익률.</span>
@@ -508,20 +523,12 @@ function PortfolioMetrics({
                     </div>
                   }
                 >
-                  <InfoIcon className="size-3 " />
+                  <InfoIcon aria-hidden="true" className="size-3" />
                 </CustomTooltip>
               </div>
 
-              <p
-                className={twMerge(
-                  'text-lg font-medium',
-                  metrics.sharpRatio > 1
-                    ? 'text-green-600'
-                    : metrics.sharpRatio > 0.5
-                      ? 'text-yellow-600'
-                      : 'text-red-600',
-                )}
-              >
+              {/* 등급성 지표에는 상승·하락 색을 쓰지 않는다(docs/research.md 스타일 시스템) */}
+              <p className="text-lg font-medium text-foreground">
                 {metrics.sharpRatio.toFixed(3)}
               </p>
             </li>

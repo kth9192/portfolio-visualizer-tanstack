@@ -169,7 +169,7 @@ function PortfolioBuilder() {
                   className={twMerge(
                     'font-semibold',
                     Math.abs(totalWeight * 100 - 100) < 0.0001
-                      ? 'text-green-600'
+                      ? 'text-green-700'
                       : 'text-destructive',
                   )}
                 >

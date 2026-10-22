@@ -94,7 +94,7 @@ function TreeMapChart({ series, options }: TreeMapChartProps) {
               <div class="flex justify-between gap-4">
                 <span class="text-muted-foreground">변동:</span>
                 <span class="font-semibold ${
-                  meta.change >= 0 ? 'text-green-600' : 'text-red-600'
+                  meta.change >= 0 ? 'text-green-700' : 'text-red-700'
                 }">
                   ${meta.change > 0 ? '+' : ''}${meta.change.toFixed(2)}%
                 </span>

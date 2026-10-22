@@ -1,4 +1,5 @@
 import LineChart from '#/components/chart/lineChart'
+import { describeReturnLineChart } from '#/components/chart/lineChartDescription'
 import PageContainer from '#/components/container/pageContainer'
 import RiskBubbleCard from '#/components/riskBubbleCard'
 import { Badge } from '#/components/ui/badge'
@@ -14,7 +15,12 @@ import { queryKeys } from '#/lib/hooks/query/keys'
 import { getQueryClient } from '#/lib/queryProvider'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
 import { twColor } from '#/lib/resource'
-import { formatWithCommas } from '#/lib/utils'
+import {
+  DIRECTION_TEXT_CLASS,
+  directionOf,
+  formatSignedPercent,
+  formatUsd,
+} from '#/lib/utils'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ApexOptions } from 'apexcharts'
 import { differenceInYears, format } from 'date-fns'
@@ -31,13 +37,19 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 
-const getChartOptions = (startDate: Date, endDate: Date): ApexOptions => ({
+const getChartOptions = (
+  startDate: Date,
+  endDate: Date,
+  description?: string,
+): ApexOptions => ({
   chart: {
     height: 400,
     type: 'line',
     toolbar: {
       show: true,
     },
+    // 스크린리더용 요약(Home 벤치마크 차트와 같은 규칙)
+    accessibility: { description },
   },
   colors: [twColor('red-500'), twColor('blue-600'), twColor('green-500')],
   dataLabels: {
@@ -225,19 +237,17 @@ function RouteComponent() {
     return [portfolioSeries, ...benchmarkSeries]
   }, [benchmarks, portfolioData, portfolioSimulationMonthlyData])
 
+  // 총 수익률 표기와 방향(표시 문자열의 부호 기준, Home과 같은 규칙)
   const returnDisplay = useMemo(() => {
-    const val = portfolioData?.metrics.totalReturn ?? 0
-    if (val > 0)
-      return {
-        icon: <TrendingUp className="h-5 w-5" />,
-        color: 'text-green-600',
-      }
-    if (val < 0)
-      return {
-        icon: <TrendingDown className="h-5 w-5" />,
-        color: 'text-red-600',
-      }
-    return { icon: <Minus className="h-5 w-5" />, color: 'text-muted-foreground' }
+    const text = formatSignedPercent(portfolioData?.metrics.totalReturn)
+    const direction = directionOf(text)
+    const Icon =
+      direction === 'up' ? TrendingUp : direction === 'down' ? TrendingDown : Minus
+    return {
+      text,
+      icon: <Icon aria-hidden="true" className="h-5 w-5" />,
+      color: DIRECTION_TEXT_CLASS[direction],
+    }
   }, [portfolioData])
 
   if (portfolioLoading) {
@@ -254,7 +264,7 @@ function RouteComponent() {
     return (
       <PageContainer>
         <div className="flex items-center justify-center min-h-100">
-          <div className="text-lg text-red-600">
+          <div className="text-lg text-destructive">
             포트폴리오를 불러오는데 실패했습니다.
           </div>
         </div>
@@ -295,7 +305,7 @@ function RouteComponent() {
             </CardHeader>
             <CardContent>
               <div className={`text-2xl font-bold ${returnDisplay.color}`}>
-                {portfolioData.metrics.totalReturn.toFixed(3)}%
+                {returnDisplay.text}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 초기 투자금 대비
@@ -311,10 +321,10 @@ function RouteComponent() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {formatWithCommas(portfolioData.metrics.finalAmount)}$
+                {formatUsd(portfolioData.metrics.finalAmount)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                초기: {formatWithCommas(portfolioData.initialAmount)}$
+                초기: {formatUsd(portfolioData.initialAmount)}
               </p>
             </CardContent>
           </Card>
@@ -358,12 +368,12 @@ function RouteComponent() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <TrendingDown className="h-5 w-5 text-red-600" />
+                <TrendingDown className="h-5 w-5 text-red-700" />
                 <CardTitle className="text-xl">최대 낙폭 (MDD)</CardTitle>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-red-600">
+              <div className="text-3xl font-bold text-red-700">
                 {portfolioData.metrics.mdd}%
               </div>
               <p className="text-sm text-muted-foreground mt-2">
@@ -427,6 +437,7 @@ function RouteComponent() {
               options={getChartOptions(
                 portfolioData.setting.startDate,
                 portfolioData.setting.endDate,
+                describeReturnLineChart('포트폴리오 누적 수익률', reworkChartSeries),
               )}
               series={reworkChartSeries}
               containerClass="w-full h-80"

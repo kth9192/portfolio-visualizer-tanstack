@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatSignedPercent, formatSignedUsd, formatUsd } from './utils'
+import {
+  directionOf,
+  formatSignedPercent,
+  formatSignedUsd,
+  formatUsd,
+} from './utils'
 
 // 입출력 예시는 docs/design-review/h-2/04-designer.md 9절 표(F·S·P 행)와 같다.
 
@@ -62,5 +67,17 @@ describe('formatSignedPercent', () => {
   it('P9: 값이 없으면 -', () => {
     expect(formatSignedPercent(undefined)).toBe('-')
     expect(formatSignedPercent(NaN)).toBe('-')
+  })
+})
+
+describe('directionOf', () => {
+  it.each([
+    ['+12.35%', 'up'],
+    ['-8.50%', 'down'],
+    ['0.00%', 'flat'],
+    ['-', 'flat'],
+    ['$0.00', 'flat'],
+  ])('%s', (text, expected) => {
+    expect(directionOf(text)).toBe(expected)
   })
 })

@@ -18,7 +18,7 @@ function RaiseCard({ stockRankings }: RaiseCardProps) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium">상승 종목</CardTitle>
-        <TrendingUp className="h-4 w-4 text-green-600" />
+        <TrendingUp className="h-4 w-4 text-green-700" />
       </CardHeader>
       <CardContent className="flex flex-col justify-between h-full">
         <div className="flex flex-wrap gap-2">

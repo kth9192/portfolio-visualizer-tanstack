@@ -74,6 +74,22 @@ export const formatSignedPercent = (
   return `${getSign(value, absText)}${absText}%`
 }
 
+export type Direction = 'up' | 'down' | 'flat'
+
+// 표시된 문자열의 부호로 방향을 정한다. 반올림해 0이 되거나 값이 없으면('-') 보합이다
+export const directionOf = (formatted: string): Direction => {
+  if (formatted === '-') return 'flat'
+  if (formatted.startsWith('+')) return 'up'
+  return formatted.startsWith('-') ? 'down' : 'flat'
+}
+
+// 상승·하락 색(미국식). 흰 배경 대비를 위해 700 단계를 쓴다(docs/research.md 스타일 시스템)
+export const DIRECTION_TEXT_CLASS: Record<Direction, string> = {
+  up: 'text-green-700',
+  down: 'text-red-700',
+  flat: 'text-muted-foreground',
+}
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
