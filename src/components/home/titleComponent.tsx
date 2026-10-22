@@ -3,18 +3,18 @@ import { Link } from '@tanstack/react-router'
 import { Info } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
+import { titleDisplay } from './titleModel'
 
 function TitleComponent() {
   const { data: session } = authClient.useSession()
-  const name = session?.user.name ?? ''
-  const isGuest = !name || name.includes('guest')
+  const { isGuest, greeting } = titleDisplay(session?.user)
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="min-w-0 break-words text-3xl font-medium text-foreground tracking-tight">
-            {isGuest ? '안녕하세요' : `${name}님, 안녕하세요`}
+            {greeting}
           </h1>
           {isGuest && (
             <Badge variant="secondary" className="text-xs">
