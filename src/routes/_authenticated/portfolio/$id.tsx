@@ -118,21 +118,23 @@ const getChartOptions = (startDate: Date, endDate: Date): ApexOptions => ({
 })
 
 export const Route = createFileRoute('/_authenticated/portfolio/$id')({
-  // 탭 제목에 포트폴리오 이름을 쓰기 위해 미리 불러온다. 실패해도 화면은 컴포넌트의 오류 상태로 처리한다
+  // 탭 제목에 포트폴리오 이름을 쓰기 위해 미리 불러온다. 실패해도 화면은 컴포넌트의 오류 상태로 처리한다.
+  // 이름만 돌려준다: SSR에서 loader 결과는 HTML에 실리는데, 날짜는 서버 시간대로 변환돼 있어 쓰지 않는다
   loader: async ({ params }) => {
     try {
-      return await getQueryClient().ensureQueryData({
+      const portfolio = await getQueryClient().ensureQueryData({
         queryKey: [queryKeys.portfolio, params.id],
         queryFn: () => fetchPortfolio(params.id),
       })
+      return { name: portfolio?.name.trim() ?? '' }
     } catch {
-      return null
+      return { name: '' }
     }
   },
   head: ({ loaderData }) => ({
     meta: [
       {
-        title: `${loaderData?.name.trim() || '포트폴리오 상세'} | Portfolio Visualizer`,
+        title: `${loaderData?.name || '포트폴리오 상세'} | Portfolio Visualizer`,
       },
     ],
   }),

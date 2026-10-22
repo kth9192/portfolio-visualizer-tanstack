@@ -31,6 +31,12 @@ export const Route = createRootRoute({
       {
         title: 'Portfolio Visualizer',
       },
+      {
+        // 검색 결과·링크 공유 미리보기에 쓰이는 서비스 설명
+        name: 'description',
+        content:
+          'ETF로 포트폴리오를 구성하고 과거 수익률을 백테스트해 시장 벤치마크와 비교해 보세요.',
+      },
     ],
     links: [
       {
