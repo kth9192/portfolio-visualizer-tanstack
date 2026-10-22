@@ -8,6 +8,7 @@ import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
 import usePortfolio from '#/lib/hooks/query/usePortfolio'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
 import { showToast } from '#/components/toast/customToast'
+import { calculateMonthlyPortfolioMetrics } from '#/lib/finance/metrics'
 import { Button } from '#/components/ui/button'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -199,6 +200,12 @@ function RouteComponent() {
       return
     }
 
+    // 화면의 성과 지표와 같은 함수·같은 데이터로 계산해 저장한다(이전에는 0으로 고정, docs/plan.md 7번).
+    // 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수
+    const { cagr, mdd, volatility, sharpRatio } = calculateMonthlyPortfolioMetrics(
+      portfolioSimulationMonthlyData.map((item) => 1 + item.cumulativeReturn),
+    )
+
     // 저장이 실패하면 알리고 이동하지 않는다(서버가 오류를 던진다)
     try {
       await savePortfolioMutation.mutateAsync({
@@ -217,10 +224,10 @@ function RouteComponent() {
       },
       metrics: {
         totalReturn: lastItem.cumulativeReturnsPercent,
-        cagr: 0,
-        mdd: 0,
-        volatility: 0,
-        sharpRatio: 0,
+        cagr,
+        mdd,
+        volatility,
+        sharpRatio,
         finalAmount: lastItem.portfolioValue,
       },
       ...(portfolioId ? { portfolio_id: portfolioId } : {}),

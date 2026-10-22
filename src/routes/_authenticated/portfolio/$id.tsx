@@ -1,4 +1,5 @@
 import LineChart from '#/components/chart/lineChart'
+import { savedMetricsDisplay } from '#/components/portfolio/portfolioDetailModel'
 import { describeReturnLineChart } from '#/components/chart/lineChartDescription'
 import PageContainer from '#/components/container/pageContainer'
 import RiskBubbleCard from '#/components/riskBubbleCard'
@@ -250,6 +251,8 @@ function RouteComponent() {
     }
   }, [portfolioData])
 
+  const saved = savedMetricsDisplay(portfolioData?.metrics ?? {})
+
   if (portfolioLoading) {
     return (
       <PageContainer>
@@ -338,10 +341,14 @@ function RouteComponent() {
               <Target className="h-5 w-5 text-purple-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {portfolioData.metrics.cagr}%
+              <div
+                className={`text-2xl font-bold ${saved.notComputed ? 'text-muted-foreground' : DIRECTION_TEXT_CLASS[saved.cagrDirection]}`}
+              >
+                {saved.cagrText}
               </div>
-              <p className="text-xs text-muted-foreground mt-1">CAGR</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {saved.notComputed ? '다시 저장하면 계산됩니다' : 'CAGR'}
+              </p>
             </CardContent>
           </Card>
 
@@ -352,9 +359,7 @@ function RouteComponent() {
               <Activity className="h-5 w-5 text-orange-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {portfolioData.metrics.sharpRatio}
-              </div>
+              <div className="text-2xl font-bold">{saved.sharpeText}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 위험 대비 수익
               </p>
@@ -373,8 +378,10 @@ function RouteComponent() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-red-700">
-                {portfolioData.metrics.mdd}%
+              <div
+                className={`text-3xl font-bold ${saved.notComputed ? 'text-muted-foreground' : 'text-red-700'}`}
+              >
+                {saved.mddText}
               </div>
               <p className="text-sm text-muted-foreground mt-2">
                 투자 기간 중 최대 하락률

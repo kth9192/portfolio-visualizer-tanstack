@@ -8,7 +8,9 @@ export interface PortfolioAnalysisInput {
     weight: number
   }[]
 
+  // 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수, finalAmount는 달러
   metrics: {
+    totalReturn: number
     cagr: number
     mdd: number
     volatility: number
@@ -149,10 +151,11 @@ ${input.period.startDate} ~ ${input.period.endDate}
 
 [성과 지표]
 CAGR(연평균 수익률) : ${(input.metrics.cagr * 100).toFixed(2)}%
-MDD(최대 낙폭) : ${(input.metrics.mdd * 100).toFixed(2)}
-연간 변동성 : ${(input.metrics.volatility * 100).toFixed(2)}
-샤프 비율 : ${(input.metrics.sharpRatio * 100).toFixed(2)}
-총 수익률 : ${(input.metrics.finalAmount * 100).toFixed(2)}
+MDD(최대 낙폭) : ${(input.metrics.mdd * 100).toFixed(2)}%
+연간 변동성 : ${(input.metrics.volatility * 100).toFixed(2)}%
+샤프 비율 : ${input.metrics.sharpRatio.toFixed(2)}
+총 수익률 : ${input.metrics.totalReturn.toFixed(2)}%
+최종 금액 : $${input.metrics.finalAmount.toFixed(2)}
 
 위 결과에 대해:
 1. 전반적인 포트폴리오 성과 평가
