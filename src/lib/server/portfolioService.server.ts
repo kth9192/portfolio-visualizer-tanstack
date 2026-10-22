@@ -219,12 +219,23 @@ export class PortfolioService {
     }
   }
 
+  // 세션 사용자 id. 로그인하지 않았으면 오류
+  private async getSessionUserId() {
+    const session = await auth.api.getSession({
+      headers: getRequest().headers,
+    })
+    if (!session) throw new Error('Unauthorized')
+    return session.user.id
+  }
+
   async getPortfolioById(id: string) {
     // 형식이 맞지 않는 id는 조회 오류가 아니라 없는 포트폴리오로 본다
     if (!UUID_PATTERN.test(id)) return null
     try {
-      const portfolio = await this.prisma.portfolios.findUnique({
-        where: { id },
+      const userId = await this.getSessionUserId()
+      // 다른 사용자의 포트폴리오는 존재 여부를 드러내지 않도록 없는 것으로 본다
+      const portfolio = await this.prisma.portfolios.findFirst({
+        where: { id, user_id: userId },
         include: {
           portfolio_assets: true,
           portfolio_settings: true,
@@ -241,9 +252,12 @@ export class PortfolioService {
   }
 
   async deletePortfolio(portfolioId: string): Promise<PortfolioDTO | null> {
+    if (!UUID_PATTERN.test(portfolioId)) return null
     try {
-      const portfolioWithRelations = await this.prisma.portfolios.findUnique({
-        where: { id: portfolioId },
+      const userId = await this.getSessionUserId()
+      // 다른 사용자의 포트폴리오는 없는 것으로 보고 지우지 않는다
+      const portfolioWithRelations = await this.prisma.portfolios.findFirst({
+        where: { id: portfolioId, user_id: userId },
         include: {
           portfolio_assets: true,
           portfolio_settings: true,
@@ -259,7 +273,9 @@ export class PortfolioService {
       )
         return null
 
-      await this.prisma.portfolios.delete({ where: { id: portfolioId } })
+      await this.prisma.portfolios.deleteMany({
+        where: { id: portfolioId, user_id: userId },
+      })
 
       return this.matToDTO(portfolioWithRelations)
     } catch (error) {
