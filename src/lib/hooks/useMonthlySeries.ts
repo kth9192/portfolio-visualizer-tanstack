@@ -180,7 +180,6 @@ export const useMonthlySeries = ({
     return dataYearMonth >= startYearMonth && dataYearMonth <= endYearMonth
   })
 
-  console.log('filteredData', filteredData)
 
   // 탐색 효율을 위해 가격을 맵으로 만듦
   const priceMap = createMonthPriceMap(filteredData)

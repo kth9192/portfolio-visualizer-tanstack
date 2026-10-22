@@ -5,6 +5,8 @@ import {
   formatWeightPercent,
   presetLinkLabel,
   riskDisplay,
+  sortByRiskAsc,
+  sortByWeightDesc,
 } from './portfolioPresetsModel'
 
 // 입출력 예시는 docs/design-review/h-5/02-designer.md 9절과 같다.
@@ -92,5 +94,28 @@ describe('데이터 방어 (9.4)', () => {
       expect(level, preset.name).toBeGreaterThanOrEqual(1)
       expect(level, preset.name).toBeLessThanOrEqual(5)
     }
+  })
+})
+
+describe('정렬', () => {
+  it('S1 비중 내림차순, 같은 비중은 원래 순서', () => {
+    const assets = [
+      { symbol: 'BND', weight: 0.1 },
+      { symbol: 'VTI', weight: 0.6 },
+      { symbol: 'VXUS', weight: 0.3 },
+      { symbol: 'TLT', weight: 0.3 },
+    ]
+    expect(sortByWeightDesc(assets).map((a) => a.symbol)).toEqual(['VTI', 'VXUS', 'TLT', 'BND'])
+    expect(assets[0].symbol).toBe('BND')
+  })
+
+  it('S2 위험도 오름차순, 같은 위험도는 원래 순서', () => {
+    const presets = [
+      { id: 'a', riskType: RiskType.MEDIUM },
+      { id: 'b', riskType: RiskType.VERY_HIGH },
+      { id: 'c', riskType: RiskType.VERY_LOW },
+      { id: 'd', riskType: RiskType.MEDIUM },
+    ]
+    expect(sortByRiskAsc(presets).map((p) => p.id)).toEqual(['c', 'a', 'd', 'b'])
   })
 })

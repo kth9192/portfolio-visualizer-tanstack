@@ -21,9 +21,4 @@ const riskTypeToKorean = (frequency: RiskType) => {
   }
 };
 
-const riskTypeOptions = Object.values(RiskType).map((risk) => ({
-  value: risk,
-  label: riskTypeToKorean(risk),
-}));
-
-export { RiskType, riskTypeToKorean, riskTypeOptions };
+export { RiskType, riskTypeToKorean };

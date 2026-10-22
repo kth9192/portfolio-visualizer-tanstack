@@ -7,6 +7,8 @@ import {
   formatWeightPercent,
   presetLinkLabel,
   riskDisplay,
+  sortByRiskAsc,
+  sortByWeightDesc,
 } from './portfolioPresetsModel'
 
 const RISK_DOTS = Array.from({ length: RISK_LEVEL_COUNT }, (_, index) => index)
@@ -22,7 +24,7 @@ function PortfolioPresets() {
       </div>
 
       <ul className="divide-y divide-border">
-        {PORTFOLIO_PRESETS.map((preset) => {
+        {sortByRiskAsc(PORTFOLIO_PRESETS).map((preset) => {
           const risk = riskDisplay(preset.riskType)
 
           return (
@@ -71,7 +73,7 @@ function PortfolioPresets() {
                   aria-label="구성 종목과 비중"
                   className="flex flex-wrap items-center gap-1.5"
                 >
-                  {preset.assets.map((asset) => (
+                  {sortByWeightDesc(preset.assets).map((asset) => (
                     <li
                       key={asset.symbol}
                       className="rounded-full border border-border bg-card px-2.5 py-0.5 text-sm text-foreground"

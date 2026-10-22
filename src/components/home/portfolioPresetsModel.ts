@@ -40,3 +40,11 @@ export const riskDisplay = (riskType: RiskType) => {
 }
 
 export const presetLinkLabel = (name: string) => `${name} 백테스트 시작`
+
+// 칩은 비중이 큰 종목부터 보인다. 원본 배열은 바꾸지 않고, 같은 비중은 원래 순서를 지킨다
+export const sortByWeightDesc = <T extends { weight: number }>(assets: readonly T[]) =>
+  [...assets].sort((a, b) => b.weight - a.weight)
+
+// 추천 포트폴리오는 위험도가 낮은 것부터 보인다(데이터 순서는 차트 색 배정에 쓰이므로 바꾸지 않는다)
+export const sortByRiskAsc = <T extends { riskType: RiskType }>(presets: readonly T[]) =>
+  [...presets].sort((a, b) => RISK_LEVEL[a.riskType] - RISK_LEVEL[b.riskType])

@@ -10,7 +10,7 @@ import {
   portfolioLinkLabel,
   portfolioMetricsDisplay,
 } from './portfolioListModel'
-import { formatWeightPercent } from './portfolioPresetsModel'
+import { formatWeightPercent, sortByWeightDesc } from './portfolioPresetsModel'
 
 // 수익률 방향 색·아이콘(시장 현황 trendList와 같은 규칙)
 const RETURN_DIRECTION_STYLE = {
@@ -108,7 +108,7 @@ function PortfolioList() {
                       aria-label="구성 종목과 비중"
                       className="flex flex-wrap items-center gap-1.5"
                     >
-                      {portfolio.assets.map((asset) => (
+                      {sortByWeightDesc(portfolio.assets).map((asset) => (
                         <li
                           key={asset.id}
                           className="rounded-full border border-border bg-card px-2.5 py-0.5 text-sm text-foreground"

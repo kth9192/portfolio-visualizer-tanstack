@@ -1,5 +1,6 @@
 import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import { BENCHMARK_TICKERS, twColor } from '#/lib/resource'
+import type { TwColorKey } from '#/lib/resource'
 import { formatSignedPercent } from '#/lib/utils'
 
 // 벤치마크 비교 차트의 계열 스타일·표기 규칙.
@@ -9,7 +10,7 @@ export type SeriesKind = 'benchmark' | 'portfolio'
 export type SwatchShape = 'dashed' | 'dotted' | 'solid'
 
 interface SeriesStyle {
-  colorKey: string
+  colorKey: TwColorKey
   // 토큰과 연동할 CSS 변수. 읽지 못하면 colorKey 색을 쓴다
   cssVar?: string
   dashArray: number

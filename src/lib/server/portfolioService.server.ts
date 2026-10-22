@@ -94,6 +94,8 @@ export class PortfolioService {
         where: {
           user_id: session.user.id,
         },
+        // 최근에 만든 포트폴리오가 위에 오도록 정렬한다
+        orderBy: { created: 'desc' },
         include: {
           portfolio_assets: true,
           portfolio_settings: true,

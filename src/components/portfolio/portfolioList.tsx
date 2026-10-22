@@ -39,7 +39,7 @@ function PortfolioList() {
           </div>
           <h3 className="text-lg font-medium text-foreground mb-2">아직 포트폴리오가 없습니다</h3>
           <p className="text-muted-foreground mb-4">첫 번째 포트폴리오를 생성해보세요</p>
-          <Button onClick={() => navigate({ to: '/backtesting' })}>포트폴리오 생성하기</Button>
+          <Button onClick={() => navigate({ to: '/backtesting' })}>포트폴리오 만들기</Button>
         </div>
       ) : (
         <div className="space-y-4">

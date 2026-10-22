@@ -7,7 +7,11 @@ import { formatWithCommas } from '#/lib/utils'
 import { format } from 'date-fns'
 import { ko } from 'date-fns/locale/ko'
 import { Calendar, DollarSign, SquarePen, Trash, Zap } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import {
+  formatWeightPercent,
+  sortByWeightDesc,
+} from '#/components/home/portfolioPresetsModel'
 
 interface PortfolioListItemProps {
   portfolio: PortfolioDTO
@@ -22,11 +26,15 @@ function PortfolioListItem({ portfolio }: PortfolioListItemProps) {
       <div className="flex justify-between items-start">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-3">
-            <h3
-              className="text-xl font-medium text-foreground tracking-tight cursor-pointer hover:text-primary transition-colors"
-              onClick={() => navigate({ to: '/portfolio/$id', params: { id: portfolio.id } })}
-            >
-              {portfolio.name}
+            {/* 키보드로도 열 수 있도록 클릭 핸들러 대신 링크를 쓴다 */}
+            <h3 className="text-xl font-medium tracking-tight">
+              <Link
+                to="/portfolio/$id"
+                params={{ id: portfolio.id }}
+                className="rounded-sm text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {portfolio.name}
+              </Link>
             </h3>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground border border-border">
               {rebalanceFrequencyToKorean(portfolio.setting.rebalanceFrequency)}
@@ -53,9 +61,9 @@ function PortfolioListItem({ portfolio }: PortfolioListItemProps) {
           </div>
 
           <ul className="flex gap-2 text-sm mt-2">
-            {portfolio.assets.map((asset) => (
+            {sortByWeightDesc(portfolio.assets).map((asset) => (
               <li key={asset.id} className="text-muted-foreground">
-                {asset.symbol} ({asset.weight * 100}%)
+                {asset.symbol} ({formatWeightPercent(asset.weight)})
               </li>
             ))}
           </ul>
