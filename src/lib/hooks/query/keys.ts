@@ -26,7 +26,4 @@ export const queryKeys = {
   market: {
     all: ['market'] as const,
   },
-  login: {
-    all: ['login'] as const,
-  },
 }

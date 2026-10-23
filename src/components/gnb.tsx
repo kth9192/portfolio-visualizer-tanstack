@@ -50,12 +50,12 @@ interface SidebarBodyProps {
 function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [isSignOuting, setSignOuting] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
   const handleSignOut = async () => {
     try {
-      setSignOuting(true)
+      setIsSigningOut(true)
       const { error } = await authClient.signOut()
 
       if (error) throw error
@@ -65,7 +65,7 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
     } catch (error) {
       console.error(error)
 
-      setSignOuting(false)
+      setIsSigningOut(false)
       showToast.error('로그아웃에 실패했습니다. 다시 시도해 주세요.')
     }
   }
@@ -151,7 +151,7 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
           FOCUS_RING,
           isOpen ? 'ml-auto mr-2' : 'mx-auto',
         )}
-        disabled={isSignOuting}
+        disabled={isSigningOut}
         onClick={handleSignOut}
       >
         <LogOutIcon className="size-5" />
