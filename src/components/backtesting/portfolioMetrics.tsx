@@ -26,6 +26,7 @@ import { InfoIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
+import type { BacktestingResultStatus } from './backtestingResultModel'
 
 interface PortfolioMetricsProps {
   portfolioSimulationData: PortfolioSimulationMonthData[]
@@ -33,16 +34,16 @@ interface PortfolioMetricsProps {
     name: string
     data: Array<{ x: number; y: number }>
   }>
-  backtestingError?: boolean
-  backtestingLoading?: boolean
+  backtestingStatus: BacktestingResultStatus
 }
 
 function PortfolioMetrics({
   portfolioSimulationData,
   chartSeries,
-  backtestingLoading,
-  backtestingError,
+  backtestingStatus,
 }: PortfolioMetricsProps) {
+  const backtestingLoading = backtestingStatus === 'loading'
+  const hasResult = backtestingStatus === 'ready'
   // const { setting, initialAmount } = usePortfolioStore();
 
   const { watch, control, setValue } =
@@ -163,7 +164,7 @@ function PortfolioMetrics({
 
   // 성과지표 계산
   const metrics = useMemo(() => {
-    if (!portfolioSimulationData.length || !chartSeries[0]?.data.length) {
+    if (!hasResult || !chartSeries[0]?.data.length) {
       return {
         totalReturn: 0,
         cagr: 0,
@@ -215,6 +216,7 @@ function PortfolioMetrics({
     endDateWatch,
     initialAmountWatch,
     setValue,
+    hasResult,
   ])
 
   // 표시 문자열(퍼센트 단위). 색은 이 문자열의 부호로 정한다
@@ -241,7 +243,7 @@ function PortfolioMetrics({
   return (
     <div ref={metricsRef} className="flex flex-col gap-6 mb-4">
       {/* 벤치마크를 받지 못하면 포트폴리오 선만 그려지므로 알린다 */}
-      {benchmarkError && portfolioSimulationData.length > 0 && (
+      {benchmarkError && hasResult && (
         <p role="alert" className="text-sm text-destructive">
           벤치마크 데이터를 불러오지 못해 포트폴리오만 표시합니다.
         </p>
@@ -249,11 +251,30 @@ function PortfolioMetrics({
       <div className="flex justify-center items-center bg-card rounded-xl border border-border p-6">
         {backtestingLoading ? (
           <CustomSpinner className=" my-6" />
-        ) : backtestingError ? (
+        ) : backtestingStatus === 'error' ? (
           <p className="text-destructive text-sm">
             백테스트 중 오류가 발생했습니다
           </p>
-        ) : portfolioSimulationData.length === 0 ? (
+        ) : backtestingStatus === 'empty' ? (
+          <div
+            role="status"
+            className="w-full space-y-2 text-center text-muted-foreground"
+          >
+            <p>선택한 종목과 기간에 공통으로 사용할 월별 가격 데이터가 없습니다.</p>
+            <p className="text-sm">종목이나 기간을 변경한 뒤 다시 실행해 주세요.</p>
+          </div>
+        ) : backtestingStatus === 'insufficient' ? (
+          <div
+            role="status"
+            className="w-full space-y-2 text-center text-muted-foreground"
+          >
+            <p>분석할 월별 가격 데이터가 부족합니다.</p>
+            <p className="text-sm">
+              수익률 계산에는 서로 다른 두 달의 월별 가격이 필요합니다. 기간을
+              늘려 다시 실행해 주세요.
+            </p>
+          </div>
+        ) : !hasResult ? (
           <div className="w-full text-center border-2 border-dashed border-border rounded-xl p-6 mx-auto text-muted-foreground">
             백테스트 결과가 표시됩니다.
           </div>
@@ -365,7 +386,7 @@ function PortfolioMetrics({
         )}
       </div>
 
-      {portfolioSimulationData.length > 0 && (
+      {hasResult && (
         <div className="bg-card rounded-xl border border-border p-6">
           <h2 className="text-lg font-medium tracking-tight mb-4">성과 지표</h2>
 

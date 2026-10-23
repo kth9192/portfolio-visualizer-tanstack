@@ -2,7 +2,6 @@ import { startOfDay, subYears } from 'date-fns'
 
 import useBacktestingMonthly from './query/useBacktestingMonthly'
 import type { PortfolioAssetPackage } from '#/interface/dto/portfolio'
-import type { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import {
   buildMonthlyPriceMap,
   simulateMonthlyPortfolio,
@@ -12,7 +11,6 @@ interface useMonthlySeriesProps {
   portfolio: PortfolioAssetPackage[]
   startDate: Date
   endDate: Date
-  rebalanceFrequency: RebalanceFrequency
   initialAmount: number
 }
 
@@ -33,47 +31,53 @@ export const useMonthlySeries = ({
   portfolio,
   startDate,
   endDate,
-  rebalanceFrequency,
   initialAmount,
-}: useMonthlySeriesProps): MonthlySeriesPoint[][] => {
+}: useMonthlySeriesProps) => {
   // 자산당 기간내 월별 데이터를 가져옴
-  const { data: backtestingMonthlyData } = useBacktestingMonthly({
+  const query = useBacktestingMonthly({
     req: {
       ticker: portfolio.flatMap((portfolioInfo) =>
         portfolioInfo.assets.map((asset) => asset.symbol),
       ),
       startDate: startOfDay(subYears(new Date(), 3)),
       endDate: startOfDay(new Date()),
-      rebalanceFrequency,
     },
   })
-
-  if (!backtestingMonthlyData || backtestingMonthlyData.length === 0) return []
 
   // 기간(년월) 안의 데이터만 쓴다
   const startYearMonth = toYearMonthNumber(startDate)
   const endYearMonth = toYearMonthNumber(endDate)
   const priceMap = buildMonthlyPriceMap(
-    backtestingMonthlyData.filter((data) => {
+    (query.data ?? []).filter((data) => {
       const [year, month] = data.year_month.split('-').map(Number)
       const yearMonth = year * 100 + month
       return yearMonth >= startYearMonth && yearMonth <= endYearMonth
     }),
   )
 
-  return portfolio.map((portfolioInfo) =>
-    simulateMonthlyPortfolio({
-      priceMap,
-      assets: portfolioInfo.assets,
-      initialAmount,
-      rebalanceFrequency,
-    }).map((point) => ({
-      name: portfolioInfo.name,
-      year_month: point.yearMonth,
-      cumulativeReturn: point.cumulativeReturn,
-      cumulativeReturnsPercent: point.cumulativeReturnsPercent,
-      portfolio_value: point.portfolioValue,
-      monthlyReturn: point.monthlyReturn,
-    })),
-  )
+  const data: MonthlySeriesPoint[][] = query.data
+    ? portfolio.map((portfolioInfo) =>
+        simulateMonthlyPortfolio({
+          priceMap,
+          assets: portfolioInfo.assets,
+          initialAmount,
+          rebalanceFrequency: portfolioInfo.rebalanceFrequency,
+        }).map((point) => ({
+          name: portfolioInfo.name,
+          year_month: point.yearMonth,
+          cumulativeReturn: point.cumulativeReturn,
+          cumulativeReturnsPercent: point.cumulativeReturnsPercent,
+          portfolio_value: point.portfolioValue,
+          monthlyReturn: point.monthlyReturn,
+        })),
+      )
+    : []
+
+  return {
+    data,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
+  }
 }

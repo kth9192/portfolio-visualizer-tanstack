@@ -1,0 +1,167 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { useFormContext, useWatch } from 'react-hook-form'
+import type * as RouterModule from '@tanstack/react-router'
+import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
+import { Route } from './index'
+
+const query = vi.hoisted(() => ({
+  search: { id: 'saved', presetId: '' },
+  data: undefined as PortfolioCreateSchemaType | null | undefined,
+  refetch: vi.fn(),
+}))
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof RouterModule>()),
+  createFileRoute: () => (options: unknown) => ({
+    options,
+    useSearch: () => query.search,
+  }),
+  useNavigate: () => vi.fn(),
+}))
+vi.mock('#/lib/hooks/query/usePortfolio', () => ({
+  default: () => ({ data: query.data, isError: false }),
+}))
+vi.mock('#/lib/hooks/query/useBacktestingMonthly', () => ({
+  default: () => ({
+    data: undefined,
+    refetch: query.refetch,
+    isFetching: false,
+    isError: false,
+  }),
+}))
+vi.mock('#/lib/hooks/usePortfolioSimulationMonthly', () => ({
+  default: () => [],
+}))
+vi.mock('#/lib/hooks/mutation/useSavePortfolio', () => ({
+  default: () => ({ mutateAsync: vi.fn() }),
+}))
+vi.mock('#/components/toast/customToast', () => ({
+  showToast: { error: vi.fn(), success: vi.fn() },
+}))
+vi.mock('#/components/backtesting/portfolioBuilder', () => ({
+  default: function Builder() {
+    const { register } = useFormContext<PortfolioCreateSchemaType>()
+    return <input aria-label="포트폴리오 이름" {...register('name')} />
+  },
+}))
+vi.mock('#/components/backtesting/portfolioSetting', () => ({
+  default: function Setting() {
+    const { control } = useFormContext<PortfolioCreateSchemaType>()
+    const setting = useWatch({ control, name: 'setting' })
+    return (
+      <output aria-label="백테스팅 설정">
+        {setting.startDate.getFullYear()} / {setting.endDate.getFullYear()} /{' '}
+        {setting.rebalanceFrequency}
+      </output>
+    )
+  },
+}))
+vi.mock('#/components/backtesting/portfolioMetrics', () => ({
+  default: () => null,
+}))
+
+const Component = Route.options.component!
+const saved: PortfolioCreateSchemaType = {
+  name: '저장된 포트폴리오',
+  description: '불러오기 검증',
+  initialAmount: 20000,
+  assets: [{ symbol: 'VTI', weight: 1, shares: 0 }],
+  setting: {
+    startDate: new Date(2023, 9, 1),
+    endDate: new Date(2026, 9, 1),
+    rebalanceFrequency: RebalanceFrequency.QUARTERLY,
+  },
+}
+
+beforeEach(async () => {
+  await Component.preload?.()
+  query.search = { id: 'saved', presetId: '' }
+  query.data = undefined
+  query.refetch.mockClear()
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+describe('백테스트 폼 초기 검증', () => {
+  it('비동기로 불러온 유효한 포트폴리오는 입력 변경 없이 실행할 수 있다', async () => {
+    const { rerender } = render(<Component />)
+    await screen.findByRole('button', { name: /날짜를 설정해/ })
+    await act(async () => {})
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: /날짜를 설정해/,
+      }).disabled,
+    ).toBe(true)
+
+    query.data = saved
+    rerender(<Component />)
+    const execute = await screen.findByRole<HTMLButtonElement>('button', {
+      name: '백테스트 실행',
+    })
+    expect(execute.disabled).toBe(false)
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', {
+        name: '포트폴리오 이름',
+      }).value,
+    ).toBe(saved.name)
+    expect(screen.getByLabelText('백테스팅 설정').textContent).toBe(
+      '2023 / 2026 / quarterly',
+    )
+    fireEvent.click(execute)
+    expect(query.refetch).toHaveBeenCalledOnce()
+  })
+
+  it('불러온 비중이 잘못되면 검증 안내를 표시하고 실행을 막는다', async () => {
+    query.data = {
+      ...saved,
+      assets: [{ symbol: 'VTI', weight: 1.2, shares: 0 }],
+    }
+    render(<Component />)
+    await screen.findByText('개별 ETF 비중은 0% 이상 100% 이하여야 합니다')
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: /날짜를 설정해/,
+      }).disabled,
+    ).toBe(true)
+    expect(query.refetch).not.toHaveBeenCalled()
+  })
+
+  it('프리셋도 채운 뒤 검증하고 같은 시작·종료일이면 기간 안내를 표시한다', async () => {
+    query.search = { id: '', presetId: 'three-fund' }
+    render(<Component />)
+    await waitFor(() =>
+      expect(
+        screen.getByText('종료일은 시작일보다 늦어야 합니다'),
+      ).toBeTruthy(),
+    )
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', {
+        name: '포트폴리오 이름',
+      }).value,
+    ).toBe('3펀드 포트폴리오')
+    expect(screen.getByLabelText('백테스팅 설정').textContent).toBe(
+      '2026 / 2026 / quarterly',
+    )
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: /날짜를 설정해/,
+      }).disabled,
+    ).toBe(true)
+  })
+})

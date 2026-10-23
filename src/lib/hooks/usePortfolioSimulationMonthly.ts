@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { EtfPriceMonthlyDTO } from '#/interface/dto/etf'
+import { portfolioAssetsSchema } from '#/interface/schema/portfolio'
 import type {
   PortfolioAssetReqDTO,
   PortfolioSettingReqDTO,
@@ -25,7 +26,7 @@ function usePortfolioSimulationMonthly({
   assets,
 }: UsePortfolioSimulationMonthlyProps): PortfolioSimulationMonthData[] {
   return useMemo(() => {
-    if (!data?.length) return []
+    if (!data?.length || !portfolioAssetsSchema.safeParse(assets).success) return []
     return simulateMonthlyPortfolio({
       priceMap: buildMonthlyPriceMap(data),
       assets,

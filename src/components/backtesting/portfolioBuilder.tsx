@@ -11,7 +11,7 @@ import { useFormContext, useWatch } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
 
 function PortfolioBuilder() {
-  const { register, control, watch, setValue } =
+  const { register, control, setValue } =
     useFormContext<PortfolioCreateSchemaType>()
 
   const {
@@ -142,7 +142,7 @@ function PortfolioBuilder() {
               items={(etfList ?? [])
                 .filter(
                   (etf) =>
-                    !watch('assets').some(
+                    !assetsWatch.some(
                       (asset) => asset.symbol === etf.symbol,
                     ),
                 )
@@ -152,6 +152,7 @@ function PortfolioBuilder() {
                 }))}
               triggerClass="w-1/2"
               mode="single"
+              value=""
               placeholder="ETF를 선택하세요"
               onSelect={(value) => handleEtfSelect(value)}
             />
@@ -160,7 +161,7 @@ function PortfolioBuilder() {
         <div className="flex flex-col gap-2">
           <div className="flex justify-between items-center">
             <h4 className="text-sm font-medium text-foreground">
-              선택된 ETF ({watch('assets').length}개)
+              선택된 ETF ({assetsWatch.length}개)
             </h4>
             <div className="flex items-center gap-3 text-sm">
               <div className="space-x-1">
@@ -176,7 +177,7 @@ function PortfolioBuilder() {
                   {Math.round(totalWeight * 100 * 100) / 100}%
                 </span>
               </div>
-              {watch('assets').length > 0 && (
+              {assetsWatch.length > 0 && (
                 <Button
                   onClick={resetWeights}
                   variant="outline"
@@ -189,7 +190,7 @@ function PortfolioBuilder() {
           </div>
 
           <ul className="space-y-2 max-h-64 overflow-y-auto py-1">
-            {watch('assets').map((asset) => (
+            {assetsWatch.map((asset) => (
               <li
                 key={asset.symbol}
                 className="flex items-center justify-between p-3 rounded-xl border border-border"
@@ -230,7 +231,7 @@ function PortfolioBuilder() {
             ))}
           </ul>
 
-          {watch('assets').length === 0 && (
+          {assetsWatch.length === 0 && (
             <div className="text-center py-8 text-muted-foreground border-2 border-dashed border-border rounded-xl">
               <p>ETF를 선택해서 포트폴리오를 구성해보세요</p>
             </div>
@@ -242,7 +243,7 @@ function PortfolioBuilder() {
         <h4 className="text-lg font-medium tracking-tight mb-4">
           포트폴리오 비중
         </h4>
-        {watch('assets').length > 0 &&
+        {assetsWatch.length > 0 &&
         ratioData.some((item) => item.value > 0) ? (
           <div className="flex-1 min-h-0 h-40">
             <PieChart

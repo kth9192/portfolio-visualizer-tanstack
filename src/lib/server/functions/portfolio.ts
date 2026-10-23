@@ -2,6 +2,7 @@ import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { createPortfolioService } from '#/lib/server/services.server'
 import { createServerFn } from '@tanstack/react-start'
 import z from 'zod'
+import { portfolioAssetsSchema } from '#/interface/schema/portfolio'
 
 export const getPortfoliosFn = createServerFn({ method: 'GET' }).handler(
   async () => {
@@ -23,13 +24,7 @@ const savePortfolioSchema = z.object({
   description: z.string().optional(),
   user_id: z.string().optional(),
   portfolio_id: z.string().optional(),
-  assets: z.array(
-    z.object({
-      symbol: z.string(),
-      weight: z.number(),
-      shares: z.number(),
-    }),
-  ),
+  assets: portfolioAssetsSchema,
   setting: z.object({
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),

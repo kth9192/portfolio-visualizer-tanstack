@@ -226,15 +226,15 @@ export const buildAriaDescription = (series: ChartSeriesItem[]) => {
   return `${period} 월별 누적 수익률 비교 선 차트. 각 선은 첫 달을 0%로 둡니다. 마지막 달 기준 ${summary}. 자세한 값은 표로 보기에서 확인할 수 있습니다.`
 }
 
-// 차트 아래 알림. 순서는 N1(빈 계열), N2(포트폴리오 준비 안 됨), N3(시작 달 다름)
+// 차트 아래 알림. 순서는 N1(빈 계열), N2(포트폴리오 로딩), N3(시작 달 다름)
 export const buildNotices = ({
   series,
   missingNames,
-  portfoliosPending,
+  portfoliosLoading,
 }: {
   series: ChartSeriesItem[]
   missingNames: string[]
-  portfoliosPending: boolean
+  portfoliosLoading: boolean
 }) => {
   const notices: string[] = []
 
@@ -242,10 +242,8 @@ export const buildNotices = ({
     notices.push(`표시할 데이터가 없는 계열: ${missingNames.join(', ')}`)
   }
 
-  if (portfoliosPending) {
-    notices.push(
-      '추천 포트폴리오 데이터를 불러오는 중이거나 불러오지 못했습니다. 지금은 벤치마크만 표시합니다.',
-    )
+  if (portfoliosLoading) {
+    notices.push('추천 포트폴리오 데이터를 불러오는 중입니다.')
   }
 
   const firstMonths = series

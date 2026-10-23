@@ -1,6 +1,9 @@
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
 import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
-import { portfolioSaveSchema } from '#/interface/schema/portfolio'
+import {
+  portfolioAssetsSchema,
+  portfolioSaveSchema,
+} from '#/interface/schema/portfolio'
 import { INITIAL_AMOUNT, PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import useSavePortfolio from '#/lib/hooks/mutation/useSavePortfolio'
 import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
@@ -18,6 +21,7 @@ import { z } from 'zod'
 import PortfolioBuilder from '#/components/backtesting/portfolioBuilder'
 import PortfolioMetrics from '#/components/backtesting/portfolioMetrics'
 import PortfolioSetting from '#/components/backtesting/portfolioSetting'
+import { getBacktestingResultStatus } from '#/components/backtesting/backtestingResultModel'
 
 const searchSchema = z.object({
   id: z.string().optional(),
@@ -57,7 +61,7 @@ function RouteComponent() {
     defaultValues,
   })
 
-  const { control, formState, watch, setValue, handleSubmit } = method
+  const { control, formState, watch, setValue, handleSubmit, trigger } = method
 
   const assetsWatch = useWatch({ control, name: 'assets' })
   const startDateWatch = useWatch({ control, name: 'setting.startDate' })
@@ -98,6 +102,17 @@ function RouteComponent() {
     assets: assetsWatch,
   })
 
+  const backtestingStatus = getBacktestingResultStatus({
+    isLoading: backtestingLoading,
+    isError: backtestingError,
+    hasData: monthlyPortfolioData !== undefined,
+    canSimulate:
+      initialAmountWatch > 0 &&
+      portfolioAssetsSchema.safeParse(assetsWatch).success,
+    pointCount: portfolioSimulationMonthlyData.length,
+  })
+  const canSaveBacktest = backtestingStatus === 'ready'
+
   // 저장된 포트폴리오나 프리셋 값을 폼에 채운다. 새로 만들 때의 기간은 defaultValues(오늘)를 쓴다.
   // 여기서 setting을 다시 오늘로 덮지 않는다(docs/plan.md 열린 작업 9)
   useEffect(() => {
@@ -107,6 +122,7 @@ function RouteComponent() {
       setValue('assets', portfolioData.assets)
       setValue('setting', portfolioData.setting)
       setValue('initialAmount', portfolioData.initialAmount)
+      void trigger()
       return
     }
 
@@ -121,8 +137,9 @@ function RouteComponent() {
         rebalanceFrequency: preset.rebalanceFrequency,
       })
       setValue('initialAmount', INITIAL_AMOUNT)
+      void trigger()
     }
-  }, [portfolioId, portfolioData, presetId, setValue])
+  }, [portfolioId, portfolioData, presetId, setValue, trigger])
 
   useEffect(() => {
     if (portfolioLoadError) {
@@ -170,11 +187,10 @@ function RouteComponent() {
     }
 
     const lastItem = portfolioSimulationMonthlyData.at(-1)
-    // 월간 백테스트 데이터를 받지 못하면 저장할 결과가 없다
-    if (!lastItem) {
+    if (!canSaveBacktest || !lastItem) {
       showToast.error(
-        '백테스트 결과가 없어 저장할 수 없습니다',
-        '백테스트를 다시 실행해 주세요.',
+        '분석 가능한 백테스트 결과가 없어 저장할 수 없습니다',
+        '기간을 확인하고 백테스트를 다시 실행해 주세요.',
       )
       return
     }
@@ -237,9 +253,9 @@ function RouteComponent() {
       <FormProvider {...method}>
         <form onSubmit={handleSave} className="flex flex-col gap-6 min-h-0">
           <PortfolioBuilder />
-          <div className="grid grid-cols-[1fr_2fr] gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-6">
             <PortfolioSetting />
-            <div className="flex flex-col w-full gap-6 bg-card rounded-xl border border-border p-6">
+            <div className="flex flex-col min-w-0 w-full gap-6 bg-card rounded-xl border border-border p-6">
               <h4 className="text-lg font-medium tracking-tight">검증 상태</h4>
               <ul className="flex flex-col gap-2">
                 {formState.errors.name && (
@@ -272,7 +288,7 @@ function RouteComponent() {
                 type="button"
                 onClick={handleBacktesting}
                 className={twMerge(
-                  'w-full',
+                  'w-full h-auto min-h-12 whitespace-normal py-3',
                   !formState.isValid && 'bg-red-600',
                 )}
                 disabled={!formState.isValid}
@@ -287,20 +303,19 @@ function RouteComponent() {
           <PortfolioMetrics
             portfolioSimulationData={portfolioSimulationMonthlyData}
             chartSeries={chartSeries}
-            backtestingLoading={backtestingLoading}
-            backtestingError={backtestingError}
+            backtestingStatus={backtestingStatus}
           />
 
           <div className="flex justify-center items-center">
             <Button
               type="submit"
               className={twMerge(
-                'w-full',
-                portfolioSimulationMonthlyData.length === 0 && 'bg-red-600',
+                'w-full h-auto min-h-12 whitespace-normal py-3',
+                !canSaveBacktest && 'bg-red-600',
               )}
-              disabled={portfolioSimulationMonthlyData.length === 0}
+              disabled={!canSaveBacktest}
             >
-              {portfolioSimulationMonthlyData.length === 0
+              {!canSaveBacktest
                 ? '시뮬레이션 결과를 생성하고 저장 활성화'
                 : '저장하기'}
             </Button>

@@ -1,5 +1,4 @@
 import { createPortfolioAssetPackage } from '#/interface/dto/portfolio'
-import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
 import { useMonthlySeries } from '#/lib/hooks/useMonthlySeries'
@@ -47,7 +46,13 @@ function BenchmarkCharts() {
     endDate: new Date(),
   })
 
-  const monthlySeries = useMonthlySeries({
+  const {
+    data: monthlySeries,
+    isLoading: portfolioLoading,
+    isError: portfolioError,
+    isFetching: portfolioFetching,
+    refetch: refetchPortfolios,
+  } = useMonthlySeries({
     portfolio: PORTFOLIO_PRESETS.map((preset) =>
       // 프리셋 정보중 필요한 것만
       createPortfolioAssetPackage({
@@ -58,7 +63,6 @@ function BenchmarkCharts() {
     ),
     startDate: subYears(new Date(), 3),
     endDate: new Date(),
-    rebalanceFrequency: RebalanceFrequency.MONTHLY,
     initialAmount: 1000000,
   })
 
@@ -77,7 +81,7 @@ function BenchmarkCharts() {
   )
 
   // 계열마다 스타일을 붙인다. 색·선 모양은 키로 정하므로 빈 계열을 빼도 밀리지 않는다
-  const { chartSeries, tableSeries, missingNames, portfoliosPending } =
+  const { chartSeries, tableSeries, missingNames } =
     useMemo(() => {
       const withData: ChartSeriesItem[] = []
       const all: ChartSeriesItem[] = []
@@ -129,35 +133,30 @@ function BenchmarkCharts() {
         all.push(item)
       })
 
-      // useMonthlySeries는 입력 프리셋 순서대로 돌려준다. 길이가 다르면 아직 준비되지 않은 것으로 본다
-      const pending = stableMonthlySeries.length !== PORTFOLIO_PRESETS.length
-
-      if (!pending) {
-        stableMonthlySeries.forEach((series, index) => {
-          const preset = PORTFOLIO_PRESETS[index]
-          const item = createSeriesItem(
-            preset.id,
-            preset.name,
-            'portfolio',
-            series.map((data) => ({
-              x: new Date(data.year_month + '-01').getTime(),
-              y: data.cumulativeReturnsPercent,
-            })),
-          )
-          all.push(item)
-          if (item.data.length === 0) {
-            missing.push(preset.name)
-            return
-          }
-          withData.push(item)
-        })
-      }
+      // useMonthlySeries는 입력 프리셋 순서대로 돌려준다.
+      stableMonthlySeries.forEach((series, index) => {
+        const preset = PORTFOLIO_PRESETS[index]
+        const item = createSeriesItem(
+          preset.id,
+          preset.name,
+          'portfolio',
+          series.map((data) => ({
+            x: new Date(data.year_month + '-01').getTime(),
+            y: data.cumulativeReturnsPercent,
+          })),
+        )
+        all.push(item)
+        if (item.data.length === 0) {
+          missing.push(preset.name)
+          return
+        }
+        withData.push(item)
+      })
 
       return {
         chartSeries: withData,
         tableSeries: all,
         missingNames: missing,
-        portfoliosPending: pending,
       }
     }, [benchmarks, stableMonthlySeries])
 
@@ -293,14 +292,16 @@ function BenchmarkCharts() {
   const notices = buildNotices({
     series: chartSeries,
     missingNames,
-    portfoliosPending,
+    portfoliosLoading: portfolioLoading,
   })
   const tableRows = buildTableRows(tableSeries)
   const lastMonth = chartSeries.length
     ? formatUtcMonth(Math.max(...chartSeries.map((item) => item.data.at(-1)!.x)))
     : undefined
   const hasHiddenSeries = chartSeries.some((item) => item.hidden)
-  const showChart = !benchmarkLoading && !benchmarkError && chartSeries.length > 0
+  const chartLoading =
+    benchmarkLoading || (portfolioLoading && chartSeries.length === 0)
+  const showChart = !chartLoading && !benchmarkError && chartSeries.length > 0
 
   return (
     <div className="flex flex-col gap-4">
@@ -310,18 +311,19 @@ function BenchmarkCharts() {
         </p>
         <p className="text-sm text-muted-foreground">
           점선은 시장 벤치마크, 실선은 추천 포트폴리오입니다. 포트폴리오는
-          매월 목표 비중으로 리밸런싱하고 수수료·세금은 반영하지 않습니다.
+          각 전략에 설정된 주기로 목표 비중에 맞춰 리밸런싱하며 수수료·세금은
+          반영하지 않습니다.
         </p>
       </div>
 
       <div className={CHART_AREA_CLASS}>
-        {benchmarkLoading ? (
+        {chartLoading ? (
           <div
             role="status"
             className="h-full w-full rounded-lg bg-muted animate-pulse motion-reduce:animate-none"
           >
             <span className="sr-only">
-              벤치마크 비교 차트를 불러오는 중입니다
+              비교 차트 데이터를 불러오는 중입니다
             </span>
           </div>
         ) : benchmarkError ? (
@@ -347,7 +349,9 @@ function BenchmarkCharts() {
               표시할 데이터가 없습니다
             </h3>
             <p className="text-sm text-muted-foreground">
-              벤치마크와 추천 포트폴리오 데이터를 찾지 못했습니다.
+              {portfolioError
+                ? '벤치마크 데이터를 찾지 못했습니다.'
+                : '벤치마크와 추천 포트폴리오 데이터를 찾지 못했습니다.'}
             </p>
           </div>
         ) : (
@@ -361,6 +365,30 @@ function BenchmarkCharts() {
           />
         )}
       </div>
+
+      {portfolioError && (
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-4 rounded-lg border border-destructive/20 bg-card p-6 text-center"
+        >
+          <div className="flex flex-col gap-1">
+            <h3 className="text-lg font-semibold text-foreground">
+              추천 포트폴리오 데이터를 불러올 수 없습니다
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              잠시 후 다시 시도해 주세요.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={portfolioFetching}
+            onClick={() => refetchPortfolios()}
+          >
+            추천 포트폴리오 다시 시도
+          </Button>
+        </div>
+      )}
 
       {notices.length > 0 && (
         <div className="flex flex-col gap-1">

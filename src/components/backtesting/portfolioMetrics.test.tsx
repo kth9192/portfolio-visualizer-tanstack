@@ -1,0 +1,111 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { FormProvider, useForm } from 'react-hook-form'
+import { TooltipProvider } from '#/components/ui/tooltip'
+import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
+import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
+import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
+import type { BacktestingResultStatus } from './backtestingResultModel'
+import PortfolioMetrics from './portfolioMetrics'
+
+vi.mock('#/lib/hooks/query/useBenchmarks', () => ({
+  default: () => ({ data: [], isError: false }),
+}))
+vi.mock('#/components/chart/lineChart', () => ({
+  default: () => <div role="img" aria-label="백테스트 차트" />,
+}))
+
+const points: PortfolioSimulationMonthData[] = [
+  {
+    yearMonth: '2025-01',
+    portfolioValue: 10000,
+    cumulativeReturn: 0,
+    cumulativeReturnsPercent: 0,
+    monthlyReturn: 0,
+  },
+  {
+    yearMonth: '2025-02',
+    portfolioValue: 11000,
+    cumulativeReturn: 0.1,
+    cumulativeReturnsPercent: 10,
+    monthlyReturn: 0.1,
+  },
+]
+
+function Fixture({
+  status,
+  data = [],
+}: {
+  status: BacktestingResultStatus
+  data?: PortfolioSimulationMonthData[]
+}) {
+  const form = useForm<PortfolioCreateSchemaType>({
+    defaultValues: {
+      name: '검증',
+      initialAmount: 10000,
+      assets: [{ symbol: 'A', weight: 1, shares: 0 }],
+      setting: {
+        startDate: new Date(2025, 0, 1),
+        endDate: new Date(2025, 1, 1),
+        rebalanceFrequency: RebalanceFrequency.MONTHLY,
+      },
+    },
+  })
+  return (
+    <TooltipProvider>
+      <FormProvider {...form}>
+        <PortfolioMetrics
+          portfolioSimulationData={data}
+          chartSeries={[
+            {
+              name: 'Portfolio',
+              data: data.map((point) => ({
+                x: new Date(point.yearMonth).getTime(),
+                y: point.cumulativeReturnsPercent,
+              })),
+            },
+          ]}
+          backtestingStatus={status}
+        />
+      </FormProvider>
+    </TooltipProvider>
+  )
+}
+
+beforeEach(() => vi.stubGlobal('requestAnimationFrame', vi.fn()))
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('백테스트 결과 안내', () => {
+  it('미실행 안내를 조회 후 데이터 없음 안내로 바꾼다', () => {
+    const { rerender } = render(<Fixture status="idle" />)
+    expect(screen.getByText('백테스트 결과가 표시됩니다.')).toBeTruthy()
+    rerender(<Fixture status="empty" />)
+    expect(screen.queryByText('백테스트 결과가 표시됩니다.')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain(
+      '월별 가격 데이터가 없습니다',
+    )
+    expect(screen.queryByRole('heading', { name: '성과 지표' })).toBeNull()
+  })
+
+  it('한 달 가격만 있으면 0 지표와 차트를 표시하지 않는다', () => {
+    render(<Fixture status="insufficient" data={points.slice(0, 1)} />)
+    expect(screen.getByRole('status').textContent).toContain('서로 다른 두 달')
+    expect(screen.queryByRole('heading', { name: '성과 지표' })).toBeNull()
+    expect(screen.queryByRole('img', { name: '백테스트 차트' })).toBeNull()
+  })
+
+  it('기간을 늘려 유효한 결과를 받으면 부족 안내를 지우고 성과를 표시한다', () => {
+    const { rerender } = render(
+      <Fixture status="insufficient" data={points.slice(0, 1)} />,
+    )
+    rerender(<Fixture status="ready" data={points} />)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('heading', { name: '성과 지표' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '백테스트 차트' })).toBeTruthy()
+    expect(screen.getByText('+10.00%')).toBeTruthy()
+  })
+})

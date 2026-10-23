@@ -157,7 +157,7 @@ describe('알림 (13.3b)', () => {
       item('QQQ', 'QQQ', 'benchmark', monthlyData('2025-01', '2026-10', 1)),
       item('three-fund', '3펀드 포트폴리오', 'portfolio', monthlyData('2023-10', '2026-10', 1)),
     ]
-    expect(buildNotices({ series, missingNames: [], portfoliosPending: false })).toEqual([
+    expect(buildNotices({ series, missingNames: [], portfoliosLoading: false })).toEqual([
       '계열마다 시작 달이 다릅니다(가장 이른 2023-10, 가장 늦은 2025-01). 최종 수익률은 같은 기간의 비교가 아닙니다.',
     ])
   })
@@ -167,21 +167,21 @@ describe('알림 (13.3b)', () => {
       item('VTI', 'VTI', 'benchmark', monthlyData('2023-10', '2026-10', 1)),
       item('three-fund', '3펀드 포트폴리오', 'portfolio', monthlyData('2023-10', '2026-10', 1)),
     ]
-    expect(buildNotices({ series, missingNames: [], portfoliosPending: false })).toEqual([])
+    expect(buildNotices({ series, missingNames: [], portfoliosLoading: false })).toEqual([])
   })
 
-  it('N-3: 포트폴리오 준비 안 됨', () => {
-    expect(buildNotices({ series: [], missingNames: [], portfoliosPending: true })).toEqual([
-      '추천 포트폴리오 데이터를 불러오는 중이거나 불러오지 못했습니다. 지금은 벤치마크만 표시합니다.',
+  it('N-3: 포트폴리오 로딩', () => {
+    expect(buildNotices({ series: [], missingNames: [], portfoliosLoading: true })).toEqual([
+      '추천 포트폴리오 데이터를 불러오는 중입니다.',
     ])
   })
 
   it('N-4·N-5: 빈 계열 나열', () => {
     expect(
-      buildNotices({ series: [], missingNames: ['게으른 포트폴리오'], portfoliosPending: false }),
+      buildNotices({ series: [], missingNames: ['게으른 포트폴리오'], portfoliosLoading: false }),
     ).toEqual(['표시할 데이터가 없는 계열: 게으른 포트폴리오'])
     expect(
-      buildNotices({ series: [], missingNames: ['VTI', 'QQQ'], portfoliosPending: false }),
+      buildNotices({ series: [], missingNames: ['VTI', 'QQQ'], portfoliosLoading: false }),
     ).toEqual(['표시할 데이터가 없는 계열: VTI, QQQ'])
   })
 })
