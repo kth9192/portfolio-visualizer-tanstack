@@ -1,44 +1,51 @@
 // components/auth/GoogleSignInButton.tsx
-import { useState } from "react";
-import { Loader2 } from "lucide-react";
-import { authClient } from "#/lib/auth-client";
-import { Button } from "../ui/button";
+import { useState } from 'react'
+import { Loader2 } from 'lucide-react'
+import { authClient } from '#/lib/auth-client'
+import { Button } from '../ui/button'
+import { showToast } from '../toast/customToast'
 
 interface GoogleSignInButtonProps {
-  variant?: "default" | "outline";
-  size?: "sm" | "md" | "lg";
-  disabled?: boolean;
-  callbackUrl?: string;
-  className?: string;
+  variant?: 'default' | 'outline'
+  size?: 'sm' | 'md' | 'lg'
+  disabled?: boolean
+  callbackUrl?: string
+  className?: string
 }
 
 export default function GoogleSignInButton({
-  variant = "default",
-  size = "md",
+  variant = 'default',
+  size = 'md',
   disabled = false,
-  callbackUrl = "/",
-  className = "",
+  callbackUrl = '/',
+  className = '',
 }: GoogleSignInButtonProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false)
 
   const handleSignIn = async () => {
     try {
-      setIsLoading(true);
-      await authClient.signIn.social({
-        provider: "google",
+      setIsLoading(true)
+      const { error } = await authClient.signIn.social({
+        provider: 'google',
         callbackURL: callbackUrl,
-      });
+      })
+
+      // 서버 오류는 값으로 오므로 예외로 바꿔 catch 한 곳에서 처리한다. 성공하면 Google로 이동한다
+      if (error) throw error
     } catch (error) {
-      console.error("구글 로그인 실패", error);
+      console.error(error)
+
+      setIsLoading(false)
+      showToast.error('Google 로그인에 실패했습니다. 다시 시도해 주세요.')
     }
-  };
+  }
 
   // Size variants
   const sizeClasses = {
-    sm: "h-10 px-4 text-sm",
-    md: "h-12 px-6 text-base",
-    lg: "h-14 px-8 text-lg",
-  };
+    sm: 'h-10 px-4 text-sm',
+    md: 'h-12 px-6 text-base',
+    lg: 'h-14 px-8 text-lg',
+  }
 
   // Style variants
   const variantClasses = {
@@ -52,7 +59,7 @@ export default function GoogleSignInButton({
       hover:bg-muted
       focus:ring-2 focus:ring-ring focus:ring-offset-2
     `,
-  };
+  }
 
   return (
     <Button
@@ -102,5 +109,5 @@ export default function GoogleSignInButton({
         </>
       )}
     </Button>
-  );
+  )
 }

@@ -16,11 +16,23 @@ import { twMerge } from 'tailwind-merge'
 import { Button } from './ui/button'
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from './ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
+import { useQueryClient } from '@tanstack/react-query'
+import { showToast } from './toast/customToast'
 
 const NAV_ITEMS = [
   { to: '/' as const, icon: Home, label: '홈', exact: true },
-  { to: '/portfolio' as const, icon: FlaskConical, label: '포트폴리오', exact: false },
-  { to: '/market' as const, icon: BadgeDollarSign, label: '시장 분석', exact: false },
+  {
+    to: '/portfolio' as const,
+    icon: FlaskConical,
+    label: '포트폴리오',
+    exact: false,
+  },
+  {
+    to: '/market' as const,
+    icon: BadgeDollarSign,
+    label: '시장 분석',
+    exact: false,
+  },
 ]
 
 // 검정 사이드바 위 키보드 포커스 링. 전역 ring/50은 대비 1.61:1이라 흰색(21:1, 활성 배경 위 17.8:1)으로 바꾼다
@@ -37,11 +49,25 @@ interface SidebarBodyProps {
 /** 데스크톱 사이드바와 모바일 드로어가 함께 쓰는 메뉴 본문 */
 function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [isSignOuting, setSignOuting] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
   const handleSignOut = async () => {
-    await authClient.signOut()
-    navigate({ to: '/login' })
+    try {
+      setSignOuting(true)
+      const { error } = await authClient.signOut()
+
+      if (error) throw error
+
+      queryClient.clear()
+      navigate({ to: '/login' })
+    } catch (error) {
+      console.error(error)
+
+      setSignOuting(false)
+      showToast.error('로그아웃에 실패했습니다. 다시 시도해 주세요.')
+    }
   }
 
   const isActive = (to: string, exact: boolean) => {
@@ -52,10 +78,12 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
   return (
     <>
       {/* 헤더 */}
-      <div className={twMerge(
-        'flex h-fit items-center mb-8 px-4',
-        isOpen ? 'justify-between' : 'justify-center',
-      )}>
+      <div
+        className={twMerge(
+          'flex h-fit items-center mb-8 px-4',
+          isOpen ? 'justify-between' : 'justify-center',
+        )}
+      >
         {isOpen && (
           <Link
             to="/"
@@ -94,7 +122,11 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />
               )}
               <Icon className="size-5 shrink-0" />
-              {isOpen ? <span>{label}</span> : <span className="sr-only">{label}</span>}
+              {isOpen ? (
+                <span>{label}</span>
+              ) : (
+                <span className="sr-only">{label}</span>
+              )}
             </Link>
           )
           // 접힌 상태에서는 링크 자체를 툴팁 트리거로 써서 마우스·키보드 포커스 모두에서 이름이 뜨게 한다
@@ -119,6 +151,7 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
           FOCUS_RING,
           isOpen ? 'ml-auto mr-2' : 'mx-auto',
         )}
+        disabled={isSignOuting}
         onClick={handleSignOut}
       >
         <LogOutIcon className="size-5" />
@@ -161,7 +194,11 @@ function Gnb() {
               aria-controls="sidebar"
               className={ICON_BUTTON_CLASS}
             >
-              {isOpen ? <PanelLeftClose className="size-5" /> : <PanelLeftOpen className="size-5" />}
+              {isOpen ? (
+                <PanelLeftClose className="size-5" />
+              ) : (
+                <PanelLeftOpen className="size-5" />
+              )}
             </Button>
           }
         />
