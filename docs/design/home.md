@@ -70,7 +70,7 @@
   - 기본 숨김은 `series[].hidden`이 아니라 `chart.events.mounted`의 `hideSeries`로 적용한다. `hidden`은 범례만 흐리게 하고 선은 그렸다(apexcharts 5.11, 브라우저 확인, 원인 미상). options와 series는 같은 의존성으로 함께 바뀌어야 숨김이 유지된다(코드 주석).
   - 툴바·줌 끔, 직선 보간, x축 `yyyy-MM`(UTC), y축 `+50%`/`0%`, 0% 기준선(`--muted-foreground`). 범례 위쪽 왼쪽, 벤치마크에 `(벤치마크)`, 640px 미만 12px.
   - 툴팁: 호버한 월로 값을 찾는다(이전에는 계열 길이가 다르면 다른 달 값이 섞였다). 부호, 값 내림차순, 값 없음 `-` 맨 아래, 숨긴 계열 제외, 값 글자 `text-foreground`, 선 모양 견본, `rounded-lg`.
-  - 부제 2줄(기간 `YYYY-MM ~ YYYY-MM`·월별 누적·첫 달 0%, 점선/실선과 전략별 리밸런싱·수수료 미반영 가정), 차트 아래 알림(빈 계열, 포트폴리오 로딩, 시작 달 다름).
+  - 부제 2줄(기간 `YYYY-MM ~ YYYY-MM`·월별 누적(수정 종가, 배당 재투자 기준)·첫 달 0%, 점선/실선과 전략별 리밸런싱·수수료 미반영 가정), 차트 아래 알림(빈 계열, 포트폴리오 로딩, 시작 달 다름).
   - 상태: 로딩 스켈레톤·오류 카드(`다시 시도`)·빈 카드가 차트와 같은 높이(`h-96 md:h-[28rem]`, 이곳에서만 지정). `role="img"` 래퍼 대신 `chart.accessibility.description`. 「표로 보기」 3열(계열 / 시작 달 / 최종 누적 수익률).
   - 순수 함수는 `benchmarkChartModel.ts`(테스트 30개), 표는 `benchmarkReturnTable.tsx`.
   - 확인: `pnpm check` 통과, 800px·375px 브라우저 확인, gpt-reviewer 재검토 통과(GPT 교차 검토는 codex 연결 실패로 누락, `docs/design-review/h-3/04-review.md`). 오류 상태·Tab 포커스·`<title>` 네이티브 툴팁은 브라우저 미확인.

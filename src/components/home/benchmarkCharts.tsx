@@ -307,7 +307,8 @@ function BenchmarkCharts() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">
-          {period} · 월별 누적 수익률 · 각 선의 첫 달을 0%로 둡니다
+          {period} · 월별 누적 수익률(수정 종가, 배당 재투자 기준) · 각 선의
+          첫 달을 0%로 둡니다
         </p>
         <p className="text-sm text-muted-foreground">
           점선은 시장 벤치마크, 실선은 추천 포트폴리오입니다. 포트폴리오는
