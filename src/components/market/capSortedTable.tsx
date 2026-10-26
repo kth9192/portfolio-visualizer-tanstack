@@ -29,17 +29,19 @@ function CapSortedTable({ stockRankings, hasComparison }: CapSortedTableProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        {/* 화면 폭이 아니라 표가 받은 폭으로 판단한다. 태블릿은 사이드바 때문에 휴대폰 가로보다 좁다 */}
+        <div className="@container rounded-md border">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
                 <TableHead className="w-8">순위</TableHead>
                 <TableHead className="w-16"></TableHead>
                 <TableHead className="w-32">티커</TableHead>
-                <TableHead>종목명</TableHead>
+                {/* 좁으면(48rem 미만) 순위·변동·티커·시가총액만 남긴다. 종목명은 티커 아래로 옮긴다 */}
+                <TableHead className="hidden @3xl:table-cell">종목명</TableHead>
                 <TableHead className="text-right">시가총액</TableHead>
-                <TableHead className="text-right">현재가</TableHead>
-                <TableHead className="text-right">거래량</TableHead>
+                <TableHead className="hidden @3xl:table-cell text-right">현재가</TableHead>
+                <TableHead className="hidden @3xl:table-cell text-right">거래량</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -81,7 +83,8 @@ function CapSortedTable({ stockRankings, hasComparison }: CapSortedTableProps) {
 
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="relative h-8 w-8 rounded-full overflow-hidden border border-border">
+                        {/* 좁으면 시가총액 열이 들어갈 자리를 위해 로고를 뺀다 */}
+                        <div className="relative hidden h-8 w-8 shrink-0 rounded-full overflow-hidden border border-border @3xl:block">
                           {item.logoUrl ? (
                             <img
                               src={item.logoUrl}
@@ -92,19 +95,24 @@ function CapSortedTable({ stockRankings, hasComparison }: CapSortedTableProps) {
                             <div className="w-full h-full bg-muted" />
                           )}
                         </div>
-                        <Badge variant="outline" className="font-mono font-semibold">
-                          {item.symbol}
-                        </Badge>
+                        <div className="flex min-w-0 flex-col items-start gap-0.5">
+                          <Badge variant="outline" className="font-mono font-semibold">
+                            {item.symbol}
+                          </Badge>
+                          <span className="max-w-20 truncate text-xs text-muted-foreground @3xl:hidden">
+                            {item.shortName}
+                          </span>
+                        </div>
                       </div>
                     </TableCell>
 
-                    <TableCell className="font-medium">{item.shortName}</TableCell>
+                    <TableCell className="hidden @3xl:table-cell font-medium">{item.shortName}</TableCell>
 
                     <TableCell className="text-right font-semibold">
                       {formatUsdCompact(item.marketCap)}
                     </TableCell>
 
-                    <TableCell className="text-right">
+                    <TableCell className="hidden @3xl:table-cell text-right">
                       <div className="flex items-center justify-end gap-1 font-semibold">
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                         {/* 금액 표기 규칙(en-US, 소수 둘째 자리)과 맞춘다. $는 아이콘이 대신한다 */}
@@ -115,7 +123,7 @@ function CapSortedTable({ stockRankings, hasComparison }: CapSortedTableProps) {
                       </div>
                     </TableCell>
 
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="hidden @3xl:table-cell text-right font-mono text-sm">
                       {formatWithCommas(item.regularMarketVolume)}
                     </TableCell>
                   </TableRow>

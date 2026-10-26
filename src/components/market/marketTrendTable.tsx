@@ -78,11 +78,15 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
         </p>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        <div className="@container rounded-md border">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
-                <TableHead className="w-32">티커</TableHead>
+                {/* 티커 열은 가로로 스크롤해도 왼쪽에 고정한다. 셀 배경이 불투명해야
+                    뒤로 지나가는 숫자가 비치지 않아서, 행 배경색은 안쪽 div에 다시 칠한다 */}
+                <TableHead className="sticky left-0 z-10 w-32 bg-card p-0 border-r border-border @xl:border-r-0">
+                  <div className="flex h-10 items-center bg-muted/50 px-2">티커</div>
+                </TableHead>
                 <TableHead className="text-right">회전율 변화</TableHead>
                 <TableHead className="text-right">모멘텀 (12-1개월)</TableHead>
                 <TableHead className="text-right">총 수익률 (2년)</TableHead>
@@ -92,9 +96,9 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
               {[...data]
                 .sort((a, b) => a.symbol.localeCompare(b.symbol))
                 .map((item) => (
-                  <TableRow key={item.symbol} className="hover:bg-muted/50 transition-colors">
-                    <TableCell>
-                      <div className="flex items-center gap-2">
+                  <TableRow key={item.symbol} className="group hover:bg-muted/50 transition-colors">
+                    <TableCell className="sticky left-0 z-10 bg-card p-0 border-r border-border @xl:border-r-0">
+                      <div className="flex items-center gap-2 p-2 transition-colors group-hover:bg-muted/50">
                         <div className="relative h-8 w-8 rounded-full overflow-hidden border-2 border-border">
                           {item.logoUrl ? (
                             <img
@@ -106,9 +110,11 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                             <div className="w-full h-full bg-muted" />
                           )}
                         </div>
-                        <div className="flex flex-col">
+                        <div className="flex min-w-0 flex-col">
                           {item.symbol}
-                          <span className="text-xs text-muted-foreground">{item.shortName}</span>
+                          <span className="max-w-24 truncate text-xs text-muted-foreground @xl:max-w-none">
+                            {item.shortName}
+                          </span>
                         </div>
                       </div>
                     </TableCell>
