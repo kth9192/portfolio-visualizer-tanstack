@@ -85,9 +85,16 @@ export class MarketService {
       },
     })
 
+    const prevRankMap = new Map(
+      prevResult.map((prev) => [prev.symbol, Number(prev.rank)]),
+    )
+
     return {
-      current: result.map((item) =>
-        createMarketRanking({
+      current: result.map((item) => {
+        const prevRank = prevRankMap.get(item.symbol)
+        const isNew = prevRank === undefined
+
+        return createMarketRanking({
           id: Number(item.id),
           symbol: item.symbol,
           shortName: item.short_name ?? undefined,
@@ -99,15 +106,11 @@ export class MarketService {
           snapshotDate: item.snapshot_date,
           createdAt: item.created_at,
           logoUrl: item.logo_url ?? undefined,
-          change: prevResult.find((prev) => prev.symbol === item.symbol)
-            ? Number(item.rank) -
-              Number(
-                prevResult.find((prev) => prev.symbol === item.symbol)?.rank,
-              )
-            : 0,
-          isNew: !prevResult.find((prev) => prev.symbol === item.symbol),
-        }),
-      ),
+          // 순위는 숫자가 작을수록 높으므로 양수가 상승이다
+          change: isNew ? 0 : prevRank - Number(item.rank),
+          isNew,
+        })
+      }),
       yesterday: prevResult.map((item) =>
         createMarketRanking({
           id: Number(item.id),
@@ -121,13 +124,9 @@ export class MarketService {
           snapshotDate: item.snapshot_date,
           createdAt: item.created_at,
           logoUrl: item.logo_url ?? undefined,
-          change: prevResult.find((prev) => prev.symbol === item.symbol)
-            ? Number(item.rank) -
-              Number(
-                prevResult.find((prev) => prev.symbol === item.symbol)?.rank,
-              )
-            : 0,
-          isNew: !prevResult.find((prev) => prev.symbol === item.symbol),
+          // 비교 기준이 없는 스냅샷이므로 변동은 계산하지 않는다
+          change: 0,
+          isNew: false,
         }),
       ),
     }
