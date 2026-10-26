@@ -6,6 +6,10 @@ import type {
 } from '#/interface/dto/market'
 import { createMarketRanking } from '#/interface/dto/market'
 import { computeTrendMetrics } from '#/lib/server/marketTrendMetrics'
+import {
+  dropSecondaryShareClasses,
+  rerank,
+} from '#/lib/server/marketShareClasses'
 import type { TrendPoint } from '#/lib/server/marketTrendMetrics'
 import { format, subDays, subYears } from 'date-fns'
 
@@ -42,10 +46,11 @@ export class MarketService {
   // 거래 동향 표의 대상 종목. 순위와 따로 조회해도 같은 최신 스냅샷을 쓴다
   async getLatestSnapshotSymbols() {
     const snapshotDate = await this.requireLatestSnapshotDate()
-    return this.prisma.analyze_ranking.findMany({
+    const items = await this.prisma.analyze_ranking.findMany({
       where: { snapshot_date: snapshotDate },
       select: { symbol: true, short_name: true, logo_url: true },
     })
+    return dropSecondaryShareClasses(items)
   }
 
   // 스냅샷은 수집 시점의 마지막 종가를 담는다. 실행이 자정 전이면 스냅샷 날짜가
@@ -81,7 +86,7 @@ export class MarketService {
     // 수집 첫날처럼 이전 스냅샷이 없으면 순위만 보여 주고 비교는 비운다
     const prevSnapshotDate = await this.getLatestSnapshotDate(snapshotDate)
 
-    const [result, prevResult, asOf, comparedTo] = await Promise.all([
+    const [rawResult, rawPrevResult, asOf, comparedTo] = await Promise.all([
       this.prisma.analyze_ranking.findMany({
         where: { snapshot_date: snapshotDate },
       }),
@@ -94,8 +99,21 @@ export class MarketService {
       prevSnapshotDate ? this.getTradingDate(prevSnapshotDate) : null,
     ])
 
+    // 같은 회사의 다른 주식 종류를 빼고 순위를 다시 매긴다. 전날도 같은 규칙이라야
+    // 빠진 자리 때문에 생기는 가짜 순위 변동이 없다
+    type RankingRow = (typeof rawResult)[number]
+    const normalize = (rows: RankingRow[]) =>
+      rerank(
+        dropSecondaryShareClasses(rows).map(({ rank, ...row }) => ({
+          ...row,
+          rank: Number(rank),
+        })),
+      )
+    const result = normalize(rawResult)
+    const prevResult = normalize(rawPrevResult)
+
     const prevRankMap = new Map(
-      prevResult.map((prev) => [prev.symbol, Number(prev.rank)]),
+      prevResult.map((prev) => [prev.symbol, prev.rank]),
     )
 
     return {
@@ -113,12 +131,12 @@ export class MarketService {
           regularMarketPrice: Number(item.regular_market_price),
           regularMarketVolume: Number(item.regular_market_volume),
           regularTradingValue: Number(item.regular_trading_value),
-          rank: Number(item.rank),
+          rank: item.rank,
           snapshotDate: item.snapshot_date,
           createdAt: item.created_at,
           logoUrl: item.logo_url ?? undefined,
           // 순위는 숫자가 작을수록 높으므로 양수가 상승이다
-          change: prevRank === undefined ? 0 : prevRank - Number(item.rank),
+          change: prevRank === undefined ? 0 : prevRank - item.rank,
           isNew,
         })
       }),
@@ -131,7 +149,7 @@ export class MarketService {
           regularMarketPrice: Number(item.regular_market_price),
           regularMarketVolume: Number(item.regular_market_volume),
           regularTradingValue: Number(item.regular_trading_value),
-          rank: Number(item.rank),
+          rank: item.rank,
           snapshotDate: item.snapshot_date,
           createdAt: item.created_at,
           logoUrl: item.logo_url ?? undefined,
