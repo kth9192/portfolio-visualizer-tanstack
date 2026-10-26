@@ -40,9 +40,10 @@ export const createMarketAnalyzeData = (
 export interface MarketTradingValueTrend {
   symbol: string
   shortName: string | undefined
-  totalReturn2Y: number
-  tradingValueGrowth2Y: number
-  returnValueRatio: number
+  // 2년치 데이터가 없으면 null
+  totalReturn2Y: number | null
+  tradingValueGrowth2Y: number | null
+  returnValueRatio: number | null
 }
 
 export const createMarketTradingValueTrend = (

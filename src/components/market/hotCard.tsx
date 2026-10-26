@@ -7,7 +7,12 @@ interface HotCardProps {
 }
 
 function HotCard({ trendingData }: HotCardProps) {
-  const top3 = [...trendingData]
+  // 2년치 데이터가 없는 종목은 같은 기준으로 비교할 수 없어 뺀다
+  const top3 = trendingData
+    .filter(
+      (item): item is typeof item & { tradingValueGrowth2Y: number } =>
+        item.tradingValueGrowth2Y !== null,
+    )
     .sort((a, b) => b.tradingValueGrowth2Y - a.tradingValueGrowth2Y)
     .slice(0, 3)
 
@@ -26,7 +31,7 @@ function HotCard({ trendingData }: HotCardProps) {
             >
               <div>
                 <span>{item.symbol}</span>
-                {idx !== 2 && <span>,</span>}
+                {idx < top3.length - 1 && <span>,</span>}
               </div>
             </CustomTooltip>
           ))}

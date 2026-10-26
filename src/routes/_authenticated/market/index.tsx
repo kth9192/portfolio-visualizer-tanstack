@@ -60,7 +60,10 @@ function RouteComponent() {
 
         <CapSortedTable stockRankings={stockRankings.current} />
 
-        <MarketTrendTable data={trendingData} />
+        <MarketTrendTable
+          data={trendingData}
+          universeSize={stockRankings.current.length}
+        />
       </div>
 
       <UsTreeMap

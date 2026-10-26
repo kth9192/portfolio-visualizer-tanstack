@@ -13,9 +13,20 @@ import { TrendingUp } from 'lucide-react'
 
 interface MarketTrendTableProps {
   data: MarketTrending[]
+  // 시가총액 순위표의 종목 수. 표 대상이 그 종목들임을 알린다
+  universeSize: number
 }
 
-function MarketTrendTable({ data }: MarketTrendTableProps) {
+// 2년치 가격 데이터가 없어 다른 종목과 같은 기준으로 비교할 수 없는 값
+function InsufficientBadge() {
+  return (
+    <Badge variant="secondary" className="bg-muted text-muted-foreground">
+      데이터 부족
+    </Badge>
+  )
+}
+
+function MarketTrendTable({ data, universeSize }: MarketTrendTableProps) {
   return (
     <Card>
       <CardHeader>
@@ -24,7 +35,7 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
           <CardTitle className="text-2xl">거래 동향 분석 (2년)</CardTitle>
         </div>
         <p className="text-sm text-muted-foreground mt-1">
-          거래대금 증가율과 수익률 기반 분석
+          현재 시가총액 상위 {universeSize}개 종목의 거래대금 증가율과 수익률
         </p>
       </CardHeader>
       <CardContent>
@@ -63,33 +74,41 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                     </TableCell>
 
                     <TableCell className="text-right">
-                      <Badge
-                        variant={item.tradingValueGrowth2Y > 0 ? 'default' : 'secondary'}
-                        className={
-                          item.tradingValueGrowth2Y > 0
-                            ? 'bg-blue-100 text-blue-700'
-                            : 'bg-muted text-muted-foreground'
-                        }
-                      >
-                        {item.tradingValueGrowth2Y > 0 ? '+' : ''}
-                        {item.tradingValueGrowth2Y.toFixed(2)}%
-                      </Badge>
+                      {item.tradingValueGrowth2Y === null ? (
+                        <InsufficientBadge />
+                      ) : (
+                        <Badge
+                          variant={item.tradingValueGrowth2Y > 0 ? 'default' : 'secondary'}
+                          className={
+                            item.tradingValueGrowth2Y > 0
+                              ? 'bg-blue-100 text-blue-700'
+                              : 'bg-muted text-muted-foreground'
+                          }
+                        >
+                          {item.tradingValueGrowth2Y > 0 ? '+' : ''}
+                          {item.tradingValueGrowth2Y.toFixed(2)}%
+                        </Badge>
+                      )}
                     </TableCell>
 
                     <TableCell className="text-right">
-                      <Badge
-                        variant="default"
-                        className={
-                          item.totalReturn2Y > 0
-                            ? 'bg-green-100 text-green-700'
-                            : item.totalReturn2Y < 0
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-muted text-muted-foreground'
-                        }
-                      >
-                        {item.totalReturn2Y > 0 ? '+' : ''}
-                        {item.totalReturn2Y.toFixed(2)}%
-                      </Badge>
+                      {item.totalReturn2Y === null ? (
+                        <InsufficientBadge />
+                      ) : (
+                        <Badge
+                          variant="default"
+                          className={
+                            item.totalReturn2Y > 0
+                              ? 'bg-green-100 text-green-700'
+                              : item.totalReturn2Y < 0
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-muted text-muted-foreground'
+                          }
+                        >
+                          {item.totalReturn2Y > 0 ? '+' : ''}
+                          {item.totalReturn2Y.toFixed(2)}%
+                        </Badge>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -11,6 +11,8 @@ import {
 import type { Decimal } from '@prisma/client/runtime/client'
 import { format, subDays, subYears } from 'date-fns'
 
+const MAX_START_GAP_DAYS = 10
+
 export class MarketService {
   private prisma: PrismaClient
 
@@ -171,6 +173,24 @@ export class MarketService {
         (pre, post) =>
           new Date(pre.date).getTime() - new Date(post.date).getTime(),
       )
+      const shortName =
+        names.find((rawItem) => rawItem.symbol === symbol)?.short_name ?? ''
+
+      // 첫 데이터가 기간 시작보다 늦으면 2년 값으로 비교할 수 없어 비워 둔다.
+      // 시작일이 주말·연휴에 걸려도 첫 거래일이 잡히도록 여유를 둔다.
+      const startGapDays =
+        (sortedData[0].date.getTime() - new Date(startDate).getTime()) /
+        (24 * 60 * 60 * 1000)
+      if (startGapDays > MAX_START_GAP_DAYS) {
+        return createMarketTradingValueTrend({
+          symbol,
+          shortName,
+          totalReturn2Y: null,
+          tradingValueGrowth2Y: null,
+          returnValueRatio: null,
+        })
+      }
+
       const baseData = sortedData.slice(0, 30)
       const recentData = sortedData.slice(-30)
 
@@ -196,8 +216,7 @@ export class MarketService {
 
       return createMarketTradingValueTrend({
         symbol,
-        shortName:
-          names.find((rawItem) => rawItem.symbol === symbol)?.short_name ?? '',
+        shortName,
         totalReturn2Y: Number(totalReturn2Y.toFixed(2)),
         tradingValueGrowth2Y: Number(tradingValueGrowth2Y.toFixed(2)),
         returnValueRatio: Number(returnValueRatio.toFixed(2)),
