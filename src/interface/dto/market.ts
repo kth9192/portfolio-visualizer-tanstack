@@ -1,6 +1,9 @@
 import type { AnalyzeRanking } from './analyze'
 
 export interface MarketRankingResponse {
+  // 미국 거래일(yyyy-MM-dd). 가격 데이터가 없어 알 수 없으면 null
+  asOf: string | null
+  comparedTo: string | null
   current: MarketRanking[]
   yesterday: MarketRanking[]
 }

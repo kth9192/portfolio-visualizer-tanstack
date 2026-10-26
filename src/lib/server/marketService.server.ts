@@ -9,87 +9,66 @@ import {
   createMarketTradingValueTrend,
 } from '#/interface/dto/market'
 import type { Decimal } from '@prisma/client/runtime/client'
-import { format, isWeekend, subDays, subYears } from 'date-fns'
+import { format, subDays, subYears } from 'date-fns'
 
 export class MarketService {
   private prisma: PrismaClient
-
-  private readonly US_MARKET_HOLIDAYS = [
-    '2025-01-01',
-    '2025-01-20',
-    '2025-02-17',
-    '2025-05-26',
-    '2025-07-04',
-    '2025-09-01',
-    '2025-11-27',
-    '2025-12-25',
-  ]
 
   constructor() {
     this.prisma = prisma
   }
 
-  private isMarketClosed(date: Date): boolean {
-    return (
-      isWeekend(date) ||
-      this.US_MARKET_HOLIDAYS.includes(format(date, 'yyyy-MM-dd'))
-    )
-  }
+  // 달력으로 휴장일을 거르지 않고 DB에 있는 스냅샷 날짜를 그대로 쓴다.
+  // 스냅샷은 한국 시간 화~토에 쌓여서 주말을 거르면 금요일 종가를 놓친다.
+  private async getLatestSnapshotDate(before?: Date): Promise<Date> {
+    const latest = await this.prisma.analyze_ranking.findFirst({
+      where: before ? { snapshot_date: { lt: before } } : undefined,
+      orderBy: { snapshot_date: 'desc' },
+      select: { snapshot_date: true },
+    })
 
-  async getAvailableDate(targetDate: Date): Promise<Date> {
-    const MAX_ATTEMPTS = 30
-    let currentDate = targetDate // ✅ 바깥으로 이동
-    let attempts = 0
-
-    while (attempts < MAX_ATTEMPTS) {
-      // Step 1: 주말/공휴일 스킵
-      while (this.isMarketClosed(currentDate)) {
-        currentDate = subDays(currentDate, 1)
-      }
-
-      // Step 2: DB 데이터 확인
-      const dataCount = await this.prisma.analyze_ranking.count({
-        where: { snapshot_date: currentDate },
-      })
-
-      if (dataCount > 0) {
-        console.log(`✅ Data found: ${format(currentDate, 'yyyy-MM-dd')}`)
-        return currentDate
-      }
-
-      // Step 3: 데이터 없으면 하루 전으로
-      console.log(`⚠️ No data: ${format(currentDate, 'yyyy-MM-dd')}`)
-      currentDate = subDays(currentDate, 1)
-      attempts++
+    if (!latest) {
+      throw new Error('No market ranking snapshot found')
     }
 
-    // ✅ 반환값 없을 때 에러 (명시적 처리)
-    throw new Error(
-      `No market data found within ${MAX_ATTEMPTS} days from ${format(
-        targetDate,
-        'yyyy-MM-dd',
-      )}`,
-    )
+    return latest.snapshot_date
   }
 
-  async getUsStockRanking(date = new Date()): Promise<MarketRankingResponse> {
-    const result = await this.prisma.analyze_ranking.findMany({
-      where: { snapshot_date: await this.getAvailableDate(date) },
+  // 스냅샷은 수집일 날짜로 저장되고 그 전 미국 거래일 종가를 담는다.
+  // 수집일보다 앞선 마지막 가격 데이터 날짜를 거래일로 본다.
+  private async getTradingDate(snapshotDate: Date): Promise<string | null> {
+    const latest = await this.prisma.analyze_data.findFirst({
+      where: { date: { lt: snapshotDate } },
+      orderBy: { date: 'desc' },
+      select: { date: true },
     })
 
-    const prevResult = await this.prisma.analyze_ranking.findMany({
-      where: {
-        snapshot_date: await this.getAvailableDate(
-          subDays(await this.getAvailableDate(date), 1),
-        ),
-      },
-    })
+    // @db.Date는 UTC 자정으로 오므로 서버 시간대와 상관없이 날짜 부분만 쓴다
+    return latest ? latest.date.toISOString().slice(0, 10) : null
+  }
+
+  async getUsStockRanking(): Promise<MarketRankingResponse> {
+    const snapshotDate = await this.getLatestSnapshotDate()
+    const prevSnapshotDate = await this.getLatestSnapshotDate(snapshotDate)
+
+    const [result, prevResult, asOf, comparedTo] = await Promise.all([
+      this.prisma.analyze_ranking.findMany({
+        where: { snapshot_date: snapshotDate },
+      }),
+      this.prisma.analyze_ranking.findMany({
+        where: { snapshot_date: prevSnapshotDate },
+      }),
+      this.getTradingDate(snapshotDate),
+      this.getTradingDate(prevSnapshotDate),
+    ])
 
     const prevRankMap = new Map(
       prevResult.map((prev) => [prev.symbol, Number(prev.rank)]),
     )
 
     return {
+      asOf,
+      comparedTo,
       current: result.map((item) => {
         const prevRank = prevRankMap.get(item.symbol)
         const isNew = prevRank === undefined

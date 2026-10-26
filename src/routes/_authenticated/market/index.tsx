@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { format, parseISO } from 'date-fns'
+import { ko } from 'date-fns/locale'
 import { getQueryClient } from '#/lib/queryProvider'
 import { queryKeys } from '#/lib/hooks/query/keys'
 import { getMarketDataFn } from '#/lib/server/functions/market'
@@ -21,6 +23,11 @@ export const Route = createFileRoute('/_authenticated/market/')({
   component: RouteComponent,
 })
 
+// 서버가 yyyy-MM-dd 문자열로 주므로 parseISO로 로컬 날짜를 만들어 시간대 밀림을 피한다
+function formatTradingDate(date: string) {
+  return format(parseISO(date), 'yyyy.MM.dd(EEE)', { locale: ko })
+}
+
 function RouteComponent() {
   const { data } = useQuery({
     queryKey: queryKeys.market.all,
@@ -31,13 +38,18 @@ function RouteComponent() {
   if (!data) return null
 
   const { stockRankings, trendingData } = data
+  const { asOf, comparedTo } = stockRankings
 
   return (
     <PageContainer>
       <div className="space-y-8">
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-bold tracking-tight">시장 분석</h1>
-          <p className="text-muted-foreground">실시간 미국 주식 시장 데이터 및 트렌드 분석</p>
+          <p className="text-muted-foreground">
+            {asOf
+              ? `${formatTradingDate(asOf)} 미국 장 마감 기준${comparedTo ? ` · ${formatTradingDate(comparedTo)} 대비` : ''}`
+              : '기준 거래일을 확인할 수 없습니다'}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
