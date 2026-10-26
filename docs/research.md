@@ -63,6 +63,7 @@
 - `etf_prices_monthly.year_month` 형식은 `"2020-01"` 문자열.
 - `dividend` 필드는 일부 ETF에서 비어 있다. `etf_holdings`·`etf_sector_weights`는 조회되지만 UI에 노출되지 않는다.
 - 호스팅은 Supabase PostgreSQL.
+- 시장 분석의 `analyze_ranking`·`analyze_data`는 별도 저장소 `portfolio-visualizer-cap-tracker`(GitHub Actions, 평일 23:30 UTC 예약)가 넣는다. `snapshot_date`는 실행 시점의 UTC 날짜라서, 제시간에 돌면 거래일과 같고 늦게 돌아 자정을 넘기면 다음 날이 된다(2025-12~2026-03은 대부분 23:40~23:59, 2026-09 이후는 01:30~04:00 UTC 관측). 그래서 거래일은 `snapshot_date`가 아니라 `created_at`으로 정한다(정본: `marketService.server.ts`의 `getTradingDate`). 같은 배치가 2년치 가격을 매번 다시 받기 때문에, 과거 스냅샷 날짜와 같은 날짜의 가격 행이 나중에 생긴다.
 
 ## 스타일 시스템
 

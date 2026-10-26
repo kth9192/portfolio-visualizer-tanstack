@@ -9,6 +9,8 @@ import { computeTrendMetrics } from '#/lib/server/marketTrendMetrics'
 import type { TrendPoint } from '#/lib/server/marketTrendMetrics'
 import { format, subDays, subYears } from 'date-fns'
 
+const MARKET_CLOSE_OFFSET_MS = 21 * 60 * 60 * 1000
+
 export class MarketService {
   private prisma: PrismaClient
 
@@ -17,7 +19,8 @@ export class MarketService {
   }
 
   // 달력으로 휴장일을 거르지 않고 DB에 있는 스냅샷 날짜를 그대로 쓴다.
-  // 스냅샷은 한국 시간 화~토에 쌓여서 주말을 거르면 금요일 종가를 놓친다.
+  // 스냅샷 날짜는 수집 배치(cap-tracker, 평일 23:30 UTC 예약)가 실행된 UTC 날짜다.
+  // 실행이 자정을 넘기면 다음 날(화~토)로 찍혀서, 주말을 거르면 금요일 종가를 놓친다.
   private async getLatestSnapshotDate(before?: Date): Promise<Date | null> {
     const latest = await this.prisma.analyze_ranking.findFirst({
       where: before ? { snapshot_date: { lt: before } } : undefined,
@@ -45,11 +48,26 @@ export class MarketService {
     })
   }
 
-  // 스냅샷은 수집일 날짜로 저장되고 그 전 미국 거래일 종가를 담는다.
-  // 수집일보다 앞선 마지막 가격 데이터 날짜를 거래일로 본다.
+  // 스냅샷은 수집 시점의 마지막 종가를 담는다. 실행이 자정 전이면 스냅샷 날짜가
+  // 거래일과 같고, 넘기면 다음 날이라 스냅샷 날짜만으로는 거래일을 정할 수 없다.
+  // 수집 시각에서 21시간을 빼면 미국 장 마감(동부 16:00 = 20:00~21:00 UTC) 뒤
+  // 다음 장 마감 전까지가 그 거래일 날짜로 모인다. 그 날짜 이하의 마지막 가격
+  // 날짜를 거래일로 본다(2026-10-26 기준 스냅샷 214개의 현재가와 종가로 대조해 모두 일치).
   private async getTradingDate(snapshotDate: Date): Promise<string | null> {
+    const snapshot = await this.prisma.analyze_ranking.findFirst({
+      where: { snapshot_date: snapshotDate },
+      orderBy: { created_at: 'asc' },
+      select: { created_at: true },
+    })
+    if (!snapshot) return null
+
+    const cutoff = new Date(
+      new Date(snapshot.created_at.getTime() - MARKET_CLOSE_OFFSET_MS)
+        .toISOString()
+        .slice(0, 10),
+    )
     const latest = await this.prisma.analyze_data.findFirst({
-      where: { date: { lt: snapshotDate } },
+      where: { date: { lte: cutoff } },
       orderBy: { date: 'desc' },
       select: { date: true },
     })
