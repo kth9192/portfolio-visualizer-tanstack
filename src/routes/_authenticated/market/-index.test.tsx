@@ -72,8 +72,8 @@ const trendData: MarketTrending[] = [
     shortName: 'NVDA',
     logoUrl: '',
     totalReturn2Y: 50,
-    tradingValueGrowth2Y: 10,
-    returnValueRatio: 5,
+    turnoverChange: 10,
+    momentum: 30,
   },
 ]
 
@@ -121,7 +121,7 @@ describe('시장 분석 영역별 상태', () => {
 
     const alert = screen.getByRole('alert')
     expect(alert.textContent).toContain('순위 데이터를 불러올 수 없습니다')
-    expect(screen.getByText('거래 동향 분석 (2년)')).toBeTruthy()
+    expect(screen.getByText('거래 동향')).toBeTruthy()
     expect(screen.queryByText('미국 시장 시가총액 순위')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))

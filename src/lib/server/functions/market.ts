@@ -15,20 +15,20 @@ export const getMarketTrendFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<MarketTrending[]> => {
     const marketService = createMarketService()
     const snapshotItems = await marketService.getLatestSnapshotSymbols()
-    const rawTrending = await marketService.getTradingVolumeTrending(
+    const metrics = await marketService.getTrendMetrics(
       snapshotItems.map((item) => item.symbol),
     )
 
     // 가격 데이터가 아예 없는 종목도 '데이터 부족'으로 남겨 표 대상 수를 순위와 맞춘다
     return snapshotItems.map((item) => {
-      const trend = rawTrending.find((raw) => raw.symbol === item.symbol)
+      const metric = metrics.find((raw) => raw.symbol === item.symbol)
       return {
         symbol: item.symbol,
-        shortName: item.short_name ?? trend?.shortName,
+        shortName: item.short_name ?? undefined,
         logoUrl: item.logo_url ?? '',
-        totalReturn2Y: trend?.totalReturn2Y ?? null,
-        tradingValueGrowth2Y: trend?.tradingValueGrowth2Y ?? null,
-        returnValueRatio: trend?.returnValueRatio ?? null,
+        totalReturn2Y: metric?.totalReturn2Y ?? null,
+        turnoverChange: metric?.turnoverChange ?? null,
+        momentum: metric?.momentum ?? null,
       }
     })
   },

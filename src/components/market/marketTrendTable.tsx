@@ -15,11 +15,47 @@ interface MarketTrendTableProps {
   data: MarketTrending[]
 }
 
-// 2년치 가격 데이터가 없어 다른 종목과 같은 기준으로 비교할 수 없는 값
+// 기간만큼의 가격 데이터가 없어 다른 종목과 같은 기준으로 비교할 수 없는 값
 function InsufficientBadge() {
   return (
     <Badge variant="secondary" className="bg-muted text-muted-foreground">
       데이터 부족
+    </Badge>
+  )
+}
+
+const formatPercent = (value: number) =>
+  `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
+
+// 거래 활발도는 방향(상승·하락)이 아니므로 증가만 파란색으로 강조한다
+function TurnoverBadge({ value }: { value: number | null }) {
+  if (value === null) return <InsufficientBadge />
+  return (
+    <Badge
+      variant={value > 0 ? 'default' : 'secondary'}
+      className={
+        value > 0 ? 'bg-blue-100 text-blue-700' : 'bg-muted text-muted-foreground'
+      }
+    >
+      {formatPercent(value)}
+    </Badge>
+  )
+}
+
+function ReturnBadge({ value }: { value: number | null }) {
+  if (value === null) return <InsufficientBadge />
+  return (
+    <Badge
+      variant="default"
+      className={
+        value > 0
+          ? 'bg-green-100 text-green-700'
+          : value < 0
+            ? 'bg-red-100 text-red-700'
+            : 'bg-muted text-muted-foreground'
+      }
+    >
+      {formatPercent(value)}
     </Badge>
   )
 }
@@ -30,10 +66,15 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <TrendingUp className="h-5 w-5" />
-          <CardTitle className="text-2xl">거래 동향 분석 (2년)</CardTitle>
+          <CardTitle className="text-2xl">거래 동향</CardTitle>
         </div>
         <p className="text-sm text-muted-foreground mt-1">
-          현재 시가총액 상위 {data.length}개 종목의 거래대금 증가율과 수익률
+          현재 시가총액 상위 {data.length}개 종목의 지금까지 거래·가격 흐름을
+          요약한 참고 지표입니다.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          회전율 변화는 최근 3개월 평균 회전율을 1년 평균과 비교한 값이고,
+          모멘텀은 최근 1개월을 뺀 12개월 수익률입니다.
         </p>
       </CardHeader>
       <CardContent>
@@ -42,8 +83,9 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
             <TableHeader>
               <TableRow className="bg-muted/50">
                 <TableHead className="w-32">티커</TableHead>
-                <TableHead className="text-right">거래대금 증가율</TableHead>
-                <TableHead className="text-right">총 수익률 (2년간)</TableHead>
+                <TableHead className="text-right">회전율 변화</TableHead>
+                <TableHead className="text-right">모멘텀 (12-1개월)</TableHead>
+                <TableHead className="text-right">총 수익률 (2년)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -72,41 +114,15 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                     </TableCell>
 
                     <TableCell className="text-right">
-                      {item.tradingValueGrowth2Y === null ? (
-                        <InsufficientBadge />
-                      ) : (
-                        <Badge
-                          variant={item.tradingValueGrowth2Y > 0 ? 'default' : 'secondary'}
-                          className={
-                            item.tradingValueGrowth2Y > 0
-                              ? 'bg-blue-100 text-blue-700'
-                              : 'bg-muted text-muted-foreground'
-                          }
-                        >
-                          {item.tradingValueGrowth2Y > 0 ? '+' : ''}
-                          {item.tradingValueGrowth2Y.toFixed(2)}%
-                        </Badge>
-                      )}
+                      <TurnoverBadge value={item.turnoverChange} />
                     </TableCell>
 
                     <TableCell className="text-right">
-                      {item.totalReturn2Y === null ? (
-                        <InsufficientBadge />
-                      ) : (
-                        <Badge
-                          variant="default"
-                          className={
-                            item.totalReturn2Y > 0
-                              ? 'bg-green-100 text-green-700'
-                              : item.totalReturn2Y < 0
-                                ? 'bg-red-100 text-red-700'
-                                : 'bg-muted text-muted-foreground'
-                          }
-                        >
-                          {item.totalReturn2Y > 0 ? '+' : ''}
-                          {item.totalReturn2Y.toFixed(2)}%
-                        </Badge>
-                      )}
+                      <ReturnBadge value={item.momentum} />
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <ReturnBadge value={item.totalReturn2Y} />
                     </TableCell>
                   </TableRow>
                 ))}

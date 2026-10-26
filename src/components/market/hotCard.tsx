@@ -7,13 +7,14 @@ interface HotCardProps {
 }
 
 function HotCard({ trendingData }: HotCardProps) {
-  // 2년치 데이터가 없는 종목은 같은 기준으로 비교할 수 없어 뺀다
+  // 1년치 데이터가 없는 종목은 같은 기준으로 비교할 수 없어 뺀다.
+  // 회전율이 줄어든 종목은 '증가'로 보여 주지 않는다
   const top3 = trendingData
     .filter(
-      (item): item is typeof item & { tradingValueGrowth2Y: number } =>
-        item.tradingValueGrowth2Y !== null,
+      (item): item is typeof item & { turnoverChange: number } =>
+        item.turnoverChange !== null && item.turnoverChange > 0,
     )
-    .sort((a, b) => b.tradingValueGrowth2Y - a.tradingValueGrowth2Y)
+    .sort((a, b) => b.turnoverChange - a.turnoverChange)
     .slice(0, 3)
 
   return (
@@ -37,7 +38,7 @@ function HotCard({ trendingData }: HotCardProps) {
             </CustomTooltip>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground mt-1">거래대금 증가율 상위 3위</p>
+        <p className="text-xs text-muted-foreground mt-1">최근 3개월 회전율 증가 상위 종목(최대 3개)</p>
       </CardContent>
     </Card>
   )

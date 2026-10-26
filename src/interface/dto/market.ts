@@ -37,23 +37,17 @@ export const createMarketAnalyzeData = (
   data: MarketAnalyzeData,
 ): MarketAnalyzeData => ({ ...data })
 
-export interface MarketTradingValueTrend {
+// 퍼센트 단위. 해당 기간 데이터가 없으면 null
+export interface MarketTrendMetrics {
   symbol: string
-  shortName: string | undefined
-  // 2년치 데이터가 없으면 null
   totalReturn2Y: number | null
-  tradingValueGrowth2Y: number | null
-  returnValueRatio: number | null
+  // 최근 3개월 평균 회전율의 1년 평균 대비 변화
+  turnoverChange: number | null
+  // 최근 1개월을 뺀 12개월 수익률
+  momentum: number | null
 }
 
-export const createMarketTradingValueTrend = (
-  data: MarketTradingValueTrend,
-): MarketTradingValueTrend => ({ ...data })
-
-export interface MarketTrending extends MarketTradingValueTrend {
+export interface MarketTrending extends MarketTrendMetrics {
+  shortName: string | undefined
   logoUrl: string
 }
-
-export const createMarketTrending = (data: MarketTrending): MarketTrending => ({
-  ...data,
-})

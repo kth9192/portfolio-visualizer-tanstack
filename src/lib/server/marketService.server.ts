@@ -2,16 +2,12 @@ import type { PrismaClient } from '#/generated/prisma/client'
 import { prisma } from '#/lib/prisma'
 import type {
   MarketRankingResponse,
-  MarketTradingValueTrend,
+  MarketTrendMetrics,
 } from '#/interface/dto/market'
-import {
-  createMarketRanking,
-  createMarketTradingValueTrend,
-} from '#/interface/dto/market'
-import type { Decimal } from '@prisma/client/runtime/client'
+import { createMarketRanking } from '#/interface/dto/market'
+import { computeTrendMetrics } from '#/lib/server/marketTrendMetrics'
+import type { TrendPoint } from '#/lib/server/marketTrendMetrics'
 import { format, subDays, subYears } from 'date-fns'
-
-const MAX_START_GAP_DAYS = 10
 
 export class MarketService {
   private prisma: PrismaClient
@@ -129,116 +125,37 @@ export class MarketService {
     }
   }
 
-  async getTradingVolumeTrending(
-    symbols: string[],
-  ): Promise<MarketTradingValueTrend[]> {
-    const startDate = format(subYears(new Date(), 2), 'yyyy-MM-dd')
-    const endDate = format(subDays(new Date(), 1), 'yyyy-MM-dd')
-
-    const names = await this.prisma.analyze_ranking.findMany({
-      where: {
-        snapshot_date: {
-          gte: new Date(startDate),
-          lte: new Date(endDate),
-        },
-      },
-      select: {
-        short_name: true,
-        symbol: true,
-      },
-    })
+  async getTrendMetrics(symbols: string[]): Promise<MarketTrendMetrics[]> {
+    // 서버 시간대와 상관없이 날짜만 비교하도록 yyyy-MM-dd로 잘라 UTC 자정으로 만든다
+    const toDate = (date: Date) => new Date(format(date, 'yyyy-MM-dd'))
+    const today = new Date()
+    const twoYearStart = toDate(subYears(today, 2))
+    const oneYearStart = toDate(subYears(today, 1))
 
     const rawData = await this.prisma.analyze_data.findMany({
       where: {
         symbol: { in: symbols },
-        date: {
-          gte: new Date(startDate),
-          lte: new Date(endDate),
-        },
+        date: { gte: twoYearStart, lte: toDate(subDays(today, 1)) },
       },
-      select: {
-        symbol: true,
-        date: true,
-        close: true,
-        adjclose: true,
-        trading_value: true,
-      },
+      select: { symbol: true, date: true, adjclose: true, volume: true },
       orderBy: [{ symbol: 'asc' }, { date: 'asc' }],
     })
 
-    type MarketDataPoint = {
-      symbol: string
-      date: Date
-      close: Decimal | null
-      adjclose: Decimal | null
-      trading_value: Decimal
+    const pointsBySymbol = new Map<string, TrendPoint[]>()
+    for (const item of rawData) {
+      if (item.adjclose === null) continue
+      const points = pointsBySymbol.get(item.symbol) ?? []
+      points.push({
+        date: item.date,
+        adjclose: Number(item.adjclose),
+        volume: Number(item.volume),
+      })
+      pointsBySymbol.set(item.symbol, points)
     }
 
-    const metricsMap = new Map<string, MarketDataPoint[]>()
-
-    rawData.forEach((item) => {
-      if (item.adjclose === null) return
-      if (!metricsMap.has(item.symbol)) {
-        metricsMap.set(item.symbol, [])
-      }
-      metricsMap.get(item.symbol)!.push(item)
-    })
-
-    const results = Array.from(metricsMap.entries()).map(([symbol, data]) => {
-      const sortedData = data.sort(
-        (pre, post) =>
-          new Date(pre.date).getTime() - new Date(post.date).getTime(),
-      )
-      const shortName =
-        names.find((rawItem) => rawItem.symbol === symbol)?.short_name ?? ''
-
-      // 첫 데이터가 기간 시작보다 늦으면 2년 값으로 비교할 수 없어 비워 둔다.
-      // 시작일이 주말·연휴에 걸려도 첫 거래일이 잡히도록 여유를 둔다.
-      const startGapDays =
-        (sortedData[0].date.getTime() - new Date(startDate).getTime()) /
-        (24 * 60 * 60 * 1000)
-      if (startGapDays > MAX_START_GAP_DAYS) {
-        return createMarketTradingValueTrend({
-          symbol,
-          shortName,
-          totalReturn2Y: null,
-          tradingValueGrowth2Y: null,
-          returnValueRatio: null,
-        })
-      }
-
-      const baseData = sortedData.slice(0, 30)
-      const recentData = sortedData.slice(-30)
-
-      // 수익률
-      const startPrice = Number(sortedData[0].adjclose)
-      const endPrice = Number(sortedData[sortedData.length - 1].adjclose)
-      const totalReturn2Y = ((endPrice - startPrice) / startPrice) * 100
-
-      // 거래대금 증가율
-      const recentAvg =
-        recentData.reduce((acc, item) => acc + Number(item.trading_value), 0) /
-        recentData.length
-      const baseAvg =
-        baseData.reduce((acc, item) => acc + Number(item.trading_value), 0) /
-        baseData.length
-      const tradingValueGrowth2Y = ((recentAvg - baseAvg) / baseAvg) * 100
-
-      // 수익률/거래대금 증가율
-      // > 1.0: 관심대비 가격 상승
-      // < 1.0: 관심대비 덜 오른 가격
-      const returnValueRatio =
-        tradingValueGrowth2Y !== 0 ? totalReturn2Y / tradingValueGrowth2Y : 0
-
-      return createMarketTradingValueTrend({
-        symbol,
-        shortName,
-        totalReturn2Y: Number(totalReturn2Y.toFixed(2)),
-        tradingValueGrowth2Y: Number(tradingValueGrowth2Y.toFixed(2)),
-        returnValueRatio: Number(returnValueRatio.toFixed(2)),
-      })
-    })
-
-    return results
+    return Array.from(pointsBySymbol.entries()).map(([symbol, points]) => ({
+      symbol,
+      ...computeTrendMetrics(points, twoYearStart, oneYearStart),
+    }))
   }
 }
