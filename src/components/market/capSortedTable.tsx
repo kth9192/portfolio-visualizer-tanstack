@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
-import { formatWithCommas } from '#/lib/utils'
+import { formatUsdCompact, formatWithCommas } from '#/lib/utils'
 import { BarChart3, DollarSign, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 
@@ -35,6 +35,7 @@ function CapSortedTable({ stockRankings }: CapSortedTableProps) {
                 <TableHead className="w-16"></TableHead>
                 <TableHead className="w-32">티커</TableHead>
                 <TableHead>종목명</TableHead>
+                <TableHead className="text-right">시가총액</TableHead>
                 <TableHead className="text-right">현재가</TableHead>
                 <TableHead className="text-right">거래량</TableHead>
               </TableRow>
@@ -96,6 +97,10 @@ function CapSortedTable({ stockRankings }: CapSortedTableProps) {
                     </TableCell>
 
                     <TableCell className="font-medium">{item.shortName}</TableCell>
+
+                    <TableCell className="text-right font-semibold">
+                      {formatUsdCompact(item.marketCap)}
+                    </TableCell>
 
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1 font-semibold">

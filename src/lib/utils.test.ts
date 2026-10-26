@@ -4,6 +4,7 @@ import {
   formatSignedPercent,
   formatSignedUsd,
   formatUsd,
+  formatUsdCompact,
 } from './utils'
 
 // 입출력 예시는 docs/design-review/h-2/04-designer.md 9절 표(F·S·P 행)와 같다.
@@ -28,6 +29,23 @@ describe('formatUsd', () => {
     expect(formatUsd(null)).toBe('-')
     expect(formatUsd(NaN)).toBe('-')
     expect(formatUsd(Infinity)).toBe('-')
+  })
+})
+
+describe('formatUsdCompact', () => {
+  it.each([
+    [4851234567890, '$4.85T'],
+    [419885514752, '$419.89B'],
+    [999995000000, '$1.00T'],
+    [950000000, '$950.00M'],
+  ])('%d → %s', (input, expected) => {
+    expect(formatUsdCompact(input)).toBe(expected)
+  })
+
+  it('값이 없으면 -', () => {
+    expect(formatUsdCompact(undefined)).toBe('-')
+    expect(formatUsdCompact(null)).toBe('-')
+    expect(formatUsdCompact(NaN)).toBe('-')
   })
 })
 

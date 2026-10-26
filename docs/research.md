@@ -74,7 +74,7 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - **등급 표시는 의미색을 쓰지 않는다**: 위험도 같은 등급에는 green/red/`destructive`를 쓰지 않고, 중립 outline 배지와 모양(점 게이지)으로 단계를 나타낸다(`decisions.md` 2026-10-20).
 - **안내 상자**: 새 Alert 컴포넌트 없이 `div role="note"` + `bg-muted rounded-lg px-4 py-3 text-sm text-foreground` + lucide `Info`(`size-4`, `aria-hidden`)를 쓴다(Home 게스트 안내).
 - **비중 표기**: `60%`·`12.5%`(소수 최대 1자리, 부호 없음). 정본은 `src/components/home/portfolioPresetsModel.ts`의 `formatWeightPercent`와 그 테스트다. 지금은 Home 추천 포트폴리오에만 적용돼 있다.
-- **금액·퍼센트 표기**: `$1,234.50` / `+$7.82` / `-$0.01` / `$0.00` / `+1.21%`. 반올림해 0이면 부호 없음. 규칙의 정본은 `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`와 그 테스트다. 지금은 Home(시장 현황, 내 포트폴리오 평가액)에만 적용돼 있다.
+- **금액·퍼센트 표기**: `$1,234.50` / `+$7.82` / `-$0.01` / `$0.00` / `+1.21%`. 반올림해 0이면 부호 없음. 시가총액처럼 큰 금액은 `$4.85T`·`$419.89B`로 줄인다. 규칙의 정본은 `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`·`formatUsdCompact`와 그 테스트다. 지금은 Home(시장 현황, 내 포트폴리오 평가액)과 시장 분석 시가총액 열에만 적용돼 있다.
 - **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
 - **기계 강제: `scripts/design-check.mjs`** — `src/`의 무채색 하드코딩(`white`·`black`·`gray`/`slate`/`zinc`/`neutral`/`stone`), `.tsx`의 `style={{`, Pretendard 외 `font-family`. 의미색과 문자열 HTML의 `style="..."`(차트 툴팁)은 보지 않는다. 예외는 스크립트의 `EXCEPTIONS`에만 두고 여기에 이유를 적는다:
   - `ui/dialog.tsx`의 `bg-black/50` — 모달 스크림. 토큰은 모드에 따라 뒤집혀서 쓸 수 없다.

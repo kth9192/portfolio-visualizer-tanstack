@@ -58,6 +58,18 @@ export const formatUsd = (value: number | null | undefined): string => {
   return `${getSign(value, absText) === '-' ? '-' : ''}$${absText}`
 }
 
+const compactTwoDecimals = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+// 시가총액처럼 큰 금액: $4.85T, $419.89B, 값이 없으면 '-'
+export const formatUsdCompact = (value: number | null | undefined): string => {
+  if (!isFiniteNumber(value)) return '-'
+  return `${value < 0 ? '-' : ''}$${compactTwoDecimals.format(Math.abs(value))}`
+}
+
 // +$7.82, -$0.01, 0이면 $0.00
 export const formatSignedUsd = (value: number | null | undefined): string => {
   if (!isFiniteNumber(value)) return '-'
