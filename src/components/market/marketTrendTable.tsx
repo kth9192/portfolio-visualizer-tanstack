@@ -13,8 +13,6 @@ import { TrendingUp } from 'lucide-react'
 
 interface MarketTrendTableProps {
   data: MarketTrending[]
-  // 시가총액 순위표의 종목 수. 표 대상이 그 종목들임을 알린다
-  universeSize: number
 }
 
 // 2년치 가격 데이터가 없어 다른 종목과 같은 기준으로 비교할 수 없는 값
@@ -26,7 +24,7 @@ function InsufficientBadge() {
   )
 }
 
-function MarketTrendTable({ data, universeSize }: MarketTrendTableProps) {
+function MarketTrendTable({ data }: MarketTrendTableProps) {
   return (
     <Card>
       <CardHeader>
@@ -35,7 +33,7 @@ function MarketTrendTable({ data, universeSize }: MarketTrendTableProps) {
           <CardTitle className="text-2xl">거래 동향 분석 (2년)</CardTitle>
         </div>
         <p className="text-sm text-muted-foreground mt-1">
-          현재 시가총액 상위 {universeSize}개 종목의 거래대금 증가율과 수익률
+          현재 시가총액 상위 {data.length}개 종목의 거래대금 증가율과 수익률
         </p>
       </CardHeader>
       <CardContent>

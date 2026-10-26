@@ -25,5 +25,7 @@ export const queryKeys = {
   },
   market: {
     all: ['market'] as const,
+    ranking: () => [...queryKeys.market.all, 'ranking'] as const,
+    trend: () => [...queryKeys.market.all, 'trend'] as const,
   },
 }

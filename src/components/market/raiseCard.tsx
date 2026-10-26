@@ -6,9 +6,11 @@ import CardTicker from './cardTicker'
 
 interface RaiseCardProps {
   stockRankings: MarketRanking[]
+  // 이전 스냅샷이 없으면 순위 변동을 계산할 수 없다
+  hasComparison: boolean
 }
 
-function RaiseCard({ stockRankings }: RaiseCardProps) {
+function RaiseCard({ stockRankings, hasComparison }: RaiseCardProps) {
   const raisedStocks = useMemo(
     () => stockRankings.filter((item) => item.change > 0),
     [stockRankings],
@@ -22,11 +24,17 @@ function RaiseCard({ stockRankings }: RaiseCardProps) {
       </CardHeader>
       <CardContent className="flex flex-col justify-between h-full">
         <div className="flex flex-wrap gap-2">
-          {raisedStocks.length > 0
-            ? raisedStocks.map((item) => (
-                <CardTicker key={`raised-${item.symbol}`} item={item} />
-              ))
-            : '-'}
+          {!hasComparison ? (
+            <span className="text-sm text-muted-foreground">
+              비교할 이전 데이터가 없습니다
+            </span>
+          ) : raisedStocks.length > 0 ? (
+            raisedStocks.map((item) => (
+              <CardTicker key={`raised-${item.symbol}`} item={item} />
+            ))
+          ) : (
+            '-'
+          )}
         </div>
         <p className="text-xs text-muted-foreground mt-auto">
           전체 {raisedStocks.length}개 중

@@ -1,10 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { ko } from 'date-fns/locale'
 import { getQueryClient } from '#/lib/queryProvider'
-import { queryKeys } from '#/lib/hooks/query/keys'
-import { getMarketDataFn } from '#/lib/server/functions/market'
+import useMarketRanking, {
+  marketRankingQuery,
+} from '#/lib/hooks/query/useMarketRanking'
+import useMarketTrend, {
+  marketTrendQuery,
+} from '#/lib/hooks/query/useMarketTrend'
 import PageContainer from '#/components/container/pageContainer'
 import RaiseCard from '#/components/market/raiseCard'
 import LowerCard from '#/components/market/lowerCard'
@@ -12,14 +15,18 @@ import HotCard from '#/components/market/hotCard'
 import CapSortedTable from '#/components/market/capSortedTable'
 import MarketTrendTable from '#/components/market/marketTrendTable'
 import UsTreeMap from '#/components/market/usTreeMap'
+import { SectionError, SectionLoading } from '#/components/market/sectionStatus'
 
 export const Route = createFileRoute('/_authenticated/market/')({
   head: () => ({ meta: [{ title: '시장 분석 | Portfolio Visualizer' }] }),
-  loader: () =>
-    getQueryClient().ensureQueryData({
-      queryKey: queryKeys.market.all,
-      queryFn: getMarketDataFn,
-    }),
+  // 실패해도 라우트 오류 화면 대신 영역별 오류 상태로 보여 준다
+  loader: async () => {
+    const queryClient = getQueryClient()
+    await Promise.allSettled([
+      queryClient.ensureQueryData(marketRankingQuery),
+      queryClient.ensureQueryData(marketTrendQuery),
+    ])
+  },
   component: RouteComponent,
 })
 
@@ -29,16 +36,12 @@ function formatTradingDate(date: string) {
 }
 
 function RouteComponent() {
-  const { data } = useQuery({
-    queryKey: queryKeys.market.all,
-    queryFn: getMarketDataFn,
-    staleTime: 1000 * 60 * 5,
-  })
+  const ranking = useMarketRanking()
+  const trend = useMarketTrend()
 
-  if (!data) return null
-
-  const { stockRankings, trendingData } = data
-  const { asOf, comparedTo } = stockRankings
+  const rankingData = ranking.data
+  const trendData = trend.data
+  const hasComparison = (rankingData?.yesterday.length ?? 0) > 0
 
   return (
     <PageContainer>
@@ -46,30 +49,96 @@ function RouteComponent() {
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-bold tracking-tight">시장 분석</h1>
           <p className="text-muted-foreground">
-            {asOf
-              ? `${formatTradingDate(asOf)} 미국 장 마감 기준${comparedTo ? ` · ${formatTradingDate(comparedTo)} 대비` : ''}`
-              : '기준 거래일을 확인할 수 없습니다'}
+            {rankingData
+              ? rankingData.asOf
+                ? `${formatTradingDate(rankingData.asOf)} 미국 장 마감 기준${rankingData.comparedTo ? ` · ${formatTradingDate(rankingData.comparedTo)} 대비` : ''}`
+                : '기준 거래일을 확인할 수 없습니다'
+              : ranking.isPending
+                ? '기준 거래일을 불러오는 중입니다'
+                : '기준 거래일을 확인할 수 없습니다'}
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <RaiseCard stockRankings={stockRankings.current} />
-          <LowerCard stockRankings={stockRankings.current} />
-          <HotCard trendingData={trendingData} />
+          {rankingData ? (
+            <>
+              <RaiseCard
+                stockRankings={rankingData.current}
+                hasComparison={hasComparison}
+              />
+              <LowerCard
+                stockRankings={rankingData.current}
+                hasComparison={hasComparison}
+              />
+            </>
+          ) : ranking.isPending ? (
+            <>
+              <SectionLoading
+                label="상승 종목을 불러오는 중입니다"
+                className="min-h-36"
+              />
+              <SectionLoading
+                label="하락 종목을 불러오는 중입니다"
+                className="min-h-36"
+              />
+            </>
+          ) : (
+            <SectionError
+              title="순위 데이터를 불러올 수 없습니다"
+              onRetry={() => ranking.refetch()}
+              className="md:col-span-2"
+            />
+          )}
+
+          {trendData ? (
+            <HotCard trendingData={trendData} />
+          ) : trend.isPending ? (
+            <SectionLoading
+              label="HOT 종목을 불러오는 중입니다"
+              className="min-h-36"
+            />
+          ) : (
+            <SectionError
+              title="HOT 종목을 불러올 수 없습니다"
+              onRetry={() => trend.refetch()}
+            />
+          )}
         </div>
 
-        <CapSortedTable stockRankings={stockRankings.current} />
+        {/* 순위 오류는 위 카드 자리에서 한 번만 알린다 */}
+        {rankingData ? (
+          <CapSortedTable
+            stockRankings={rankingData.current}
+            hasComparison={hasComparison}
+          />
+        ) : ranking.isPending ? (
+          <SectionLoading
+            label="시가총액 순위를 불러오는 중입니다"
+            className="h-96"
+          />
+        ) : null}
 
-        <MarketTrendTable
-          data={trendingData}
-          universeSize={stockRankings.current.length}
-        />
+        {trendData ? (
+          <MarketTrendTable data={trendData} />
+        ) : trend.isPending ? (
+          <SectionLoading
+            label="거래 동향을 불러오는 중입니다"
+            className="h-96"
+          />
+        ) : (
+          <SectionError
+            title="거래 동향 데이터를 불러올 수 없습니다"
+            onRetry={() => trend.refetch()}
+          />
+        )}
       </div>
 
-      <UsTreeMap
-        stockRankings={stockRankings.current}
-        yesterdayRankings={stockRankings.yesterday}
-      />
+      {rankingData && (
+        <UsTreeMap
+          stockRankings={rankingData.current}
+          yesterdayRankings={rankingData.yesterday}
+        />
+      )}
     </PageContainer>
   )
 }

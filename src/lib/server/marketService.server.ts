@@ -22,18 +22,31 @@ export class MarketService {
 
   // 달력으로 휴장일을 거르지 않고 DB에 있는 스냅샷 날짜를 그대로 쓴다.
   // 스냅샷은 한국 시간 화~토에 쌓여서 주말을 거르면 금요일 종가를 놓친다.
-  private async getLatestSnapshotDate(before?: Date): Promise<Date> {
+  private async getLatestSnapshotDate(before?: Date): Promise<Date | null> {
     const latest = await this.prisma.analyze_ranking.findFirst({
       where: before ? { snapshot_date: { lt: before } } : undefined,
       orderBy: { snapshot_date: 'desc' },
       select: { snapshot_date: true },
     })
 
-    if (!latest) {
+    return latest?.snapshot_date ?? null
+  }
+
+  private async requireLatestSnapshotDate(): Promise<Date> {
+    const snapshotDate = await this.getLatestSnapshotDate()
+    if (!snapshotDate) {
       throw new Error('No market ranking snapshot found')
     }
+    return snapshotDate
+  }
 
-    return latest.snapshot_date
+  // 거래 동향 표의 대상 종목. 순위와 따로 조회해도 같은 최신 스냅샷을 쓴다
+  async getLatestSnapshotSymbols() {
+    const snapshotDate = await this.requireLatestSnapshotDate()
+    return this.prisma.analyze_ranking.findMany({
+      where: { snapshot_date: snapshotDate },
+      select: { symbol: true, short_name: true, logo_url: true },
+    })
   }
 
   // 스냅샷은 수집일 날짜로 저장되고 그 전 미국 거래일 종가를 담는다.
@@ -50,18 +63,21 @@ export class MarketService {
   }
 
   async getUsStockRanking(): Promise<MarketRankingResponse> {
-    const snapshotDate = await this.getLatestSnapshotDate()
+    const snapshotDate = await this.requireLatestSnapshotDate()
+    // 수집 첫날처럼 이전 스냅샷이 없으면 순위만 보여 주고 비교는 비운다
     const prevSnapshotDate = await this.getLatestSnapshotDate(snapshotDate)
 
     const [result, prevResult, asOf, comparedTo] = await Promise.all([
       this.prisma.analyze_ranking.findMany({
         where: { snapshot_date: snapshotDate },
       }),
-      this.prisma.analyze_ranking.findMany({
-        where: { snapshot_date: prevSnapshotDate },
-      }),
+      prevSnapshotDate
+        ? this.prisma.analyze_ranking.findMany({
+            where: { snapshot_date: prevSnapshotDate },
+          })
+        : [],
       this.getTradingDate(snapshotDate),
-      this.getTradingDate(prevSnapshotDate),
+      prevSnapshotDate ? this.getTradingDate(prevSnapshotDate) : null,
     ])
 
     const prevRankMap = new Map(
@@ -73,7 +89,7 @@ export class MarketService {
       comparedTo,
       current: result.map((item) => {
         const prevRank = prevRankMap.get(item.symbol)
-        const isNew = prevRank === undefined
+        const isNew = prevSnapshotDate !== null && prevRank === undefined
 
         return createMarketRanking({
           id: Number(item.id),
@@ -88,7 +104,7 @@ export class MarketService {
           createdAt: item.created_at,
           logoUrl: item.logo_url ?? undefined,
           // 순위는 숫자가 작을수록 높으므로 양수가 상승이다
-          change: isNew ? 0 : prevRank - Number(item.rank),
+          change: prevRank === undefined ? 0 : prevRank - Number(item.rank),
           isNew,
         })
       }),

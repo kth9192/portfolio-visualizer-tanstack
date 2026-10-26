@@ -24,6 +24,7 @@ function HotCard({ trendingData }: HotCardProps) {
       </CardHeader>
       <CardContent className="flex flex-col justify-between h-full">
         <div className="text-2xl font-bold">
+          {top3.length === 0 && '-'}
           {top3.map((item, idx) => (
             <CustomTooltip
               key={item.symbol}

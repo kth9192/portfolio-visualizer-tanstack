@@ -52,8 +52,6 @@ function UsTreeMap({ stockRankings, yesterdayRankings }: UsTreeMapProps) {
     return [{ data }]
   }, [stockRankings, yesterdayRankings])
 
-  if (!chartData) return null
-
   return (
     <Card>
       <CardHeader>
@@ -63,13 +61,20 @@ function UsTreeMap({ stockRankings, yesterdayRankings }: UsTreeMapProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <TreeMapChart
-          series={chartData}
-          options={{
-            chart: { type: 'treemap' },
-            plotOptions: { treemap: { distributed: true, enableShades: false } },
-          }}
-        />
+        {/* 색은 전날 대비 가격 변동이라 비교할 스냅샷이 없으면 그리지 않는다 */}
+        {chartData && chartData[0].data.length > 0 ? (
+          <TreeMapChart
+            series={chartData}
+            options={{
+              chart: { type: 'treemap' },
+              plotOptions: { treemap: { distributed: true, enableShades: false } },
+            }}
+          />
+        ) : (
+          <p className="py-12 text-center text-sm text-muted-foreground">
+            비교할 이전 데이터가 없습니다
+          </p>
+        )}
       </CardContent>
     </Card>
   )

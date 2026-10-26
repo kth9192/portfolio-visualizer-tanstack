@@ -15,9 +15,11 @@ import { twMerge } from 'tailwind-merge'
 
 interface CapSortedTableProps {
   stockRankings: MarketRanking[]
+  // 이전 스냅샷이 없으면 변동 칸을 비운다(보합 표시와 구분)
+  hasComparison: boolean
 }
 
-function CapSortedTable({ stockRankings }: CapSortedTableProps) {
+function CapSortedTable({ stockRankings, hasComparison }: CapSortedTableProps) {
   return (
     <Card>
       <CardHeader>
@@ -61,7 +63,7 @@ function CapSortedTable({ stockRankings }: CapSortedTableProps) {
                     </TableCell>
 
                     <TableCell className="text-right">
-                      {item.change > 0 ? (
+                      {!hasComparison ? null : item.change > 0 ? (
                         <Badge variant="default" className="bg-green-100 text-green-700 hover:bg-green-200">
                           <TrendingUp className="h-3 w-3 mr-1" />+{item.change}
                         </Badge>
