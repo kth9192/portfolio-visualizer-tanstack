@@ -105,7 +105,7 @@ export class PortfolioService {
 
       return portfolios.map((portfolio) => this.mapToDTO(portfolio))
     } catch (error) {
-      // 장애를 빈 목록으로 감추지 않는다(docs/plan.md 서비스 에러 구분)
+      // 장애를 빈 목록으로 감추지 않는다(docs/research.md 「TanStack Start 경계」)
       console.error('portfolio service list error', error)
       throw error
     }

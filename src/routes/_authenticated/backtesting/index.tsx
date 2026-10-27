@@ -79,7 +79,7 @@ function RouteComponent() {
     options: { enabled: !!portfolioId },
   })
 
-  // 백테스트는 월별 가격만 쓴다(일별 조회는 계산에 쓰이지 않아 없앴다, docs/plan.md 2번)
+  // 백테스트는 월별 가격만 쓴다(일별 조회는 계산에 쓰이지 않아 없앴다, docs/done.md 「lib 정리·데이터 결함 수정」)
   const {
     data: monthlyPortfolioData,
     refetch: executeMonthlyBacktest,
@@ -114,7 +114,7 @@ function RouteComponent() {
   const canSaveBacktest = backtestingStatus === 'ready'
 
   // 저장된 포트폴리오나 프리셋 값을 폼에 채운다. 새로 만들 때의 기간은 defaultValues(오늘)를 쓴다.
-  // 여기서 setting을 다시 오늘로 덮지 않는다(docs/plan.md 열린 작업 9)
+  // 여기서 setting을 다시 오늘로 덮지 않는다(docs/done.md 「lib 정리·데이터 결함 수정」)
   useEffect(() => {
     if (portfolioId && portfolioData) {
       setValue('name', portfolioData.name)
@@ -195,7 +195,7 @@ function RouteComponent() {
       return
     }
 
-    // 화면의 성과 지표와 같은 함수·같은 데이터로 계산해 저장한다(이전에는 0으로 고정, docs/plan.md 7번).
+    // 화면의 성과 지표와 같은 함수·같은 데이터로 계산해 저장한다(이전에는 0으로 고정, docs/done.md 「lib 정리·데이터 결함 수정」).
     // 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수
     const { cagr, mdd, volatility, sharpRatio } =
       calculateMonthlyPortfolioMetrics(

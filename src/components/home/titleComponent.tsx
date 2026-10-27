@@ -32,7 +32,7 @@ function TitleComponent() {
       </div>
 
       {/* 게스트 데이터를 자동으로 지우는 코드는 호출되지 않는다(clearGuestAccount 호출처 없음).
-          그래서 실제로 일어나는 일만 안내한다(docs/plan.md 「게스트 판정·만료 정리」) */}
+          그래서 실제로 일어나는 일만 안내한다(docs/plan.md 「게스트 만료 정리」) */}
       {isGuest && (
         <div
           role="note"

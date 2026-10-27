@@ -187,7 +187,7 @@ function PortfolioMetrics({
         ?.portfolioValue || initialAmountWatch
 
     // CAGR·MDD·변동성·샤프는 월간 시뮬레이션의 누적 배율로 계산한다(src/lib/finance/metrics.ts).
-    // 이전에는 월간 값에 √252를 곱했고, CAGR 기간을 연 단위로 내림했다(docs/plan.md 「계산 버그」)
+    // 이전에는 월간 값에 √252를 곱했고, CAGR 기간을 연 단위로 내림했다(docs/done.md 「lib 정리·데이터 결함 수정」)
     const { cagr, mdd, volatility, sharpRatio } = calculateMonthlyPortfolioMetrics(
       portfolioSimulationData.map((item) => 1 + item.cumulativeReturn),
     )

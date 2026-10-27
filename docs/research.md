@@ -37,7 +37,7 @@
 
 - 계층: `routes → hooks/query → server/functions(createServerFn, 얇은 어댑터) → server/*.server.ts(서비스) → prisma`. 서버 전용 파일은 `*.server.ts` 접미사로 구분한다.
 - **QueryClient는 서버에서 요청마다 새로 만든다**(`queryProvider.tsx` `getQueryClient`, `__root.tsx` shellComponent에서 호출). 서버·클라이언트가 캐시를 공유하지 않으므로 SSR 프리페치는 loader의 `ensureQueryData`로 하고, 클라이언트 `useQuery`에 `staleTime`을 줘 즉시 재요청을 막는다. 현재 모든 쿼리가 **5분**(`1000 * 60 * 5`)이다.
-- `createServerFn` 핸들러는 try-catch 필수 — 던지면 hydration이 실패한다. 단 현재 서비스 다수가 `catch → []/null`로 삼켜 「데이터 없음」과 「조회 실패」가 구별되지 않는다(plan 「서비스 에러 구분」).
+- `createServerFn` 핸들러는 서비스 오류를 잡지 않고 그대로 전파한다. 서비스는 실패를 로그 후 다시 던지고, 「없음」(없는 포트폴리오, uuid가 아닌 id)만 `null`로 돌려준다(2026-10-21). 화면은 쿼리 오류 상태로 받는다. loader의 프리페치는 실패를 삼켜 라우트 오류 화면으로 보내지 않는다(예: `/portfolio`). 실제 DB 장애에서 던지는 경로는 브라우저로 재현하지 않았다.
 
 ## 인증
 
@@ -45,7 +45,7 @@
 - Google OAuth는 `NODE_ENV !== 'production'`에서만 켜진다 — 배포본에는 Google 로그인이 없다.
 - 게스트: `guest_{랜덤}@guest.tmp` 계정을 `signUpEmail` → `signInEmail`로 만든다. `user.isGuest`·`guestExpiresAt`(생성 +24h) 커스텀 필드.
 - **24시간 만료는 앱 코드에서는 강제되지 않는다** — `isExpired`를 읽는 곳이 없고, 정리 함수 `clearGuestAccount`는 호출처 0건이다(2026-10-19 grep). 다만 원격 DB에는 `pg_cron`이 있고, 24시간이 지난 게스트가 사라지는 것이 관찰됐다. 앱 밖 예약 작업으로 지워지는 것으로 보인다(2026-10-22, *추정*, `plan.md` 6번).
-- 화면 안내(Home·로그인)는 2026-10-20부터 삭제를 약속하지 않는다. 대신 "로그아웃하거나 브라우저 데이터를 지우면 다시 볼 수 없다"는 사실만 적는다. 저장소 밖 예약 작업의 존재 여부는 미확인이다(`plan.md` 「게스트 판정·만료 정리」).
+- 화면 안내(Home·로그인)는 2026-10-20부터 삭제를 약속하지 않는다. 대신 "로그아웃하거나 브라우저 데이터를 지우면 다시 볼 수 없다"는 사실만 적는다. 저장소 밖 예약 작업의 존재 여부는 미확인이다(`plan.md` 「게스트 만료 정리」).
 - 인증 가드는 `_authenticated.tsx`의 `beforeLoad`에서 세션 없으면 `/login`으로 redirect.
 
 ## 계산 정의
@@ -54,13 +54,15 @@
 - 리밸런싱 시점: 월간=매월, 분기=3·6·9·12월, 반기=6·12월, 연간=**1월**.
 - Sharpe는 **무위험 수익률 0** 가정(`cagr / volatility`).
 - `portfolio_assets.weight`는 0~1. 저장 스키마(Zod)가 비중 합 1을 0.0001 오차로 검증한다.
-- **시뮬레이션 구현이 두 벌이다** — `usePortfolioSimulationMonthly.ts`(buildPriceMap·shouldRebalance)와 `backtestCalculator.ts`(createMonthPriceMap·checkRebalanceCondition). 한쪽만 고치면 화면마다 결과가 갈린다(plan 「시뮬레이션 단일화」).
-- 지표 계산의 확인된 결함은 plan 「계산 버그」에 있다 — 고쳐지기 전까지 현재 지표 값을 정답으로 쓰지 않는다.
+- 시뮬레이션·지표는 `src/lib/finance/` 한 벌을 백테스트·상세·Home이 함께 쓴다. 규칙은 사용자 결정이다(2026-10-22): 소수 주·현금 0, 변동성은 월 수익률 표본 표준편차 × √12, CAGR은 실제 개월 수 기준. 경위는 `done.md` 「lib 정리·데이터 결함 수정」.
+- 저장 지표 단위: `totalReturn`은 퍼센트, `cagr`·`mdd`·`volatility`는 비율, `sharpRatio`는 배수다.
 
 ## DB
 
 - 가격 컬럼은 `Decimal`이고 상당수가 nullable(`close`·`adjclose` 등) — 숫자 변환·null 처리를 서비스에서 한다. DTO 팩토리(`interface/dto/`)가 Prisma 모델과 앱 타입을 분리한다.
 - `etf_prices_monthly.year_month` 형식은 `"2020-01"` 문자열.
+- `portfolio_settings.start_date`·`end_date`는 `@db.Date`다. 브라우저의 로컬 자정을 그대로 보내면 KST에서 하루 앞선 날짜가 저장된다. 그래서 보낼 때는 같은 달력 날짜의 UTC 자정으로, 받을 때는 같은 달력 날짜의 로컬 자정으로 바꾼다(`src/lib/calendarDate.ts`).
+- ETF 가격·월별·벤치마크(`etf_prices`·`etf_prices_monthly`·`benchmark_data`)는 별도 저장소 `portfolio-visualizer-batch`(Yahoo Finance, GitHub Actions 매일 00:00 UTC)가 넣는다. 벤치마크는 월말 `adj_close`(수정 종가) 기준이다. 2026-10-22에 배치 결함을 고치고 다시 적재했다(`done.md` 「lib 정리·데이터 결함 수정」).
 - `dividend` 필드는 일부 ETF에서 비어 있다. `etf_holdings`·`etf_sector_weights`는 조회되지만 UI에 노출되지 않는다.
 - 호스팅은 Supabase PostgreSQL.
 - 시장 분석의 `analyze_ranking`·`analyze_data`는 별도 저장소 `portfolio-visualizer-cap-tracker`(GitHub Actions, 평일 23:30 UTC 예약)가 넣는다. `snapshot_date`는 실행 시점의 UTC 날짜라서, 제시간에 돌면 거래일과 같고 늦게 돌아 자정을 넘기면 다음 날이 된다(2025-12~2026-03은 대부분 23:40~23:59, 2026-09 이후는 01:30~04:00 UTC 관측). 그래서 거래일은 `snapshot_date`가 아니라 `created_at`으로 정한다(정본: `marketService.server.ts`의 `getTradingDate`). 같은 배치가 2년치 가격을 매번 다시 받기 때문에, 과거 스냅샷 날짜와 같은 날짜의 가격 행이 나중에 생긴다.
