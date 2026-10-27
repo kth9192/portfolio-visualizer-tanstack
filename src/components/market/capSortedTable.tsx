@@ -1,5 +1,6 @@
 import type { MarketRanking } from '#/interface/dto/market'
 import { Badge } from '#/components/ui/badge'
+import { CompanyLogo } from '#/components/market/companyLogo'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import {
   Table,
@@ -84,17 +85,12 @@ function CapSortedTable({ stockRankings, hasComparison }: CapSortedTableProps) {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         {/* 좁으면 시가총액 열이 들어갈 자리를 위해 로고를 뺀다 */}
-                        <div className="relative hidden h-8 w-8 shrink-0 rounded-full overflow-hidden border border-border @3xl:block">
-                          {item.logoUrl ? (
-                            <img
-                              src={item.logoUrl}
-                              alt={item.shortName}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-muted" />
-                          )}
-                        </div>
+                        <CompanyLogo
+                          symbol={item.symbol}
+                          name={item.shortName}
+                          logoUrl={item.logoUrl}
+                          className="hidden @3xl:block"
+                        />
                         <div className="flex min-w-0 flex-col items-start gap-0.5">
                           <Badge variant="outline" className="font-mono font-semibold">
                             {item.symbol}

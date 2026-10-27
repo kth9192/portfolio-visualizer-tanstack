@@ -1,5 +1,6 @@
 import type { MarketTrending } from '#/interface/dto/market'
 import { Badge } from '#/components/ui/badge'
+import { CompanyLogo } from '#/components/market/companyLogo'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import {
   Table,
@@ -99,17 +100,12 @@ function MarketTrendTable({ data }: MarketTrendTableProps) {
                   <TableRow key={item.symbol} className="group hover:bg-muted/50 transition-colors">
                     <TableCell className="sticky left-0 z-10 bg-card p-0 border-r border-border @xl:border-r-0">
                       <div className="flex items-center gap-2 p-2 transition-colors group-hover:bg-muted/50">
-                        <div className="relative h-8 w-8 rounded-full overflow-hidden border-2 border-border">
-                          {item.logoUrl ? (
-                            <img
-                              src={item.logoUrl}
-                              alt={item.shortName ?? item.symbol}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-muted" />
-                          )}
-                        </div>
+                        <CompanyLogo
+                          symbol={item.symbol}
+                          name={item.shortName ?? undefined}
+                          logoUrl={item.logoUrl}
+                          className="border-2"
+                        />
                         <div className="flex min-w-0 flex-col">
                           {item.symbol}
                           <span className="max-w-24 truncate text-xs text-muted-foreground @xl:max-w-none">
