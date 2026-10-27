@@ -14,21 +14,7 @@
 
 ## 열린 작업
 
-1~11번 중 6번만 남았다. 나머지의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」.
-
-| 순위 | 항목 | 상태·착수 조건 |
-|---|---|---|
-| 6 | 게스트 만료 정리 | 삭제 주체 확인·문구·죽은 코드 정리 완료(2026-10-27). 세션 기간 결정만 남았다 |
-
-## 게스트 만료 정리
-
-삭제는 pg_cron 작업 `cleanup-tmp-users`가 한다(정의는 `research.md` 「인증」). 하루 한 번(2026-10-27부터 03:00 KST) `createdAt` 기준으로 지워, 실제 수명은 24~48시간이다. 일정·조건은 사용자가 정했다(cron 조건은 `createdAt` 유지). 앱의 `guestExpiresAt`·`clearGuestAccount`·`getGuestAccountInfo`는 삭제에 관여하지 않는다. 남은 결정은 세션 기간 하나다.
-
-- 결정·완료(2026-10-27, 사용자 결정): cron 일정을 03:00 KST로 옮기고, 화면 문구를 「만든 지 하루가 지나면 그다음 새벽 3시에 자동 삭제」로 바꿨다. `clearGuestAccount`·`getGuestAccountInfo`를 지우고 `guestExpiresAt` 열은 남겼다(열 삭제는 마이그레이션이라 하지 않음).
-
-- **세션 기간**(전체 7일). 계정이 지워지면 세션도 cascade로 지워지므로 세션이 계정보다 오래 남지는 않는다. 문제는 삭제 시점에 예고 없이 로그아웃되는 것뿐이다.
-  - a. 그대로 둔다. 삭제 시각을 화면 문구로 예고한다. **추천**
-  - b. 게스트 세션만 짧게: Better Auth 1.6.10은 `databaseHooks.session.create.before`로 `expiresAt`을 바꿀 수 있다. 다만 세션 갱신(`api/routes/session.mjs`)이 `expiresAt`을 항상 `now + expiresIn`으로 다시 쓰고, 짧게 잡은 세션은 갱신 조건을 매번 만족한다. 그래서 `update.before` 훅도 같이 막아야 한다(소스 확인, 동작은 미실측).
+없음. 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」.
 
 ## 📦 보류 (착수 미정)
 
