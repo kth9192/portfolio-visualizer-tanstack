@@ -64,7 +64,8 @@
 - `dividend` 필드는 일부 ETF에서 비어 있다. `etf_holdings`·`etf_sector_weights`는 조회되지만 UI에 노출되지 않는다.
 - 호스팅은 Supabase PostgreSQL.
 - 시장 분석의 `analyze_ranking`·`analyze_data`는 별도 저장소 `portfolio-visualizer-cap-tracker`(GitHub Actions, 평일 23:30 UTC 예약)가 넣는다. `snapshot_date`는 실행 시점의 UTC 날짜라서, 제시간에 돌면 거래일과 같고 늦게 돌아 자정을 넘기면 다음 날이 된다(2025-12~2026-03은 대부분 23:40~23:59, 2026-09 이후는 01:30~04:00 UTC 관측). 그래서 거래일은 `snapshot_date`가 아니라 `created_at`으로 정한다(정본: `marketService.server.ts`의 `getTradingDate`). 같은 배치가 2년치 가격을 매번 다시 받기 때문에, 과거 스냅샷 날짜와 같은 날짜의 가격 행이 나중에 생긴다.
-- 수집 원본(Yahoo 스크리너)은 GOOG/GOOGL, BRK-A/BRK-B처럼 한 회사의 주식 종류마다 따로 행을 주고, 각 행에 회사 전체 시가총액을 붙인다(2026-10-26: GOOGL $3.92T, GOOG $3.88T). 그대로 두면 순위·트리맵에서 같은 회사를 두 번 센다. 그래서 서비스에서 대표 티커만 남기고 순위를 다시 매긴다. 전날 스냅샷에도 같은 규칙을 쓴다. 회사 순위 사이트(companiesmarketcap 등)도 회사당 한 줄이다. 짝 목록의 정본은 `src/lib/server/marketShareClasses.ts`다. 스냅샷이 30개라 화면에는 28개가 나온다.
+- 수집 원본(Yahoo 스크리너)은 GOOG/GOOGL, BRK-A/BRK-B처럼 한 회사의 주식 종류마다 따로 행을 주고, 각 행에 회사 전체 시가총액을 붙인다(2026-10-26: GOOGL $3.92T, GOOG $3.88T). 그대로 두면 순위·트리맵에서 같은 회사를 두 번 센다. 그래서 서비스에서 대표 티커만 남기고 순위를 다시 매긴다. 전날 스냅샷에도 같은 규칙을 쓴다. 회사 순위 사이트(companiesmarketcap 등)도 회사당 한 줄이다. 짝 목록의 정본은 `src/lib/server/marketShareClasses.ts`다.
+- 표시 개수와 수집 개수는 따로 정한다. 화면은 같은 회사를 거른 뒤 상위 30개(`marketService.server.ts`의 `DISPLAY_LIMIT`)를 보여 주고, 수집 개수는 cap-tracker `main()`의 `limit`이 정한다. 2026-10-27에 30에서 50으로 바꿨다. 반영 전 스냅샷은 30개라 거르면 28개만 남는다. cap-tracker는 `analyze_ranking`에 그냥 `insert`하고, 테이블에는 (symbol, snapshot_date) 유니크 키가 있다. 그래서 그날 스냅샷이 이미 있으면 같은 날 다시 실행해도 행이 추가되지 않고 실패한다.
 
 ## 스타일 시스템
 

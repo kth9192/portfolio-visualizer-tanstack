@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { dropSecondaryShareClasses, rerank } from './marketShareClasses'
+import {
+  dropSecondaryShareClasses,
+  pickDisplayedRanking,
+  rerank,
+} from './marketShareClasses'
 
 const row = (symbol: string, rank: number) => ({ symbol, rank })
 
@@ -39,6 +43,23 @@ describe('rerank', () => {
       row('GOOGL', 2),
       row('MSFT', 3),
       row('AMZN', 4),
+    ])
+  })
+})
+
+describe('pickDisplayedRanking', () => {
+  it('같은 회사를 거른 뒤 상위 limit개를 채운다', () => {
+    const rows = [
+      row('NVDA', 1),
+      row('GOOGL', 2),
+      row('GOOG', 3),
+      row('MSFT', 4),
+      row('AMZN', 5),
+    ]
+    expect(pickDisplayedRanking(rows, 3)).toEqual([
+      row('NVDA', 1),
+      row('GOOGL', 2),
+      row('MSFT', 3),
     ])
   })
 })

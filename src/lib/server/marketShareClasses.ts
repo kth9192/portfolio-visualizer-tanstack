@@ -23,3 +23,11 @@ export function rerank<T extends { rank: number }>(rows: T[]): T[] {
     .sort((a, b) => a.rank - b.rank)
     .map((row, index) => ({ ...row, rank: index + 1 }))
 }
+
+// 같은 회사를 거르고 다시 매긴 뒤 상위 limit개만 남긴다.
+// 수집은 여유 있게 받으므로(cap-tracker 50개) 거른 뒤에도 limit개를 채울 수 있다
+export function pickDisplayedRanking<
+  T extends { symbol: string; rank: number },
+>(rows: T[], limit: number): T[] {
+  return rerank(dropSecondaryShareClasses(rows)).slice(0, limit)
+}
