@@ -62,8 +62,8 @@ function LoginPage() {
         </div>
 
         <p className="mt-8 text-xs text-muted-foreground text-center leading-relaxed">
-          게스트 계정은 로그아웃하거나 브라우저 데이터를 지우면 다시 열 수
-          없습니다.
+          게스트 계정은 만든 지 하루가 지나면 그다음 새벽 3시에 자동 삭제됩니다.
+          로그아웃하거나 브라우저 데이터를 지우면 다시 열 수 없습니다.
         </p>
       </div>
     </section>

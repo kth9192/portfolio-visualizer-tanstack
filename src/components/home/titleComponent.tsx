@@ -31,8 +31,7 @@ function TitleComponent() {
         </Button>
       </div>
 
-      {/* 게스트 데이터를 자동으로 지우는 코드는 호출되지 않는다(clearGuestAccount 호출처 없음).
-          그래서 실제로 일어나는 일만 안내한다(docs/plan.md 「게스트 만료 정리」) */}
+      {/* 삭제는 앱 밖 pg_cron 작업이 매일 03:00 KST에 한다(docs/research.md 「인증」) */}
       {isGuest && (
         <div
           role="note"
@@ -40,8 +39,9 @@ function TitleComponent() {
         >
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <p>
-            <span className="font-medium">게스트 계정입니다.</span> 로그아웃하거나
-            브라우저 데이터를 지우면 저장한 포트폴리오를 다시 볼 수 없습니다.
+            <span className="font-medium">게스트 계정입니다.</span> 만든 지 하루가
+            지나면 그다음 새벽 3시에 저장한 포트폴리오와 함께 자동 삭제됩니다.
+            로그아웃하거나 브라우저 데이터를 지워도 다시 볼 수 없습니다.
           </p>
         </div>
       )}
