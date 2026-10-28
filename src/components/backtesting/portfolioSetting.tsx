@@ -5,18 +5,57 @@ import { rebalanceOptions } from '#/interface/enum/rebalanceFrequency'
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
 import CustomSelect from '#/components/select/customSelect'
 import DateSelect from '#/components/select/dateSelect'
+import { Button } from '#/components/ui/button'
 import { Field, FieldGroup, FieldLabel } from '#/components/ui/field'
+import {
+  getPeriodPresetRange,
+  matchPeriodPreset,
+  PERIOD_PRESETS,
+} from './backtestingRunModel'
+import type { PeriodPreset } from './backtestingRunModel'
 
 import type { ReactNode } from 'react'
-import { Controller, useFormContext } from 'react-hook-form'
+import { Controller, useFormContext, useWatch } from 'react-hook-form'
 
 // children은 설정 아래에 붙는 실행 영역(검증 목록·실행 버튼)이다
 function PortfolioSetting({ children }: { children?: ReactNode }) {
-  const { control } = useFormContext<PortfolioCreateSchemaType>()
+  const { control, setValue } = useFormContext<PortfolioCreateSchemaType>()
+  const setting = useWatch({ control, name: 'setting' })
+  // 연·월을 직접 고쳐 어느 프리셋과도 맞지 않으면 선택 표시가 없다
+  const activePreset = matchPeriodPreset(setting.startDate, setting.endDate)
+
+  const applyPreset = (preset: PeriodPreset) => {
+    setValue(
+      'setting',
+      { ...setting, ...getPeriodPresetRange(preset) },
+      { shouldValidate: true, shouldDirty: true },
+    )
+  }
 
   return (
     <div className="flex flex-col bg-card rounded-xl border border-border p-6">
       <h3 className="text-lg font-medium tracking-tight mb-4">백테스팅 설정</h3>
+      <div
+        role="group"
+        aria-label="기간 프리셋"
+        className="flex flex-wrap items-center gap-2 mb-4"
+      >
+        {PERIOD_PRESETS.map(({ value, label }) => (
+          <Button
+            key={label}
+            type="button"
+            size="sm"
+            variant={activePreset === value ? 'default' : 'outline'}
+            aria-pressed={activePreset === value}
+            onClick={() => applyPreset(value)}
+          >
+            {label}
+          </Button>
+        ))}
+        <span className="text-xs text-muted-foreground">
+          종료는 지난달 기준
+        </span>
+      </div>
       <FieldGroup className="md:grid md:grid-cols-3">
         <Controller
           control={control}

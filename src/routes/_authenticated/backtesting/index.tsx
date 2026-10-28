@@ -14,7 +14,7 @@ import { calculateMonthlyPortfolioMetrics } from '#/lib/finance/metrics'
 import { Button } from '#/components/ui/button'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
 import { z } from 'zod'
@@ -22,6 +22,13 @@ import PortfolioBuilder from '#/components/backtesting/portfolioBuilder'
 import PortfolioMetrics from '#/components/backtesting/portfolioMetrics'
 import PortfolioSetting from '#/components/backtesting/portfolioSetting'
 import { getBacktestingResultStatus } from '#/components/backtesting/backtestingResultModel'
+import {
+  createRunInput,
+  DEFAULT_PERIOD_PRESET,
+  getPeriodPresetRange,
+  isSameRunInput,
+} from '#/components/backtesting/backtestingRunModel'
+import type { BacktestingRunInput } from '#/components/backtesting/backtestingRunModel'
 
 const searchSchema = z.object({
   id: z.string().optional(),
@@ -45,9 +52,9 @@ function RouteComponent() {
       name: '',
       initialAmount: INITIAL_AMOUNT,
       assets: [],
+      // 열자마자 실행할 수 있게 기본 기간 프리셋(3년)으로 시작한다
       setting: {
-        startDate: new Date(),
-        endDate: new Date(),
+        ...getPeriodPresetRange(DEFAULT_PERIOD_PRESET),
         rebalanceFrequency: RebalanceFrequency.MONTHLY,
       },
       description: '',
@@ -64,14 +71,18 @@ function RouteComponent() {
   const { control, formState, watch, setValue, handleSubmit, trigger } = method
 
   const assetsWatch = useWatch({ control, name: 'assets' })
-  const startDateWatch = useWatch({ control, name: 'setting.startDate' })
-  const endDateWatch = useWatch({ control, name: 'setting.endDate' })
-  const rebalanceFrequencyWatch = useWatch({
-    control,
-    name: 'setting.rebalanceFrequency',
-  })
   const initialAmountWatch = useWatch({ control, name: 'initialAmount' })
   const settingWatch = useWatch({ control, name: 'setting' })
+
+  // 결과는 실행 당시 입력(runInput)으로만 조회·계산한다. 입력이 바뀌면 결과를 두고 다시 실행을 안내한다
+  const [runInput, setRunInput] = useState<BacktestingRunInput | null>(null)
+  const [runId, setRunId] = useState(0)
+  const currentInput: BacktestingRunInput = {
+    assets: assetsWatch,
+    initialAmount: initialAmountWatch,
+    setting: settingWatch,
+  }
+  const isStale = runInput !== null && !isSameRunInput(runInput, currentInput)
 
   // 새로 만들기·프리셋은 id가 없으므로 조회하지 않는다(빈 문자열을 uuid로 조회하면 서버 오류)
   const { data: portfolioData, isError: portfolioLoadError } = usePortfolio({
@@ -87,33 +98,35 @@ function RouteComponent() {
     isError: backtestingError,
   } = useBacktestingMonthly({
     req: {
-      ticker: assetsWatch.map((asset) => asset.symbol),
-      startDate: startDateWatch,
-      endDate: endDateWatch,
-      rebalanceFrequency: rebalanceFrequencyWatch,
+      ticker: (runInput ?? currentInput).assets.map((asset) => asset.symbol),
+      startDate: (runInput ?? currentInput).setting.startDate,
+      endDate: (runInput ?? currentInput).setting.endDate,
+      rebalanceFrequency: (runInput ?? currentInput).setting.rebalanceFrequency,
     },
-    options: { enabled: false, retry: false },
+    options: { enabled: runInput !== null, retry: false },
   })
 
   const portfolioSimulationMonthlyData = usePortfolioSimulationMonthly({
-    data: monthlyPortfolioData,
-    initialAmount: initialAmountWatch,
-    setting: settingWatch,
-    assets: assetsWatch,
+    data: runInput ? monthlyPortfolioData : undefined,
+    initialAmount: runInput?.initialAmount ?? 0,
+    setting: (runInput ?? currentInput).setting,
+    assets: runInput?.assets ?? [],
   })
 
   const backtestingStatus = getBacktestingResultStatus({
     isLoading: backtestingLoading,
     isError: backtestingError,
-    hasData: monthlyPortfolioData !== undefined,
+    hasData: runInput !== null && monthlyPortfolioData !== undefined,
     canSimulate:
-      initialAmountWatch > 0 &&
-      portfolioAssetsSchema.safeParse(assetsWatch).success,
+      runInput !== null &&
+      runInput.initialAmount > 0 &&
+      portfolioAssetsSchema.safeParse(runInput.assets).success,
     pointCount: portfolioSimulationMonthlyData.length,
   })
-  const canSaveBacktest = backtestingStatus === 'ready'
+  // 입력이 실행 당시와 다르면 화면의 결과와 저장할 값이 어긋나므로 막는다
+  const canSaveBacktest = backtestingStatus === 'ready' && !isStale
 
-  // 저장된 포트폴리오나 프리셋 값을 폼에 채운다. 새로 만들 때의 기간은 defaultValues(오늘)를 쓴다.
+  // 저장된 포트폴리오나 프리셋 값을 폼에 채운다. 새로 만들 때의 기간은 defaultValues(기본 프리셋)를 쓴다.
   // 여기서 setting을 다시 오늘로 덮지 않는다(docs/done.md 「lib 정리·데이터 결함 수정」)
   useEffect(() => {
     if (portfolioId && portfolioData) {
@@ -132,8 +145,7 @@ function RouteComponent() {
       setValue('description', preset.description)
       setValue('assets', preset.assets)
       setValue('setting', {
-        startDate: new Date(),
-        endDate: new Date(),
+        ...getPeriodPresetRange(DEFAULT_PERIOD_PRESET),
         rebalanceFrequency: preset.rebalanceFrequency,
       })
       setValue('initialAmount', INITIAL_AMOUNT)
@@ -171,8 +183,13 @@ function RouteComponent() {
       showToast.error('포트폴리오가 유효하지 않습니다')
       return
     }
-    executeMonthlyBacktest()
-  }, [executeMonthlyBacktest, formState.isValid])
+    const next = createRunInput(currentInput)
+    // 같은 입력으로 다시 누르면(오류 후 재시도 등) 쿼리 키가 그대로라 직접 다시 조회한다
+    if (runInput && isSameRunInput(runInput, next))
+      void executeMonthlyBacktest()
+    else setRunInput(next)
+    setRunId((id) => id + 1)
+  }, [currentInput, executeMonthlyBacktest, formState.isValid, runInput])
 
   const handleSave = handleSubmit(async () => {
     if (!formState.isValid) {
@@ -290,9 +307,11 @@ function RouteComponent() {
               )}
               disabled={!formState.isValid}
             >
-              {formState.isValid
-                ? '백테스트 실행'
-                : '날짜를 설정해 백테스트를 실행해보세요'}
+              {!formState.isValid
+                ? '날짜를 설정해 백테스트를 실행해보세요'
+                : isStale
+                  ? '다시 실행'
+                  : '백테스트 실행'}
             </Button>
           </PortfolioSetting>
 
@@ -300,6 +319,9 @@ function RouteComponent() {
             portfolioSimulationData={portfolioSimulationMonthlyData}
             chartSeries={chartSeries}
             backtestingStatus={backtestingStatus}
+            runInput={runInput}
+            runId={runId}
+            isStale={isStale}
           />
 
           <div className="flex justify-center items-center">
@@ -311,9 +333,11 @@ function RouteComponent() {
               )}
               disabled={!canSaveBacktest}
             >
-              {!canSaveBacktest
-                ? '시뮬레이션 결과를 생성하고 저장 활성화'
-                : '저장하기'}
+              {canSaveBacktest
+                ? '저장하기'
+                : isStale
+                  ? '입력이 바뀌었습니다. 다시 실행해야 저장할 수 있습니다'
+                  : '시뮬레이션 결과를 생성하고 저장 활성화'}
             </Button>
           </div>
         </form>

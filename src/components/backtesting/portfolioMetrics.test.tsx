@@ -36,9 +36,11 @@ const points: PortfolioSimulationMonthData[] = [
 function Fixture({
   status,
   data = [],
+  isStale = false,
 }: {
   status: BacktestingResultStatus
   data?: PortfolioSimulationMonthData[]
+  isStale?: boolean
 }) {
   const form = useForm<PortfolioCreateSchemaType>({
     defaultValues: {
@@ -67,6 +69,9 @@ function Fixture({
             },
           ]}
           backtestingStatus={status}
+          runInput={null}
+          runId={0}
+          isStale={isStale}
         />
       </FormProvider>
     </TooltipProvider>
@@ -106,6 +111,16 @@ describe('백테스트 결과 안내', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getByRole('heading', { name: '성과 지표' })).toBeTruthy()
     expect(screen.getByRole('img', { name: '백테스트 차트' })).toBeTruthy()
+    expect(screen.getByText('+10.00%')).toBeTruthy()
+  })
+
+  it('입력이 실행 당시와 달라지면 결과를 두고 다시 실행을 안내한다', () => {
+    const { rerender } = render(<Fixture status="ready" data={points} />)
+    expect(screen.queryByText(/입력이 바뀌었습니다/)).toBeNull()
+    rerender(<Fixture status="ready" data={points} isStale />)
+    expect(screen.getByRole('status').textContent).toContain(
+      '입력이 바뀌었습니다',
+    )
     expect(screen.getByText('+10.00%')).toBeTruthy()
   })
 })

@@ -1,13 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import type * as RouterModule from '@tanstack/react-router'
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
@@ -18,6 +11,9 @@ const query = vi.hoisted(() => ({
   search: { id: 'saved', presetId: '' },
   data: undefined as PortfolioCreateSchemaType | null | undefined,
   refetch: vi.fn(),
+  backtestArgs: undefined as
+    | { req: { ticker: string[] }; options?: { enabled?: boolean } }
+    | undefined,
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -32,12 +28,15 @@ vi.mock('#/lib/hooks/query/usePortfolio', () => ({
   default: () => ({ data: query.data, isError: false }),
 }))
 vi.mock('#/lib/hooks/query/useBacktestingMonthly', () => ({
-  default: () => ({
-    data: undefined,
-    refetch: query.refetch,
-    isFetching: false,
-    isError: false,
-  }),
+  default: (args: typeof query.backtestArgs) => {
+    query.backtestArgs = args
+    return {
+      data: undefined,
+      refetch: query.refetch,
+      isFetching: false,
+      isError: false,
+    }
+  },
 }))
 vi.mock('#/lib/hooks/usePortfolioSimulationMonthly', () => ({
   default: () => [],
@@ -55,14 +54,18 @@ vi.mock('#/components/backtesting/portfolioBuilder', () => ({
   },
 }))
 vi.mock('#/components/backtesting/portfolioSetting', () => ({
-  default: function Setting() {
+  // 실제 컴포넌트처럼 children(검증 목록·실행 버튼)을 설정 아래에 그린다
+  default: function Setting({ children }: { children?: React.ReactNode }) {
     const { control } = useFormContext<PortfolioCreateSchemaType>()
     const setting = useWatch({ control, name: 'setting' })
     return (
-      <output aria-label="백테스팅 설정">
-        {setting.startDate.getFullYear()} / {setting.endDate.getFullYear()} /{' '}
-        {setting.rebalanceFrequency}
-      </output>
+      <>
+        <output aria-label="백테스팅 설정">
+          {setting.startDate.getFullYear()} / {setting.endDate.getFullYear()} /{' '}
+          {setting.rebalanceFrequency}
+        </output>
+        {children}
+      </>
     )
   },
 }))
@@ -123,7 +126,14 @@ describe('백테스트 폼 초기 검증', () => {
     expect(screen.getByLabelText('백테스팅 설정').textContent).toBe(
       '2023 / 2026 / quarterly',
     )
+    // 첫 실행은 그 순간의 입력으로 조회를 켠다
+    expect(query.backtestArgs?.options?.enabled).toBe(false)
     fireEvent.click(execute)
+    expect(query.backtestArgs?.options?.enabled).toBe(true)
+    expect(query.backtestArgs?.req.ticker).toEqual(['VTI'])
+    expect(query.refetch).not.toHaveBeenCalled()
+    // 같은 입력으로 다시 누르면 같은 쿼리를 다시 조회한다
+    fireEvent.click(screen.getByRole('button', { name: '백테스트 실행' }))
     expect(query.refetch).toHaveBeenCalledOnce()
   })
 
@@ -142,26 +152,21 @@ describe('백테스트 폼 초기 검증', () => {
     expect(query.refetch).not.toHaveBeenCalled()
   })
 
-  it('프리셋도 채운 뒤 검증하고 같은 시작·종료일이면 기간 안내를 표시한다', async () => {
+  it('프리셋은 기본 기간(지난달까지 3년)으로 채워 바로 실행할 수 있다', async () => {
     query.search = { id: '', presetId: 'three-fund' }
     render(<Component />)
-    await waitFor(() =>
-      expect(
-        screen.getByText('종료일은 시작일보다 늦어야 합니다'),
-      ).toBeTruthy(),
-    )
+    const execute = await screen.findByRole<HTMLButtonElement>('button', {
+      name: '백테스트 실행',
+    })
+    expect(execute.disabled).toBe(false)
+    expect(screen.queryByText('종료일은 시작일보다 늦어야 합니다')).toBeNull()
     expect(
       screen.getByRole<HTMLInputElement>('textbox', {
         name: '포트폴리오 이름',
       }).value,
     ).toBe('3펀드 포트폴리오')
     expect(screen.getByLabelText('백테스팅 설정').textContent).toBe(
-      '2026 / 2026 / quarterly',
+      '2023 / 2026 / quarterly',
     )
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', {
-        name: /날짜를 설정해/,
-      }).disabled,
-    ).toBe(true)
   })
 })

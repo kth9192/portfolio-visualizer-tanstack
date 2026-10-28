@@ -27,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
 import type { BacktestingResultStatus } from './backtestingResultModel'
+import type { BacktestingRunInput } from './backtestingRunModel'
 
 interface PortfolioMetricsProps {
   portfolioSimulationData: PortfolioSimulationMonthData[]
@@ -35,37 +36,36 @@ interface PortfolioMetricsProps {
     data: Array<{ x: number; y: number }>
   }>
   backtestingStatus: BacktestingResultStatus
+  // 결과를 만든 실행 당시 입력. 기간·시작 금액 표시는 지금 폼 값이 아니라 이것을 쓴다
+  runInput: BacktestingRunInput | null
+  // 실행 버튼을 누를 때마다 1씩 늘어난다(결과로 이동할 시점)
+  runId: number
+  isStale: boolean
 }
 
 function PortfolioMetrics({
   portfolioSimulationData,
   chartSeries,
   backtestingStatus,
+  runInput,
+  runId,
+  isStale,
 }: PortfolioMetricsProps) {
   const backtestingLoading = backtestingStatus === 'loading'
   const hasResult = backtestingStatus === 'ready'
   // const { setting, initialAmount } = usePortfolioStore();
 
-  const { watch, control, setValue } =
-    useFormContext<PortfolioCreateSchemaType>()
+  const { control, setValue } = useFormContext<PortfolioCreateSchemaType>()
 
   const metricsRef = useRef<HTMLDivElement>(null)
   // const monthlyPortfolioData = useExtractMonthlyFromPortfolio(portfolioSimulationData);
 
-  const startDateWatch = useWatch({
-    control: control,
-    name: 'setting.startDate',
-  })
-
-  const endDateWatch = useWatch({
-    control: control,
-    name: 'setting.endDate',
-  })
-
-  const initialAmountWatch = useWatch({
-    control: control,
-    name: 'initialAmount',
-  })
+  // 실행 전에는 폼 값을 쓴다(결과가 없으므로 벤치마크 조회 범위로만 쓰인다)
+  const formSetting = useWatch({ control, name: 'setting' })
+  const formInitialAmount = useWatch({ control, name: 'initialAmount' })
+  const startDateWatch = runInput?.setting.startDate ?? formSetting.startDate
+  const endDateWatch = runInput?.setting.endDate ?? formSetting.endDate
+  const initialAmountWatch = runInput?.initialAmount ?? formInitialAmount
 
   const { data: benchmarks, isError: benchmarkError } = useBenchmarks({
     startDate: startDateWatch,
@@ -225,20 +225,29 @@ function PortfolioMetrics({
   const cagrText = formatSignedPercent(metrics.cagr * 100)
   const mddText = formatSignedPercent(metrics.mdd * 100)
 
-  // 실행이 끝난 직후(로딩 true → false)에만 결과로 이동한다.
-  // 첫 진입·시작 금액·비중 입력으로 결과가 바뀔 때는 움직이지 않는다(docs/design/backtesting.md H-5)
-  const wasLoadingRef = useRef(backtestingLoading)
+  // 실행 버튼을 누른 뒤 결과가 나오면(조회가 끝나거나 캐시로 바로 나오면) 한 번만 결과로 이동한다.
+  // 첫 진입·입력 변경으로는 움직이지 않는다(docs/design/backtesting.md H-5)
+  const scrolledRunIdRef = useRef(runId)
   useEffect(() => {
-    const finished = wasLoadingRef.current && !backtestingLoading
-    wasLoadingRef.current = backtestingLoading
-    if (!finished) return
+    if (backtestingLoading || scrolledRunIdRef.current === runId) return
+    scrolledRunIdRef.current = runId
 
     const frameId = requestAnimationFrame(scrollToMetrics)
     return () => cancelAnimationFrame(frameId)
-  }, [backtestingLoading, scrollToMetrics])
+  }, [backtestingLoading, runId, scrollToMetrics])
 
   return (
     <div ref={metricsRef} className="flex flex-col gap-6 mb-4 scroll-mt-6">
+      {/* 결과는 실행 당시 입력 그대로다. 입력이 바뀌면 결과 위에서 알린다(결정 13-b) */}
+      {isStale && backtestingStatus !== 'idle' && (
+        <p
+          role="status"
+          className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-destructive"
+        >
+          입력이 바뀌었습니다. 아래 결과는 이전 실행 기준입니다. 다시
+          실행하세요.
+        </p>
+      )}
       {/* 벤치마크를 받지 못하면 포트폴리오 선만 그려지므로 알린다 */}
       {benchmarkError && hasResult && (
         <p role="alert" className="text-sm text-destructive">
@@ -399,7 +408,7 @@ function PortfolioMetrics({
                 시작 금액
               </h3>
               <p className="text-lg font-medium text-foreground">
-                {formatUsd(watch('initialAmount'))}
+                {formatUsd(initialAmountWatch)}
               </p>
             </li>
 
