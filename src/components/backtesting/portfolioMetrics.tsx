@@ -2,7 +2,6 @@
 
 import LineChart from '#/components/chart/lineChart'
 import { describeReturnLineChart } from '#/components/chart/lineChartDescription'
-import CustomSpinner from '#/components/spinner/customSpinner'
 import CustomTooltip from '#/components/tooltip/customTooltip'
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
@@ -248,6 +247,10 @@ function PortfolioMetrics({
           실행하세요.
         </p>
       )}
+      {/* 실행 뒤 결과가 나오면 스크린리더에 알린다. 실행 전(runId 0)에는 비워 둔다 */}
+      <p aria-live="polite" className="sr-only">
+        {hasResult && runId > 0 ? '백테스트 결과가 표시되었습니다' : ''}
+      </p>
       {/* 벤치마크를 받지 못하면 포트폴리오 선만 그려지므로 알린다 */}
       {benchmarkError && hasResult && (
         <p role="alert" className="text-sm text-destructive">
@@ -256,7 +259,13 @@ function PortfolioMetrics({
       )}
       <div className="flex justify-center items-center bg-card rounded-xl border border-border p-6">
         {backtestingLoading ? (
-          <CustomSpinner className=" my-6" />
+          // 결과 차트와 비슷한 높이로 자리를 잡아 결과가 뜰 때 아래가 밀리지 않게 한다(H-5)
+          <div
+            role="status"
+            className="h-96 md:h-[28rem] w-full rounded-lg bg-muted animate-pulse motion-reduce:animate-none"
+          >
+            <span className="sr-only">백테스트 계산 중입니다</span>
+          </div>
         ) : backtestingStatus === 'error' ? (
           <p className="text-destructive text-sm">
             백테스트 중 오류가 발생했습니다

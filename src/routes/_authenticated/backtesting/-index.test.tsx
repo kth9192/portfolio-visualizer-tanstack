@@ -11,6 +11,10 @@ const query = vi.hoisted(() => ({
   search: { id: 'saved', presetId: '' },
   data: undefined as PortfolioCreateSchemaType | null | undefined,
   refetch: vi.fn(),
+  monthly: undefined as unknown[] | undefined,
+  isFetching: false,
+  points: [] as unknown[],
+  save: vi.fn(),
   backtestArgs: undefined as
     | { req: { ticker: string[] }; options?: { enabled?: boolean } }
     | undefined,
@@ -31,18 +35,18 @@ vi.mock('#/lib/hooks/query/useBacktestingMonthly', () => ({
   default: (args: typeof query.backtestArgs) => {
     query.backtestArgs = args
     return {
-      data: undefined,
+      data: query.monthly,
       refetch: query.refetch,
-      isFetching: false,
+      isFetching: query.isFetching,
       isError: false,
     }
   },
 }))
 vi.mock('#/lib/hooks/usePortfolioSimulationMonthly', () => ({
-  default: () => [],
+  default: () => query.points,
 }))
 vi.mock('#/lib/hooks/mutation/useSavePortfolio', () => ({
-  default: () => ({ mutateAsync: vi.fn() }),
+  default: () => ({ mutateAsync: query.save }),
 }))
 vi.mock('#/components/toast/customToast', () => ({
   showToast: { error: vi.fn(), success: vi.fn() },
@@ -91,6 +95,10 @@ beforeEach(async () => {
   query.search = { id: 'saved', presetId: '' }
   query.data = undefined
   query.refetch.mockClear()
+  query.monthly = undefined
+  query.isFetching = false
+  query.points = []
+  query.save = vi.fn()
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
@@ -168,5 +176,53 @@ describe('백테스트 폼 초기 검증', () => {
     expect(screen.getByLabelText('백테스팅 설정').textContent).toBe(
       '2023 / 2026 / quarterly',
     )
+  })
+
+  it('조회 중에는 실행 버튼을 막고 실행 중으로 표시한다', async () => {
+    query.search = { id: '', presetId: 'three-fund' }
+    query.isFetching = true
+    render(<Component />)
+    const running = await screen.findByRole<HTMLButtonElement>('button', {
+      name: '실행 중…',
+    })
+    expect(running.disabled).toBe(true)
+  })
+
+  it('저장 요청이 끝나기 전에는 다시 눌러도 한 번만 저장한다', async () => {
+    query.search = { id: '', presetId: 'three-fund' }
+    query.monthly = []
+    query.points = [
+      {
+        yearMonth: '2025-01',
+        portfolioValue: 10000,
+        cumulativeReturn: 0,
+        cumulativeReturnsPercent: 0,
+        monthlyReturn: 0,
+      },
+      {
+        yearMonth: '2025-02',
+        portfolioValue: 11000,
+        cumulativeReturn: 0.1,
+        cumulativeReturnsPercent: 10,
+        monthlyReturn: 0.1,
+      },
+    ]
+    // 저장이 끝나지 않은 상태를 만든다
+    query.save = vi.fn(() => new Promise(() => {}))
+    render(<Component />)
+    fireEvent.click(
+      await screen.findByRole('button', { name: '백테스트 실행' }),
+    )
+    const save = await screen.findByRole<HTMLButtonElement>('button', {
+      name: '저장하기',
+    })
+    fireEvent.click(save)
+    fireEvent.click(save)
+    await screen.findByRole('button', { name: '저장 중…' })
+    expect(query.save).toHaveBeenCalledOnce()
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '저장 중…' })
+        .disabled,
+    ).toBe(true)
   })
 })

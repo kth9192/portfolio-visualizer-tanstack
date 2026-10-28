@@ -14,7 +14,7 @@ import { calculateMonthlyPortfolioMetrics } from '#/lib/finance/metrics'
 import { Button } from '#/components/ui/button'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
 import { z } from 'zod'
@@ -46,6 +46,10 @@ function RouteComponent() {
   const { id: portfolioId = '', presetId = '' } = Route.useSearch()
 
   const savePortfolioMutation = useSavePortfolio()
+  // 저장 요청이 끝나기 전에 다시 누르면 같은 포트폴리오가 두 번 저장된다.
+  // 상태(isSaving)는 렌더 뒤에야 반영되므로 같은 틱의 연속 클릭은 ref로 막는다(H-5)
+  const savingRef = useRef(false)
+  const [isSaving, setIsSaving] = useState(false)
 
   const defaultValues = useMemo(
     () => ({
@@ -212,6 +216,10 @@ function RouteComponent() {
       return
     }
 
+    if (savingRef.current) return
+    savingRef.current = true
+    setIsSaving(true)
+
     // 화면의 성과 지표와 같은 함수·같은 데이터로 계산해 저장한다(이전에는 0으로 고정, docs/done.md 「lib 정리·데이터 결함 수정」).
     // 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수
     const { cagr, mdd, volatility, sharpRatio } =
@@ -246,6 +254,8 @@ function RouteComponent() {
         ...(portfolioId ? { portfolio_id: portfolioId } : {}),
       })
     } catch {
+      savingRef.current = false
+      setIsSaving(false)
       showToast.error(
         '포트폴리오를 저장하지 못했습니다',
         '잠시 후 다시 시도해 주세요.',
@@ -253,6 +263,7 @@ function RouteComponent() {
       return
     }
 
+    // 성공하면 목록으로 이동하므로 저장 중 상태를 풀지 않는다(이동 전 다시 누르지 못하게)
     showToast.success('포트폴리오가 저장되었습니다')
     await navigate({ to: '/portfolio' })
   })
@@ -305,13 +316,16 @@ function RouteComponent() {
                 'w-full h-auto min-h-12 whitespace-normal py-3',
                 !formState.isValid && 'bg-red-600',
               )}
-              disabled={!formState.isValid}
+              disabled={!formState.isValid || backtestingLoading}
             >
+              {backtestingLoading && <ButtonSpinner />}
               {!formState.isValid
                 ? '날짜를 설정해 백테스트를 실행해보세요'
-                : isStale
-                  ? '다시 실행'
-                  : '백테스트 실행'}
+                : backtestingLoading
+                  ? '실행 중…'
+                  : isStale
+                    ? '다시 실행'
+                    : '백테스트 실행'}
             </Button>
           </PortfolioSetting>
 
@@ -331,17 +345,30 @@ function RouteComponent() {
                 'w-full h-auto min-h-12 whitespace-normal py-3',
                 !canSaveBacktest && 'bg-red-600',
               )}
-              disabled={!canSaveBacktest}
+              disabled={!canSaveBacktest || isSaving}
             >
-              {canSaveBacktest
-                ? '저장하기'
-                : isStale
-                  ? '입력이 바뀌었습니다. 다시 실행해야 저장할 수 있습니다'
-                  : '시뮬레이션 결과를 생성하고 저장 활성화'}
+              {isSaving && <ButtonSpinner />}
+              {isSaving
+                ? '저장 중…'
+                : canSaveBacktest
+                  ? '저장하기'
+                  : isStale
+                    ? '입력이 바뀌었습니다. 다시 실행해야 저장할 수 있습니다'
+                    : '시뮬레이션 결과를 생성하고 저장 활성화'}
             </Button>
           </div>
         </form>
       </FormProvider>
     </section>
+  )
+}
+
+// 버튼 글자 옆의 진행 표시. 버튼 이름에 섞이지 않게 장식으로만 둔다
+function ButtonSpinner() {
+  return (
+    <span
+      aria-hidden
+      className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground motion-reduce:animate-none"
+    />
   )
 }
