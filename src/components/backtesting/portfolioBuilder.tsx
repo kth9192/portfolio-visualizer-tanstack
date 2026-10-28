@@ -79,10 +79,12 @@ function PortfolioBuilder() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="grid w-full grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="flex flex-col w-full gap-6 bg-card rounded-xl border border-border p-6">
         <ol className="flex flex-col gap-4">
-          <h3 className="text-lg font-medium tracking-tight mb-1">포트폴리오 구성</h3>
+          <h3 className="text-lg font-medium tracking-tight mb-1">
+            포트폴리오 구성
+          </h3>
 
           <li className="info-row">
             <label
@@ -142,9 +144,7 @@ function PortfolioBuilder() {
               items={(etfList ?? [])
                 .filter(
                   (etf) =>
-                    !assetsWatch.some(
-                      (asset) => asset.symbol === etf.symbol,
-                    ),
+                    !assetsWatch.some((asset) => asset.symbol === etf.symbol),
                 )
                 .map((etf) => ({
                   value: etf.symbol,
@@ -241,12 +241,12 @@ function PortfolioBuilder() {
         </div>
       </div>
 
-      <div className="flex flex-col bg-card rounded-xl border border-border p-6">
+      {/* 2열에서 구성 카드 높이로 늘어나면 파이 아래가 비므로 내용 높이에서 멈춘다 */}
+      <div className="flex flex-col self-start w-full bg-card rounded-xl border border-border p-6">
         <h4 className="text-lg font-medium tracking-tight mb-4">
           포트폴리오 비중
         </h4>
-        {assetsWatch.length > 0 &&
-        ratioData.some((item) => item.value > 0) ? (
+        {assetsWatch.length > 0 && ratioData.some((item) => item.value > 0) ? (
           <div className="flex-1 min-h-0 h-40">
             <PieChart
               series={ratioData.map((item) => item.value)}
@@ -260,7 +260,8 @@ function PortfolioBuilder() {
                   },
                 },
                 labels: ratioData.map((item) => item.label),
-                legend: { show: true },
+                // 오른쪽 범례는 좁은 열에서 파이를 줄여 아래를 비게 하므로 아래에 둔다
+                legend: { show: true, position: 'bottom' },
                 theme: { mode: 'light' },
                 tooltip: {
                   enabled: true,
@@ -292,7 +293,9 @@ function PortfolioBuilder() {
           </div>
         ) : (
           <div className="flex-1 flex items-center justify-center border-2 border-dashed border-border rounded-xl h-80">
-            <p className="text-muted-foreground text-sm">비중을 설정하면 차트가 표시됩니다</p>
+            <p className="text-muted-foreground text-sm">
+              비중을 설정하면 차트가 표시됩니다
+            </p>
           </div>
         )}
       </div>

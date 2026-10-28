@@ -253,52 +253,48 @@ function RouteComponent() {
       <FormProvider {...method}>
         <form onSubmit={handleSave} className="flex flex-col gap-6 min-h-0">
           <PortfolioBuilder />
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-6">
-            <PortfolioSetting />
-            <div className="flex flex-col min-w-0 w-full gap-6 bg-card rounded-xl border border-border p-6">
-              <h4 className="text-lg font-medium tracking-tight">검증 상태</h4>
-              <ul className="flex flex-col gap-2">
-                {formState.errors.name && (
-                  <li className="text-destructive text-sm">
-                    {formState.errors.name.message}
-                  </li>
-                )}
-                {formState.errors.initialAmount && (
-                  <li className="text-destructive text-sm">
-                    {formState.errors.initialAmount.message}
-                  </li>
-                )}
-                {formState.errors.description && (
-                  <li className="text-destructive text-sm">
-                    {formState.errors.description.message}
-                  </li>
-                )}
-                {formState.errors.assets && (
-                  <li className="text-destructive text-sm">
-                    {formState.errors.assets.message}
-                  </li>
-                )}
-                {formState.errors.setting && (
-                  <li className="text-destructive text-sm">
-                    {formState.errors.setting.message}
-                  </li>
-                )}
-              </ul>
-              <Button
-                type="button"
-                onClick={handleBacktesting}
-                className={twMerge(
-                  'w-full h-auto min-h-12 whitespace-normal py-3',
-                  !formState.isValid && 'bg-red-600',
-                )}
-                disabled={!formState.isValid}
-              >
-                {formState.isValid
-                  ? '백테스트 실행'
-                  : '날짜를 설정해 백테스트를 실행해보세요'}
-              </Button>
-            </div>
-          </div>
+          <PortfolioSetting>
+            <ul className="flex flex-col gap-2">
+              {formState.errors.name && (
+                <li className="text-destructive text-sm">
+                  {formState.errors.name.message}
+                </li>
+              )}
+              {formState.errors.initialAmount && (
+                <li className="text-destructive text-sm">
+                  {formState.errors.initialAmount.message}
+                </li>
+              )}
+              {formState.errors.description && (
+                <li className="text-destructive text-sm">
+                  {formState.errors.description.message}
+                </li>
+              )}
+              {formState.errors.assets && (
+                <li className="text-destructive text-sm">
+                  {formState.errors.assets.message}
+                </li>
+              )}
+              {formState.errors.setting && (
+                <li className="text-destructive text-sm">
+                  {formState.errors.setting.message}
+                </li>
+              )}
+            </ul>
+            <Button
+              type="button"
+              onClick={handleBacktesting}
+              className={twMerge(
+                'w-full h-auto min-h-12 whitespace-normal py-3',
+                !formState.isValid && 'bg-red-600',
+              )}
+              disabled={!formState.isValid}
+            >
+              {formState.isValid
+                ? '백테스트 실행'
+                : '날짜를 설정해 백테스트를 실행해보세요'}
+            </Button>
+          </PortfolioSetting>
 
           <PortfolioMetrics
             portfolioSimulationData={portfolioSimulationMonthlyData}

@@ -67,18 +67,18 @@ function PortfolioMetrics({
     name: 'initialAmount',
   })
 
-  const {
-    data: benchmarks,
-    isError: benchmarkError,
-  } = useBenchmarks({
+  const { data: benchmarks, isError: benchmarkError } = useBenchmarks({
     startDate: startDateWatch,
     endDate: endDateWatch,
   })
 
   const scrollToMetrics = useCallback(() => {
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
     metricsRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'end',
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
     })
   }, [])
 
@@ -188,9 +188,10 @@ function PortfolioMetrics({
 
     // CAGR·MDD·변동성·샤프는 월간 시뮬레이션의 누적 배율로 계산한다(src/lib/finance/metrics.ts).
     // 이전에는 월간 값에 √252를 곱했고, CAGR 기간을 연 단위로 내림했다(docs/done.md 「lib 정리·데이터 결함 수정」)
-    const { cagr, mdd, volatility, sharpRatio } = calculateMonthlyPortfolioMetrics(
-      portfolioSimulationData.map((item) => 1 + item.cumulativeReturn),
-    )
+    const { cagr, mdd, volatility, sharpRatio } =
+      calculateMonthlyPortfolioMetrics(
+        portfolioSimulationData.map((item) => 1 + item.cumulativeReturn),
+      )
 
     setValue('metrics', {
       totalReturn,
@@ -224,24 +225,20 @@ function PortfolioMetrics({
   const cagrText = formatSignedPercent(metrics.cagr * 100)
   const mddText = formatSignedPercent(metrics.mdd * 100)
 
+  // 실행이 끝난 직후(로딩 true → false)에만 결과로 이동한다.
+  // 첫 진입·시작 금액·비중 입력으로 결과가 바뀔 때는 움직이지 않는다(docs/design/backtesting.md H-5)
+  const wasLoadingRef = useRef(backtestingLoading)
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      requestAnimationFrame(() => {
-        scrollToMetrics()
-      })
-    }, 100)
+    const finished = wasLoadingRef.current && !backtestingLoading
+    wasLoadingRef.current = backtestingLoading
+    if (!finished) return
 
-    return () => clearTimeout(timeoutId)
-  }, [portfolioSimulationData, scrollToMetrics])
-
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      scrollToMetrics()
-    })
+    const frameId = requestAnimationFrame(scrollToMetrics)
+    return () => cancelAnimationFrame(frameId)
   }, [backtestingLoading, scrollToMetrics])
 
   return (
-    <div ref={metricsRef} className="flex flex-col gap-6 mb-4">
+    <div ref={metricsRef} className="flex flex-col gap-6 mb-4 scroll-mt-6">
       {/* 벤치마크를 받지 못하면 포트폴리오 선만 그려지므로 알린다 */}
       {benchmarkError && hasResult && (
         <p role="alert" className="text-sm text-destructive">
@@ -260,8 +257,12 @@ function PortfolioMetrics({
             role="status"
             className="w-full space-y-2 text-center text-muted-foreground"
           >
-            <p>선택한 종목과 기간에 공통으로 사용할 월별 가격 데이터가 없습니다.</p>
-            <p className="text-sm">종목이나 기간을 변경한 뒤 다시 실행해 주세요.</p>
+            <p>
+              선택한 종목과 기간에 공통으로 사용할 월별 가격 데이터가 없습니다.
+            </p>
+            <p className="text-sm">
+              종목이나 기간을 변경한 뒤 다시 실행해 주세요.
+            </p>
           </div>
         ) : backtestingStatus === 'insufficient' ? (
           <div
@@ -341,18 +342,19 @@ function PortfolioMetrics({
                       <div class="space-y-2">
                       `
 
-                  series.forEach((seriesItem: number[], seriesIndex: number) => {
-                    const seriesName = w.config.series[seriesIndex].name
-                    const seriesValue = seriesItem[dataPointIndex]
-                    const seriesColor = w.globals.colors[seriesIndex]
+                  series.forEach(
+                    (seriesItem: number[], seriesIndex: number) => {
+                      const seriesName = w.config.series[seriesIndex].name
+                      const seriesValue = seriesItem[dataPointIndex]
+                      const seriesColor = w.globals.colors[seriesIndex]
 
-                    const value =
-                      typeof seriesValue === 'number'
-                        ? seriesValue
-                        : Number(seriesValue)
+                      const value =
+                        typeof seriesValue === 'number'
+                          ? seriesValue
+                          : Number(seriesValue)
 
-                    if (!isNaN(value)) {
-                      tooltipContent += `
+                      if (!isNaN(value)) {
+                        tooltipContent += `
                           <div class="flex items-center justify-between gap-4">
                             <span class="text-xs text-muted-foreground">${seriesName}:</span>
                             <span class="ml-2 font-bold " style="color:${seriesColor}">${value.toFixed(
@@ -360,8 +362,9 @@ function PortfolioMetrics({
                             )}%</span>
                           </div>
                         `
-                    }
-                  })
+                      }
+                    },
+                  )
 
                   tooltipContent += `</div></div>`
 
@@ -392,21 +395,27 @@ function PortfolioMetrics({
 
           <ul className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <li className="p-4 bg-muted rounded-xl">
-              <h3 className="text-xs font-medium text-muted-foreground mb-1">시작 금액</h3>
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">
+                시작 금액
+              </h3>
               <p className="text-lg font-medium text-foreground">
                 {formatUsd(watch('initialAmount'))}
               </p>
             </li>
 
             <li className="p-4 bg-muted rounded-xl">
-              <h3 className="text-xs font-medium text-muted-foreground mb-1">최종 금액</h3>
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">
+                최종 금액
+              </h3>
               <p className="text-lg font-medium text-foreground">
                 {formatUsd(metrics.finalAmount)}
               </p>
             </li>
 
             <li className="p-4 bg-muted rounded-xl">
-              <h3 className="text-xs font-medium text-muted-foreground mb-1">누적 수익률</h3>
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">
+                누적 수익률
+              </h3>
               <p
                 className={twMerge(
                   'text-lg font-medium',
@@ -419,7 +428,9 @@ function PortfolioMetrics({
 
             <li className="p-4 bg-muted rounded-xl">
               <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-muted-foreground">CAGR</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  CAGR
+                </h3>
                 <CustomTooltip
                   focusable
                   triggerLabel="CAGR 설명"
@@ -450,7 +461,9 @@ function PortfolioMetrics({
 
             <li className="p-4 bg-muted rounded-xl">
               <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-muted-foreground">MDD</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  MDD
+                </h3>
                 <CustomTooltip
                   focusable
                   triggerLabel="MDD 설명"
@@ -505,7 +518,9 @@ function PortfolioMetrics({
 
             <li className="p-4 bg-muted rounded-xl">
               <div className="flex items-center gap-1">
-                <h3 className="text-sm font-medium text-muted-foreground">샤프 비율</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  샤프 비율
+                </h3>
                 <CustomTooltip
                   focusable
                   triggerLabel="샤프 비율 설명"
@@ -531,10 +546,14 @@ function PortfolioMetrics({
             </li>
 
             <li className="p-4 bg-muted rounded-xl">
-              <h3 className="text-xs font-medium text-muted-foreground mb-1">분석 기간</h3>
+              <h3 className="text-xs font-medium text-muted-foreground mb-1">
+                분석 기간
+              </h3>
               <p className="text-lg font-medium text-foreground">
                 {/* CAGR과 같은 기준(시뮬레이션의 실제 개월 수) */}
-                {formatPeriodMonths(Math.max(portfolioSimulationData.length - 1, 0))}
+                {formatPeriodMonths(
+                  Math.max(portfolioSimulationData.length - 1, 0),
+                )}
               </p>
             </li>
           </ul>
