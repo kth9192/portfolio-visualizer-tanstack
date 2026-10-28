@@ -1,14 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
+import { cn } from "#/lib/utils";
 import CustomSelect from "./customSelect";
 
 interface YearSelectProps {
   value: number | undefined;
+  // 화면마다 트리거 높이 등을 맞출 때 쓴다
+  triggerClass?: string;
   onSelectYear: (year: number) => void;
 }
 
-function YearSelect({ value, onSelectYear }: YearSelectProps) {
+function YearSelect({ value, triggerClass, onSelectYear }: YearSelectProps) {
   const yearItem = useMemo(() => {
     const currentYear = new Date().getFullYear();
     const startYear = 1999;
@@ -28,7 +31,7 @@ function YearSelect({ value, onSelectYear }: YearSelectProps) {
       mode="single"
       value={value}
       placeholder="연도 선택"
-      triggerClass="bg-background text-foreground"
+      triggerClass={cn("bg-background text-foreground", triggerClass)}
       contentClass="h-100"
       onSelect={(value) => {
         onSelectYear(value);

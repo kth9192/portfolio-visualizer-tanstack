@@ -2,6 +2,9 @@ import z from "zod";
 import { RebalanceFrequency } from "../enum/rebalanceFrequency";
 import { isAfter } from "date-fns";
 
+// 한 포트폴리오에 담을 수 있는 ETF 수. 파이 색도 이 개수만큼 준비한다(docs/design/backtesting.md 결정 8)
+export const MAX_PORTFOLIO_ASSETS = 10;
+
 export const portfolioAssetsSchema = z
   .array(
     z.object({
@@ -10,6 +13,9 @@ export const portfolioAssetsSchema = z
       shares: z.number(),
     }),
   )
+  .max(MAX_PORTFOLIO_ASSETS, {
+    message: `ETF는 최대 ${MAX_PORTFOLIO_ASSETS}개까지 담을 수 있습니다`,
+  })
   .refine(
     (assets) => assets.every((asset) => asset.weight >= 0 && asset.weight <= 1),
     { message: "개별 ETF 비중은 0% 이상 100% 이하여야 합니다" },

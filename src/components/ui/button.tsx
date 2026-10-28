@@ -43,6 +43,7 @@ function Button({
   variant,
   size,
   asChild = false,
+  type,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
@@ -52,6 +53,8 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      // 폼 안에서 실수로 제출하지 않도록 기본은 button이다. 제출 버튼은 type="submit"을 명시한다(docs/design/backtesting.md 결정 5)
+      type={asChild ? type : (type ?? 'button')}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

@@ -4,9 +4,10 @@ import MonthSelect from './monthSelect'
 interface DateSelectProps {
   value: Date
   onSelect: (value: Date) => void
+  triggerClass?: string
 }
 
-function DateSelect({ value, onSelect }: DateSelectProps) {
+function DateSelect({ value, onSelect, triggerClass }: DateSelectProps) {
   const year = value.getFullYear()
   const month = value.getMonth() + 1
 
@@ -22,12 +23,14 @@ function DateSelect({ value, onSelect }: DateSelectProps) {
     <div className="flex gap-2">
       <YearSelect
         value={year}
+        triggerClass={triggerClass}
         onSelectYear={(year: number) => {
           handleYearChange(year)
         }}
       />
       <MonthSelect
         value={month}
+        triggerClass={triggerClass}
         onSelectMonth={(month: number) => {
           handleMonthChange(month)
         }}

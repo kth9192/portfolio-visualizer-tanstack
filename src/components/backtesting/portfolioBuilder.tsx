@@ -1,14 +1,17 @@
 'use client'
 
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
+import { MAX_PORTFOLIO_ASSETS } from '#/interface/schema/portfolio'
 import useEtfInfos from '#/lib/hooks/query/useEtfInfos'
 import PieChart from '#/components/chart/pieChart'
 import CustomSelect from '#/components/select/customSelect'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
+import { Check } from 'lucide-react'
 import { useMemo } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
+import { distributeEqually, isFullyAllocated } from './portfolioBuilderModel'
 
 function PortfolioBuilder() {
   const { register, control, setValue } =
@@ -41,6 +44,9 @@ function PortfolioBuilder() {
     [assetsWatch],
   )
 
+  const isAtLimit = assetsWatch.length >= MAX_PORTFOLIO_ASSETS
+  const fullyAllocated = isFullyAllocated(totalWeight)
+
   function handleEtfSelect(value: string): void {
     const searchedEtf = etfList?.find((asset) => asset.symbol === value)
 
@@ -66,6 +72,18 @@ function PortfolioBuilder() {
     setValue(
       'assets',
       assetsWatch.filter((asset) => asset.symbol !== symbol),
+      { shouldValidate: true },
+    )
+  }
+
+  const distributeWeights = () => {
+    const percents = distributeEqually(assetsWatch.length)
+    setValue(
+      'assets',
+      assetsWatch.map((asset, index) => ({
+        ...asset,
+        weight: percents[index] / 100,
+      })),
       { shouldValidate: true },
     )
   }
@@ -141,6 +159,7 @@ function PortfolioBuilder() {
             <div className="text-sm text-destructive">오류가 발생했습니다</div>
           ) : (
             <CustomSelect
+              disabled={isAtLimit}
               items={(etfList ?? [])
                 .filter(
                   (etf) =>
@@ -150,33 +169,47 @@ function PortfolioBuilder() {
                   value: etf.symbol,
                   label: `${etf.symbol} - ${etf.shortName}`,
                 }))}
-              triggerClass="w-1/2"
+              triggerClass="w-1/2 h-14"
               mode="single"
               value=""
-              placeholder="ETF를 선택하세요"
+              placeholder={
+                isAtLimit
+                  ? `ETF는 최대 ${MAX_PORTFOLIO_ASSETS}개까지 담을 수 있습니다`
+                  : 'ETF를 선택하세요'
+              }
               onSelect={(value) => handleEtfSelect(value)}
             />
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap justify-between items-center gap-2">
             <h4 className="text-sm font-medium text-foreground">
-              선택된 ETF ({assetsWatch.length}개)
+              선택된 ETF ({assetsWatch.length}/{MAX_PORTFOLIO_ASSETS}개)
             </h4>
-            <div className="flex items-center gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
               <div className="space-x-1">
                 <span className="text-muted-foreground">총 비중:</span>
+                {/* 100%는 주 색 + 체크(초록은 상승에만 쓴다, docs/design/backtesting.md 결정 7) */}
                 <span
                   className={twMerge(
-                    'font-semibold',
-                    Math.abs(totalWeight * 100 - 100) < 0.0001
-                      ? 'text-green-700'
-                      : 'text-destructive',
+                    'inline-flex items-center gap-1 font-semibold',
+                    fullyAllocated ? 'text-primary' : 'text-destructive',
                   )}
                 >
+                  {fullyAllocated && <Check aria-hidden className="size-4" />}
                   {Math.round(totalWeight * 100 * 100) / 100}%
                 </span>
               </div>
+              {assetsWatch.length > 0 && (
+                <Button
+                  type="button"
+                  onClick={distributeWeights}
+                  variant="outline"
+                  size="sm"
+                >
+                  균등 배분
+                </Button>
+              )}
               {assetsWatch.length > 0 && (
                 <Button
                   type="button"
@@ -189,6 +222,13 @@ function PortfolioBuilder() {
               )}
             </div>
           </div>
+
+          {/* 합계가 맞지 않으면 파이는 입력대로 두고 문구로만 알린다(결정 9) */}
+          {assetsWatch.length > 0 && !fullyAllocated && (
+            <p className="text-sm text-destructive">
+              비중 합계가 100%가 되어야 실행할 수 있습니다
+            </p>
+          )}
 
           <ul className="space-y-2 max-h-64 overflow-y-auto py-1">
             {assetsWatch.map((asset) => (

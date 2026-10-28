@@ -17,6 +17,9 @@ import type { PeriodPreset } from './backtestingRunModel'
 import type { ReactNode } from 'react'
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
 
+// 이 화면의 Select는 Input(h-14)과 높이를 맞춘다. 공용 ui/select.tsx는 그대로 둔다(docs/design/backtesting.md 결정 1)
+const INPUT_HEIGHT = 'h-14'
+
 // children은 설정 아래에 붙는 실행 영역(검증 목록·실행 버튼)이다
 function PortfolioSetting({ children }: { children?: ReactNode }) {
   const { control, setValue } = useFormContext<PortfolioCreateSchemaType>()
@@ -66,6 +69,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
               <DateSelect
                 value={field.value}
                 onSelect={(value: Date) => field.onChange(value)}
+                triggerClass={INPUT_HEIGHT}
               />
             </Field>
           )}
@@ -80,6 +84,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
               <DateSelect
                 value={field.value}
                 onSelect={(value: Date) => field.onChange(value)}
+                triggerClass={INPUT_HEIGHT}
               />
             </Field>
           )}
@@ -96,6 +101,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
                 value={field.value}
                 onSelect={(value: RebalanceFrequency) => field.onChange(value)}
                 mode="single"
+                triggerClass={INPUT_HEIGHT}
               />
             </Field>
           )}

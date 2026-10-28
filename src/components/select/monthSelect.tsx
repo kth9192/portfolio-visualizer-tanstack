@@ -1,13 +1,16 @@
 "use client";
 
+import { cn } from "#/lib/utils";
 import CustomSelect from "./customSelect";
 
 interface MonthSelectProps {
   value: number | undefined;
+  // 화면마다 트리거 높이 등을 맞출 때 쓴다
+  triggerClass?: string;
   onSelectMonth: (month: number) => void;
 }
 
-function MonthSelect({ value, onSelectMonth }: MonthSelectProps) {
+function MonthSelect({ value, triggerClass, onSelectMonth }: MonthSelectProps) {
   return (
     <CustomSelect
       items={[
@@ -62,7 +65,7 @@ function MonthSelect({ value, onSelectMonth }: MonthSelectProps) {
       ]}
       value={value}
       placeholder="월 선택"
-      triggerClass="bg-background text-foreground"
+      triggerClass={cn("bg-background text-foreground", triggerClass)}
       contentClass="h-100"
       mode="single"
       onSelect={(value) => {
