@@ -179,6 +179,7 @@ function PortfolioBuilder() {
               </div>
               {assetsWatch.length > 0 && (
                 <Button
+                  type="button"
                   onClick={resetWeights}
                   variant="outline"
                   size="sm"
@@ -219,6 +220,7 @@ function PortfolioBuilder() {
                   />
                   <span className="text-sm text-muted-foreground">%</span>
                   <Button
+                    type="button"
                     onClick={() => removeAsset(asset.symbol)}
                     variant="destructive"
                     size="sm"
