@@ -11,6 +11,7 @@ import usePortfolio from '#/lib/hooks/query/usePortfolio'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
 import { showToast } from '#/components/toast/customToast'
 import { calculateMonthlyPortfolioMetrics } from '#/lib/finance/metrics'
+import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -129,6 +130,8 @@ function RouteComponent() {
     id: portfolioId,
     options: { enabled: !!portfolioId },
   })
+  // 원본을 불러온 경우에만 수정으로 본다(못 불러오면 저장을 막는다, handleSave)
+  const isEditing = !!portfolioId && !!portfolioData
 
   // 백테스트는 월별 가격만 쓴다(일별 조회는 계산에 쓰이지 않아 없앴다, docs/done.md 「lib 정리·데이터 결함 수정」)
   const {
@@ -305,6 +308,12 @@ function RouteComponent() {
         <p className="text-sm text-muted-foreground">
           포트폴리오를 구성하고 과거 성과를 분석해보세요
         </p>
+        {/* 저장된 포트폴리오를 열면 저장이 그 포트폴리오를 덮어쓴다는 것을 알린다(M-6) */}
+        {isEditing && (
+          <Badge variant="outline" className="mt-2 self-start">
+            수정 중: {portfolioData.name}
+          </Badge>
+        )}
       </div>
       <FormProvider {...method}>
         <form onSubmit={handleSave} className="flex flex-col gap-6 min-h-0">
@@ -371,15 +380,20 @@ function RouteComponent() {
               aria-describedby="save-hint"
             >
               {isSaving && <ButtonSpinner />}
-              {isSaving ? '저장 중…' : '저장하기'}
+              {isSaving
+                ? '저장 중…'
+                : isEditing
+                  ? '변경 내용 저장'
+                  : '저장하기'}
             </Button>
             <p
               id="save-hint"
               aria-live="polite"
               className="text-sm text-muted-foreground empty:hidden"
             >
+              {/* 저장 가능하면 무엇이 함께 저장되는지, 막혔으면 이유를 같은 줄에서 말한다(M-6) */}
               {canSaveBacktest
-                ? null
+                ? '백테스트를 실행한 결과(성과 지표)와 함께 저장됩니다'
                 : isStale
                   ? '입력이 바뀌었습니다. 다시 실행하면 저장할 수 있습니다'
                   : backtestingStatus === 'idle' ||

@@ -253,6 +253,24 @@ describe('백테스트 폼 초기 검증', () => {
     ).toBe(true)
   })
 
+  it('저장된 포트폴리오를 열면 수정 중임을 보이고 저장 버튼을 「변경 내용 저장」으로 바꾼다', async () => {
+    query.data = saved
+    render(<Component />)
+    expect(await screen.findByText('수정 중: 저장된 포트폴리오')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '변경 내용 저장' })).toBeTruthy()
+    // 실행 전에는 막힌 이유를, 저장 버튼 아래 한 줄로 알린다
+    expect(document.getElementById('save-hint')?.textContent).toBe(
+      '백테스트를 실행하면 저장할 수 있습니다',
+    )
+  })
+
+  it('새로 만들기는 수정 표시 없이 「저장하기」다', async () => {
+    query.search = { id: '', presetId: 'three-fund' }
+    render(<Component />)
+    await screen.findByRole('button', { name: '저장하기' })
+    expect(screen.queryByText(/^수정 중:/)).toBeNull()
+  })
+
   it('게스트에게만 저장 버튼 근처에 자동 삭제를 안내한다', async () => {
     query.search = { id: '', presetId: 'three-fund' }
     const { rerender } = render(<Component />)
