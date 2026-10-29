@@ -59,15 +59,6 @@ function Fixture({
       <FormProvider {...form}>
         <PortfolioMetrics
           portfolioSimulationData={data}
-          chartSeries={[
-            {
-              name: 'Portfolio',
-              data: data.map((point) => ({
-                x: new Date(point.yearMonth).getTime(),
-                y: point.cumulativeReturnsPercent,
-              })),
-            },
-          ]}
           backtestingStatus={status}
           runInput={null}
           runId={0}
@@ -122,5 +113,23 @@ describe('백테스트 결과 안내', () => {
       '입력이 바뀌었습니다',
     )
     expect(screen.getByText('+10.00%')).toBeTruthy()
+  })
+
+  it('지표 타일은 6개이고 MDD에는 방향 색을 쓰지 않는다', () => {
+    render(<Fixture status="ready" data={points} />)
+    const names = screen.getAllByRole('term').map((term) => term.textContent)
+    expect(names).toEqual([
+      '누적 수익률',
+      'MDD (최대 낙폭)',
+      'CAGR (연평균 성장률)',
+      '최종 금액',
+      '변동성 (연간)',
+      '샤프 비율',
+    ])
+    expect(screen.getByText('시작 $10,000.00')).toBeTruthy()
+    const mdd = screen.getByText('MDD (최대 낙폭)').nextElementSibling
+    expect(mdd?.className).toContain('text-foreground')
+    expect(screen.getByRole('heading', { name: '누적 수익률' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '표로 보기' })).toBeTruthy()
   })
 })

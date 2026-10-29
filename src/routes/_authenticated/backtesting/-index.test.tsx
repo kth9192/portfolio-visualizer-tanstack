@@ -18,6 +18,7 @@ const query = vi.hoisted(() => ({
   backtestArgs: undefined as
     | { req: { ticker: string[] }; options?: { enabled?: boolean } }
     | undefined,
+  isGuest: false,
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -27,6 +28,11 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
     useSearch: () => query.search,
   }),
   useNavigate: () => vi.fn(),
+}))
+vi.mock('#/lib/auth-client', () => ({
+  authClient: {
+    useSession: () => ({ data: { user: { isGuest: query.isGuest } } }),
+  },
 }))
 vi.mock('#/lib/hooks/query/usePortfolio', () => ({
   default: () => ({ data: query.data, isError: false }),
@@ -99,6 +105,7 @@ beforeEach(async () => {
   query.isFetching = false
   query.points = []
   query.save = vi.fn()
+  query.isGuest = false
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
@@ -224,5 +231,18 @@ describe('백테스트 폼 초기 검증', () => {
       screen.getByRole<HTMLButtonElement>('button', { name: '저장 중…' })
         .disabled,
     ).toBe(true)
+  })
+
+  it('게스트에게만 저장 버튼 근처에 자동 삭제를 안내한다', async () => {
+    query.search = { id: '', presetId: 'three-fund' }
+    const { rerender } = render(<Component />)
+    await screen.findByRole('button', { name: '백테스트 실행' })
+    expect(screen.queryByRole('note')).toBeNull()
+
+    query.isGuest = true
+    rerender(<Component />)
+    expect(screen.getByRole('note').textContent).toContain(
+      '그다음 새벽 3시에 저장한 포트폴리오와 함께 자동 삭제됩니다',
+    )
   })
 })

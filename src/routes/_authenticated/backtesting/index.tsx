@@ -22,6 +22,10 @@ import PortfolioBuilder from '#/components/backtesting/portfolioBuilder'
 import PortfolioMetrics from '#/components/backtesting/portfolioMetrics'
 import PortfolioSetting from '#/components/backtesting/portfolioSetting'
 import { getBacktestingResultStatus } from '#/components/backtesting/backtestingResultModel'
+import { getActualStartDate } from '#/components/backtesting/backtestingChartModel'
+import { titleDisplay } from '#/components/home/titleModel'
+import { authClient } from '#/lib/auth-client'
+import { Info } from 'lucide-react'
 import {
   createRunInput,
   DEFAULT_PERIOD_PRESET,
@@ -49,6 +53,8 @@ function RouteComponent() {
   // 저장 요청이 끝나기 전에 다시 누르면 같은 포트폴리오가 두 번 저장된다.
   // 상태(isSaving)는 렌더 뒤에야 반영되므로 같은 틱의 연속 클릭은 ref로 막는다(H-5)
   const savingRef = useRef(false)
+  const { data: session } = authClient.useSession()
+  const { isGuest } = titleDisplay(session?.user)
   const [isSaving, setIsSaving] = useState(false)
 
   const defaultValues = useMemo(
@@ -170,18 +176,6 @@ function RouteComponent() {
     console.warn(formState.errors)
   }, [formState.errors])
 
-  const chartSeries = useMemo(() => {
-    return [
-      {
-        name: 'Portfolio',
-        data: portfolioSimulationMonthlyData.map((item) => ({
-          x: new Date(item.yearMonth).getTime(),
-          y: item.cumulativeReturnsPercent,
-        })),
-      },
-    ]
-  }, [portfolioSimulationMonthlyData])
-
   const handleBacktesting = useCallback(() => {
     if (!formState.isValid) {
       showToast.error('포트폴리오가 유효하지 않습니다')
@@ -239,7 +233,11 @@ function RouteComponent() {
           shares: asset.shares,
         })),
         setting: {
-          startDate: watch('setting.startDate'),
+          // 「최대」·상장 전 기간이 섞이면 입력 시작일과 실제 계산 시작 달이 다르다. 실제 달을 저장한다
+          startDate: getActualStartDate(
+            portfolioSimulationMonthlyData,
+            watch('setting.startDate'),
+          ),
           endDate: watch('setting.endDate'),
           rebalanceFrequency: watch('setting.rebalanceFrequency'),
         },
@@ -331,12 +329,26 @@ function RouteComponent() {
 
           <PortfolioMetrics
             portfolioSimulationData={portfolioSimulationMonthlyData}
-            chartSeries={chartSeries}
             backtestingStatus={backtestingStatus}
             runInput={runInput}
             runId={runId}
             isStale={isStale}
           />
+
+          {/* 삭제는 앱 밖 pg_cron 작업이 매일 03:00 KST에 한다. 문구는 Home과 같다(docs/research.md 「인증」, 결정 12) */}
+          {isGuest && (
+            <div
+              role="note"
+              className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-foreground"
+            >
+              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <p>
+                <span className="font-medium">게스트 계정입니다.</span> 만든 지
+                하루가 지나면 그다음 새벽 3시에 저장한 포트폴리오와 함께 자동
+                삭제됩니다.
+              </p>
+            </div>
+          )}
 
           <div className="flex justify-center items-center">
             <Button
