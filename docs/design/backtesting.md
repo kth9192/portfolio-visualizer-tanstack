@@ -120,7 +120,9 @@
   - 더 근본적으로는 실행 버튼과 결과를 가깝게 두는 배치(4절 결정 3).
 - 구현 난이도: 컴포넌트 구조 변경 + 일부 로직 변경(효과·상태 사용)
 
-### M-1. 접근성: 이름 없는 Select·비중 입력, 제목 구조 — 우선순위 중간
+### M-1. 접근성: 이름 없는 Select·비중 입력, 제목 구조 — 우선순위 중간 (반영됨)
+
+> **반영(2026-10-29).** `CustomSelect`에 `ariaLabel` prop을 더해 트리거(단일 모드 Radix `SelectTrigger`, 다중 모드 `Button`)에 `aria-label`로 붙인다. `role="combobox"`는 내용으로 이름을 얻지 못해(처음에 sr-only 접두로 넣었더니 이름이 비어 있었다) `aria-label`을 쓰고, 선택한 값은 트리거 내용으로 읽힌다. `DateSelect`는 `label`을 받아 「시작일 연도」「시작일 월」「종료일 연도」「종료일 월」로, 리밸런싱은 「리밸런싱 주기」, ETF 선택은 「ETF 선택」이다. 비중 입력 이름(「VTI 비중(%)」)은 M-2, 지표 `dl`/`dt`/`dd`와 ⓘ 제거는 M-4에서 반영했다. 제목: H1 → H2 포트폴리오 구성 → H3 선택된 ETF·포트폴리오 비중 → H2 백테스팅 설정 → H3 실행 전 확인 → H2 누적 수익률·성과 지표. 실행 전 확인은 결정 3으로 설정 카드 안에 들어가 H2가 아니라 H3로 두었다. 이름·시작 금액·설명 입력은 H-1에서 `<label htmlFor>`로 연결했다(브라우저 `input.labels`로 확인).
 
 - 위치: `dateSelect.tsx` 23~34행, `customSelect.tsx`(단일 모드 `SelectTrigger`), `portfolioSetting.tsx` 24·38·52행(`FieldLabel`), `portfolioBuilder.tsx` 208~219행(비중 `Input`), 제목들
 - 문제:

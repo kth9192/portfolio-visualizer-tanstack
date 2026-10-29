@@ -170,7 +170,7 @@ function PortfolioBuilder() {
   return (
     <div className="grid w-full grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="flex flex-col w-full gap-6 bg-card rounded-xl border border-border p-6">
-        <h3 className="text-lg font-medium tracking-tight">포트폴리오 구성</h3>
+        <h2 className="text-lg font-medium tracking-tight">포트폴리오 구성</h2>
 
         {/* 라벨은 입력칸 위, 입력칸은 전체 폭. md 이상에서 이름과 시작 금액만 나란히 둔다(H-1) */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -258,6 +258,7 @@ function PortfolioBuilder() {
                     label: `${etf.symbol} - ${etf.shortName}`,
                   }))}
                 triggerClass="h-14"
+                ariaLabel="ETF 선택"
                 mode="single"
                 value=""
                 placeholder={
@@ -272,9 +273,9 @@ function PortfolioBuilder() {
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h4 className="text-sm font-medium text-foreground">
+            <h3 className="text-sm font-medium text-foreground">
               선택된 ETF ({assetsWatch.length}/{MAX_PORTFOLIO_ASSETS}개)
-            </h4>
+            </h3>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <div className="flex items-center space-x-1 whitespace-nowrap ">
                 <span className="text-muted-foreground">총 비중:</span>
@@ -379,9 +380,9 @@ function PortfolioBuilder() {
 
       {/* 2열에서 구성 카드 높이로 늘어나면 파이 아래가 비므로 내용 높이에서 멈춘다 */}
       <div className="flex flex-col self-start w-full bg-card rounded-xl border border-border p-6">
-        <h4 className="text-lg font-medium tracking-tight mb-4">
+        <h3 className="text-lg font-medium tracking-tight mb-4">
           포트폴리오 비중
-        </h4>
+        </h3>
         {assetsWatch.length > 0 && ratioData.some((item) => item.value > 0) ? (
           <PieChart
             series={ratioData.map((item) => item.value)}

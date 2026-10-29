@@ -40,6 +40,9 @@ interface BaseCustomSelectProps<T> {
   placeholder?: string
   disabled?: boolean
   triggerClass?: string
+  // 트리거(role=combobox)의 접근 가능한 이름(예: 「시작일 연도」). combobox는 내용으로 이름을 얻지 못하므로
+  // 꼭 넘긴다. 선택한 값은 트리거 내용(값)으로 읽힌다(docs/design/backtesting.md M-1)
+  ariaLabel?: string
   contentClass?: string
   itemClass?: string
   renderLabel?: (item: SelectItem<T>) => React.ReactNode
@@ -56,6 +59,7 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
     placeholder = '선택해주세요',
     disabled = false,
     triggerClass,
+    ariaLabel,
     contentClass,
     itemClass,
     renderLabel,
@@ -99,7 +103,10 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
         }}
         disabled={disabled}
       >
-        <SelectTrigger className={cn('w-full', triggerClass)}>
+        <SelectTrigger
+          className={cn('w-full', triggerClass)}
+          aria-label={ariaLabel}
+        >
           <SelectValue placeholder={placeholder}>
             {selectedItem &&
               (renderLabel ? renderLabel(selectedItem) : selectedItem.label)}
@@ -155,6 +162,7 @@ function CustomSelect<T = string | number>(props: CustomSelectProps<T>) {
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={ariaLabel}
           className={cn(
             'w-full justify-between text-left font-normal',
             !selectedItems.length && 'text-muted-foreground',

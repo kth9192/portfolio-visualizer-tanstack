@@ -37,7 +37,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex flex-col bg-card rounded-xl border border-border p-6">
-      <h3 className="text-lg font-medium tracking-tight mb-4">백테스팅 설정</h3>
+      <h2 className="text-lg font-medium tracking-tight mb-4">백테스팅 설정</h2>
       <div
         role="group"
         aria-label="기간 프리셋"
@@ -67,6 +67,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
             <Field>
               <FieldLabel>시작일</FieldLabel>
               <DateSelect
+                label="시작일"
                 value={field.value}
                 onSelect={(value: Date) => field.onChange(value)}
                 triggerClass={INPUT_HEIGHT}
@@ -82,6 +83,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
             <Field>
               <FieldLabel>종료일</FieldLabel>
               <DateSelect
+                label="종료일"
                 value={field.value}
                 onSelect={(value: Date) => field.onChange(value)}
                 triggerClass={INPUT_HEIGHT}
@@ -102,6 +104,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
                 onSelect={(value: RebalanceFrequency) => field.onChange(value)}
                 mode="single"
                 triggerClass={INPUT_HEIGHT}
+                ariaLabel="리밸런싱 주기"
               />
             </Field>
           )}
