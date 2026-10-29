@@ -31,7 +31,6 @@ import {
 } from '#/components/backtesting/backtestingReadinessModel'
 import type { ReadinessKey } from '#/components/backtesting/backtestingReadinessModel'
 import { titleDisplay } from '#/components/home/titleModel'
-import { authClient } from '#/lib/auth-client'
 import { Info } from 'lucide-react'
 import {
   createRunInput,
@@ -60,8 +59,10 @@ function RouteComponent() {
   // 저장 요청이 끝나기 전에 다시 누르면 같은 포트폴리오가 두 번 저장된다.
   // 상태(isSaving)는 렌더 뒤에야 반영되므로 같은 틱의 연속 클릭은 ref로 막는다(H-5)
   const savingRef = useRef(false)
-  const { data: session } = authClient.useSession()
-  const { isGuest } = titleDisplay(session?.user)
+  // 세션은 _authenticated의 beforeLoad가 서버·클라이언트에 같은 값으로 넣어 둔다. 클라이언트 세션 훅을 쓰면
+  // 지연 로딩된 이 화면이 서버 HTML(세션 없음)과 다르게 그려져 hydration 오류가 났다(2026-10-29)
+  const { session } = Route.useRouteContext()
+  const { isGuest } = titleDisplay(session.user)
   const [isSaving, setIsSaving] = useState(false)
 
   const defaultValues = useMemo(

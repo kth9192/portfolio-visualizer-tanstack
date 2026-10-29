@@ -49,6 +49,7 @@
 - 앱 코드는 만료를 강제하지 않는다 — `guestExpiresAt`(+24h)은 저장만 하고 읽는 곳이 없다(2026-10-27 `clearGuestAccount`·`getGuestAccountInfo` 삭제). 만료 뒤에도 삭제 전까지는 게스트 세션으로 이용할 수 있다(2026-10-27 관측).
 - 화면 안내(Home·로그인, 2026-10-28부터 백테스트 저장 버튼 위)는 2026-10-27부터 「만든 지 하루가 지나면 그다음 새벽 3시에 자동 삭제」라고 알린다. cron 일정을 바꾸면 이 문구도 함께 바꾼다.
 - 인증 가드는 `_authenticated.tsx`의 `beforeLoad`에서 세션 없으면 `/login`으로 redirect.
+- **서버 렌더되는 화면에서 세션 값으로 그리는 부분은 `Route.useRouteContext()`의 `session`(위 `beforeLoad`가 넣는다)을 쓴다.** `authClient.useSession()`은 서버에서 세션이 없고 클라이언트에서 나중에 생긴다. 백테스트 화면(지연 로딩)은 클라이언트 첫 렌더 때 이미 세션이 있어 게스트 안내가 서버 HTML과 달라졌고 hydration 오류가 났다(2026-10-29 관측). Home `titleComponent`는 아직 `useSession`이고, 지금은 첫 렌더가 세션보다 먼저라 오류가 없을 뿐이다.
 
 ## 계산 정의
 

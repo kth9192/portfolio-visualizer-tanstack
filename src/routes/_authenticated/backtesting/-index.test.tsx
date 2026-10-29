@@ -34,13 +34,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   createFileRoute: () => (options: unknown) => ({
     options,
     useSearch: () => query.search,
+    useRouteContext: () => ({ session: { user: { isGuest: query.isGuest } } }),
   }),
   useNavigate: () => vi.fn(),
-}))
-vi.mock('#/lib/auth-client', () => ({
-  authClient: {
-    useSession: () => ({ data: { user: { isGuest: query.isGuest } } }),
-  },
 }))
 vi.mock('#/lib/hooks/query/usePortfolio', () => ({
   default: () => ({ data: query.data, isError: false }),
