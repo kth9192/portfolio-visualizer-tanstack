@@ -1,5 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import type * as RouterModule from '@tanstack/react-router'
@@ -96,8 +104,13 @@ const saved: PortfolioCreateSchemaType = {
   },
 }
 
-beforeEach(async () => {
+// 라우터 플러그인이 컴포넌트를 지연 로딩으로 바꾸므로 먼저 불러 둔다.
+// 첫 로딩은 부하가 걸리면 기본 hook 제한(10초)을 넘기므로 파일당 한 번, 넉넉한 제한으로 부른다
+beforeAll(async () => {
   await Component.preload?.()
+}, 30_000)
+
+beforeEach(() => {
   query.search = { id: 'saved', presetId: '' }
   query.data = undefined
   query.refetch.mockClear()
