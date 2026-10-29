@@ -59,11 +59,14 @@ interface PortfolioMetricsProps {
   // 실행 버튼을 누를 때마다 1씩 늘어난다(결과로 이동할 시점)
   runId: number
   isStale: boolean
+  // 오류 카드의 「다시 시도」: 같은 실행 입력으로 다시 조회한다
+  onRetry: () => void
 }
 
 function PortfolioMetrics({
   portfolioSimulationData,
   backtestingStatus,
+  onRetry,
   runInput,
   runId,
   isStale,
@@ -318,11 +321,22 @@ function PortfolioMetrics({
               <span className="sr-only">백테스트 계산 중입니다</span>
             </div>
           ) : backtestingStatus === 'error' ? (
+            // Home 비교 차트의 오류 카드와 같은 형식(M-5)
             <div
               role="alert"
-              className="flex h-full items-center justify-center rounded-lg border border-destructive/20 p-6 text-center text-sm text-destructive"
+              className="flex h-full flex-col items-center justify-center gap-4 rounded-lg border border-destructive/20 bg-card p-6 text-center"
             >
-              백테스트 중 오류가 발생했습니다. 잠시 후 다시 실행해 주세요.
+              <div className="flex flex-col gap-1">
+                <h3 className="text-lg font-semibold text-foreground">
+                  백테스트를 실행하지 못했습니다
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  잠시 후 다시 시도해 주세요.
+                </p>
+              </div>
+              <Button size="sm" variant="outline" onClick={onRetry}>
+                다시 시도
+              </Button>
             </div>
           ) : backtestingStatus === 'empty' ? (
             <div

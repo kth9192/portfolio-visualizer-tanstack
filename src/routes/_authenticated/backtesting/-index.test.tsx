@@ -27,6 +27,8 @@ const query = vi.hoisted(() => ({
     | { req: { ticker: string[] }; options?: { enabled?: boolean } }
     | undefined,
   isGuest: false,
+  portfolioLoading: false,
+  portfolioError: false,
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -39,7 +41,11 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }))
 vi.mock('#/lib/hooks/query/usePortfolio', () => ({
-  default: () => ({ data: query.data, isError: false }),
+  default: () => ({
+    data: query.data,
+    isLoading: query.portfolioLoading,
+    isError: query.portfolioError,
+  }),
 }))
 vi.mock('#/lib/hooks/query/useBacktestingMonthly', () => ({
   default: (args: typeof query.backtestArgs) => {
@@ -115,6 +121,8 @@ beforeEach(() => {
   query.points = []
   query.save = vi.fn()
   query.isGuest = false
+  query.portfolioLoading = false
+  query.portfolioError = false
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
@@ -265,6 +273,27 @@ describe('백테스트 폼 초기 검증', () => {
     render(<Component />)
     await screen.findByRole('button', { name: '저장하기' })
     expect(screen.queryByText(/^수정 중:/)).toBeNull()
+  })
+
+  it('저장된 포트폴리오를 불러오는 동안 폼 대신 스켈레톤을 보인다', async () => {
+    query.portfolioLoading = true
+    render(<Component />)
+    expect(
+      (
+        await screen.findByText('포트폴리오를 불러오는 중입니다')
+      ).parentElement?.getAttribute('role'),
+    ).toBe('status')
+    expect(
+      screen.queryByRole('textbox', { name: '포트폴리오 이름' }),
+    ).toBeNull()
+  })
+
+  it('저장된 포트폴리오를 못 불러오면 화면에 알림을 남긴다', async () => {
+    query.portfolioError = true
+    render(<Component />)
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      '저장된 포트폴리오를 불러오지 못했습니다. 새로고침해 주세요.',
+    )
   })
 
   it('게스트에게만 저장 버튼 근처에 자동 삭제를 안내한다', async () => {

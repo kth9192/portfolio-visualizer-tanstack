@@ -84,6 +84,7 @@ function PortfolioBuilder() {
     register,
     control,
     setValue,
+    getValues,
     formState: { errors },
   } = useFormContext<PortfolioCreateSchemaType>()
 
@@ -91,6 +92,7 @@ function PortfolioBuilder() {
     data: etfList,
     isLoading,
     isError,
+    refetch: refetchEtfList,
   } = useEtfInfos({
     options: {},
   })
@@ -184,6 +186,8 @@ function PortfolioBuilder() {
               placeholder="포트폴리오의 이름을 입력하세요"
               aria-invalid={!!errors.name}
               aria-describedby={errors.name ? 'portfolioName-error' : undefined}
+              // register는 마운트 뒤 ref로 값을 넣어 서버 HTML에는 값이 없다. 첫 화면부터 보이게 초기값을 함께 준다(M-5)
+              defaultValue={getValues('name')}
               {...register('name')}
             />
             <FieldErrorText id="portfolioName-error" error={errors.name} />
@@ -209,6 +213,7 @@ function PortfolioBuilder() {
                     ? 'initialAmount-error initialAmount-help'
                     : 'initialAmount-help'
                 }
+                defaultValue={getValues('initialAmount')}
                 {...register('initialAmount', { valueAsNumber: true })}
               />
             </div>
@@ -235,16 +240,38 @@ function PortfolioBuilder() {
               aria-describedby={
                 errors.description ? 'description-error' : undefined
               }
+              defaultValue={getValues('description')}
               {...register('description')}
             />
             <FieldErrorText id="description-error" error={errors.description} />
           </div>
           <div className="flex flex-col gap-2 md:col-span-2">
             <span className={LABEL_CLASS}>ETF 선택</span>
+            {/* 로딩은 선택 상자 높이의 스켈레톤, 오류는 한 줄 + 다시 시도(M-5) */}
             {isLoading ? (
-              <div className="text-sm text-muted-foreground">로딩 중...</div>
+              <div
+                role="status"
+                className="h-14 w-full rounded-md bg-muted animate-pulse motion-reduce:animate-none"
+              >
+                <span className="sr-only">ETF 목록을 불러오는 중입니다</span>
+              </div>
             ) : isError ? (
-              <div className="text-sm text-red-700">오류가 발생했습니다</div>
+              <div
+                role="alert"
+                className="flex min-h-14 flex-wrap items-center gap-3"
+              >
+                <p className="text-sm text-red-700">
+                  ETF 목록을 불러오지 못했습니다.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void refetchEtfList()}
+                >
+                  다시 시도
+                </Button>
+              </div>
             ) : (
               <CustomSelect
                 disabled={isAtLimit}

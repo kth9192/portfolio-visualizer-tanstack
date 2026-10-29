@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { TooltipProvider } from '#/components/ui/tooltip'
 import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
@@ -37,10 +37,12 @@ function Fixture({
   status,
   data = [],
   isStale = false,
+  onRetry = () => {},
 }: {
   status: BacktestingResultStatus
   data?: PortfolioSimulationMonthData[]
   isStale?: boolean
+  onRetry?: () => void
 }) {
   const form = useForm<PortfolioCreateSchemaType>({
     defaultValues: {
@@ -63,6 +65,7 @@ function Fixture({
           runInput={null}
           runId={0}
           isStale={isStale}
+          onRetry={onRetry}
         />
       </FormProvider>
     </TooltipProvider>
@@ -85,6 +88,16 @@ describe('백테스트 결과 안내', () => {
       '월별 가격 데이터가 없습니다',
     )
     expect(screen.queryByRole('heading', { name: '성과 지표' })).toBeNull()
+  })
+
+  it('조회 오류는 오류 카드와 다시 시도 버튼으로 알린다', () => {
+    const onRetry = vi.fn()
+    render(<Fixture status="error" onRetry={onRetry} />)
+    expect(screen.getByRole('alert').textContent).toContain(
+      '백테스트를 실행하지 못했습니다',
+    )
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(onRetry).toHaveBeenCalledOnce()
   })
 
   it('한 달 가격만 있으면 0 지표와 차트를 표시하지 않는다', () => {

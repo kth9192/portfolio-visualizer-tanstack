@@ -65,20 +65,23 @@ function RouteComponent() {
   const { isGuest } = titleDisplay(session.user)
   const [isSaving, setIsSaving] = useState(false)
 
-  const defaultValues = useMemo(
-    () => ({
-      name: '',
+  // 프리셋은 로컬 데이터라 첫 렌더의 기본값으로 바로 채운다(effect로 채우면 빈 폼이 먼저 보인다, M-5).
+  // useForm은 첫 렌더의 기본값만 쓰므로, 화면을 연 채 다른 프리셋으로 바뀌는 경우는 아래 effect가 맡는다
+  const defaultValues = useMemo(() => {
+    const preset = PORTFOLIO_PRESETS.find((p) => p.id === presetId)
+    return {
+      name: preset?.name ?? '',
       initialAmount: INITIAL_AMOUNT,
-      assets: [],
+      assets: preset?.assets ?? [],
       // 열자마자 실행할 수 있게 기본 기간 프리셋(3년)으로 시작한다
       setting: {
         ...getPeriodPresetRange(DEFAULT_PERIOD_PRESET),
-        rebalanceFrequency: RebalanceFrequency.MONTHLY,
+        rebalanceFrequency:
+          preset?.rebalanceFrequency ?? RebalanceFrequency.MONTHLY,
       },
-      description: '',
-    }),
-    [],
-  )
+      description: preset?.description ?? '',
+    }
+  }, [presetId])
 
   const method = useForm<PortfolioCreateSchemaType>({
     mode: 'onChange',
@@ -127,7 +130,11 @@ function RouteComponent() {
   const isStale = runInput !== null && !isSameRunInput(runInput, currentInput)
 
   // 새로 만들기·프리셋은 id가 없으므로 조회하지 않는다(빈 문자열을 uuid로 조회하면 서버 오류)
-  const { data: portfolioData, isError: portfolioLoadError } = usePortfolio({
+  const {
+    data: portfolioData,
+    isLoading: portfolioLoading,
+    isError: portfolioLoadError,
+  } = usePortfolio({
     id: portfolioId,
     options: { enabled: !!portfolioId },
   })
@@ -318,7 +325,26 @@ function RouteComponent() {
       </div>
       <FormProvider {...method}>
         <form onSubmit={handleSave} className="flex flex-col gap-6 min-h-0">
-          <PortfolioBuilder />
+          {/* 저장된 포트폴리오를 못 불러오면 토스트와 함께 화면에도 남긴다. 저장은 handleSave에서 막는다(M-5) */}
+          {portfolioId && portfolioLoadError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/20 bg-card px-4 py-3 text-sm text-red-700"
+            >
+              저장된 포트폴리오를 불러오지 못했습니다. 새로고침해 주세요.
+            </div>
+          )}
+          {/* 불러오는 동안 빈 폼이 보였다가 채워지지 않게 가린다(M-5) */}
+          {portfolioLoading ? (
+            <div
+              role="status"
+              className="h-[36rem] w-full rounded-xl bg-muted animate-pulse motion-reduce:animate-none"
+            >
+              <span className="sr-only">포트폴리오를 불러오는 중입니다</span>
+            </div>
+          ) : (
+            <PortfolioBuilder />
+          )}
           <PortfolioSetting>
             <ReadinessChecklist
               items={readinessItems}
@@ -353,6 +379,7 @@ function RouteComponent() {
           <PortfolioMetrics
             portfolioSimulationData={portfolioSimulationMonthlyData}
             backtestingStatus={backtestingStatus}
+            onRetry={() => void executeMonthlyBacktest()}
             runInput={runInput}
             runId={runId}
             isStale={isStale}
