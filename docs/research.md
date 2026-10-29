@@ -25,6 +25,7 @@
 - 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(풀링)과 `DIRECT_URL`(마이그레이션용 직결)이 분리돼 있다.
 - Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
 - 시드 스크립트는 없다 — 템플릿 잔재(`todo` 모델 참조)라 2026-10-19 삭제했다.
+- **라우트 컴포넌트 테스트는 `Component.preload()`를 `beforeAll`(제한 30초)에서 부른다.** 라우터 플러그인이 컴포넌트를 지연 로딩으로 바꿔 첫 로딩이 모듈 트리 전체를 불러온다. 부하가 걸리면 vitest 기본 hook 제한 10초를 넘겨 첫 테스트가 간헐적으로 실패했다(2026-10-29, vitest 3개 동시 실행으로 매번 재현).
 - **`pnpm check`** = `tsc --noEmit` → `eslint .` → `design-check --all` → `vitest run --passWithNoTests`. 원래 `check`였던 prettier 검사는 `format:check`로 옮겼다(2026-10-19 기준 129개 파일이 미포맷이라 실패한다).
 
 ### 문서 검토 게이트
@@ -57,6 +58,8 @@
 - `portfolio_assets.weight`는 0~1. 저장 스키마(Zod)가 비중 합 1을 0.0001 오차로 검증한다.
 - 시뮬레이션·지표는 `src/lib/finance/` 한 벌을 백테스트·상세·Home이 함께 쓴다. 규칙은 사용자 결정이다(2026-10-22): 소수 주·현금 0, 변동성은 월 수익률 표본 표준편차 × √12, CAGR은 실제 개월 수 기준. 경위는 `done.md` 「lib 정리·데이터 결함 수정」.
 - 저장 지표 단위: `totalReturn`은 퍼센트, `cagr`·`mdd`·`volatility`는 비율, `sharpRatio`는 배수다.
+- 백테스트 저장 시작일은 입력한 시작일이 아니라 **실제 계산이 시작된 달**(모든 종목에 가격이 있는 첫 달)이다. 「최대」(2000-01)나 상장 전 기간이 섞이면 둘이 다르다. 종료일은 입력값 그대로다(사용자 결정 2026-10-28, `docs/design/backtesting.md` 결정 2 후속).
+- 포트폴리오 종목은 최대 10개(`MAX_PORTFOLIO_ASSETS`, 저장 스키마·서버 검증 공통). 비중 파이 색을 서로 구분되게 10개까지만 준비하기로 한 사용자 결정이다(2026-10-28, 결정 8).
 
 ## DB
 
@@ -88,6 +91,8 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - `styles.css`의 `@utility scrollbar-hide`는 Tailwind v4에 없는 유틸리티를 보완한 것이다(새 토큰 아님, `decisions.md` 2026-10-20 M-2).
 - **가로 캐러셀**: 휠 가로 변환과 마우스 드래그를 쓰지 않는다. 이동은 버튼(`icon-sm`, `aria-controls`, 끝에서 `aria-disabled`), 포커스 가능한 `role="region"`(←/→ 기본 동작), 터치 기본 스와이프로 한다. `snap-x snap-mandatory` + `scrollbar-hide`를 쓰고, 스크롤 컨테이너에 `relative`를 둔다(안쪽 `sr-only`가 밖으로 새면 문서가 가로로 넓어진다). 끝 판정과 넘기는 양의 정본은 `src/lib/horizontalScroll.ts`와 그 테스트다.
 - **넓은 표의 좁은 폭 대응은 화면 폭이 아니라 컨테이너 폭으로 한다**(`@container` + `@3xl:` 등). 사이드바가 `md`(768px)부터 펼쳐져서, 태블릿 세로(768px)의 본문이 휴대폰 가로(640px)보다 좁다(2026-10-26 측정: 표 영역 414px 대 573px). 좁을 때는 덜 중요한 열을 숨기거나, 숨길 열이 없으면 첫 열을 `sticky left-0` + 불투명 `bg-card`로 고정한다. 지금은 시장 분석 두 표에만 적용돼 있다.
+- **Button 기본 `type`은 `button`이다**(`ui/button.tsx`). 폼 안 보조 버튼이 저장 폼을 제출하던 버그(백테스트 H-4) 때문에 바꿨다. 폼 제출 버튼은 `type="submit"`을 명시한다(사용자 결정 2026-10-28).
+- **선택 상자 이름**: `CustomSelect` 트리거는 `role="combobox"`라 안의 글자로 이름을 얻지 못한다(sr-only 접두를 넣었을 때 접근성 트리의 이름이 비어 있었다, 2026-10-29 관측). `ariaLabel`로 `aria-label`을 준다. 선택한 값은 트리거 내용으로 따로 읽힌다.
 - 크기: Button `rounded-full`, default `h-12`/lg `h-14`/sm `h-9`. 페이지 카드(`ui/card.tsx`, Home의 섹션 카드)는 `rounded-xl`(28px) + `border border-border`, shadow 미사용. 카드 안의 행·타일·오류 박스·툴팁은 `rounded-lg`(20px). 토큰은 `--radius-lg` 20px, `--radius-xl` 28px(`styles.css`). Input `h-14`.
 - 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light.
 - 어두운 영역(사이드바) 포커스는 `focus-visible:ring-2 ring-sidebar-foreground`(흰색)를 쓴다. 로딩 표시는 `role="status"` + sr-only + `animate-pulse motion-reduce:animate-none`, 스피너는 회전을 유지한다(`decisions.md` 2026-10-21 L-1).
@@ -95,3 +100,4 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
   - 비교 차트 계열: 벤치마크는 무채색 점선, 포트폴리오는 색 실선. red/green 계열 금지(의미색). 색·선 모양은 시리즈 순서가 아니라 키로 매핑한다(정본: `src/components/home/benchmarkChartModel.ts`). 툴팁 값 글자는 `text-foreground`이고 시리즈 색은 선·견본에만 쓴다.
   - 접근성은 `role="img"` 래퍼 대신 `chart.accessibility.description`을 쓴다(ApexCharts 5가 SVG에 `role="application"`·범례 버튼·키보드 이동을 넣는데 `role="img"`가 이를 가린다).
   - ApexCharts 5.11의 `series[].hidden`은 범례만 흐리게 하고 선은 그렸다(2026-10-20 관측). 기본 숨김은 `chart.events.mounted`에서 `hideSeries`로 한다.
+  - `tooltip.custom` HTML은 Apex 기본 툴팁 상자(`.apexcharts-tooltip`, 각진 배경) 안에 들어간다. 그대로 두면 `rounded-lg` 모서리 밖으로 검은 배경이 비친다(2026-10-29 백테스트 파이에서 관측). 차트를 감싼 요소에 그 상자의 배경·테두리·그림자를 지우는 클래스를 붙인다. 정본은 `src/components/backtesting/backtestingChartModel.ts`의 `APEX_TOOLTIP_RESET_CLASS`이고, Home `benchmarkCharts`의 `CHART_AREA_CLASS`도 같은 처리를 한다.

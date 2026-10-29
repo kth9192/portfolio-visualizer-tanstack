@@ -14,7 +14,9 @@
 
 ## 열린 작업
 
-없음. 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」.
+1. **백테스트 디자인 명세 반영** — `docs/design/backtesting.md`. 남은 항목 M-5(로딩·오류·빈 상태), M-6(저장·수정 흐름 표시), L-1(연도 범위 등). 항목마다 사용자가 착수를 정하고 선택지에 답한 뒤 진행한다. 지금까지의 경위는 `done.md` 「[백테스트 화면 디자인 명세 반영](done.md#backtesting-design)」.
+
+이전 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」.
 
 ## 📦 보류 (착수 미정)
 

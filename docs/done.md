@@ -14,6 +14,7 @@
 | 2026-10-21~23 | [lib 정리·데이터 결함 수정](#fixes-1021) |
 | 2026-10-20~27 | [게스트 만료 정리](#guest-expiry) |
 | 2026-10-26 | [시장 분석 거래 동향 지표 검사](#market-signal) |
+| 2026-10-27~29 | [백테스트 화면 디자인 명세 반영](#backtesting-design) |
 
 <a id="migration"></a>
 
@@ -119,3 +120,17 @@ H-4에서 화면이 약속한 「24시간 후 삭제」를 앱 코드가 하지 
 - **기각: 매시간 실행.** 수명을 24시간으로 정확히 맞추지만 어느 시간대든 사용 중에 끊길 수 있다. 게스트에게 24시간과 30시간의 차이는 작다.
 - **기각: cron 조건을 `guestExpiresAt < NOW()`로.** 값이 `createdAt + 24h`라 결과가 같고, NULL인 계정이 영원히 남는다.
 - **기각: 게스트 세션만 짧게.** Better Auth 1.6.10은 `databaseHooks.session.create.before`로 `expiresAt`을 바꿀 수 있다. 하지만 세션 갱신(`api/routes/session.mjs`)이 `expiresAt`을 `now + expiresIn`으로 다시 쓰고, 짧은 세션은 갱신 조건을 매번 만족해 `update.before`도 막아야 한다(소스 판독, 미실측). 계정 삭제 시 세션은 cascade로 지워져 세션이 계정보다 오래 남지 않으므로, 7일을 유지하고 문구로 삭제 시각을 예고한다.
+
+<a id="backtesting-design"></a>
+
+## 백테스트 화면 디자인 명세 반영 (2026-10-27 ~ 29)
+
+명세·결정·항목별 반영 내용은 `docs/design/backtesting.md`(4절 결정, 각 항목의 「반영」 블록)가 정본이다. 커밋은 `ae12a6e`(H-4)부터 `fdb9427`(M-1)까지. 남은 항목은 `plan.md` 열린 작업.
+
+- **이중 스크롤 원인**: 좁은 화면에서 html과 `main`이 함께 스크롤됐다. Radix Select가 숨겨 둔 absolute `<select>`가 `main` 밖(html)을 기준으로 놓여 문서 높이를 늘렸다(1280×800에서 html scrollHeight 946). `main`에 `relative`를 줘서 800이 됐다.
+- **간헐 테스트 실패**: 37초로 느렸던 한 번의 `pnpm check`에서 1건이 실패했고 출력이 잘려 이름을 못 봤다. vitest 3개 동시 실행으로 매번 재현했다: backtesting·market 라우트 테스트 첫 테스트의 `beforeEach` preload가 `Hook timed out in 10000ms`. `beforeAll`(30초)로 옮긴 뒤 같은 조건 6회 모두 통과. 규약은 `research.md` 「개발 환경」.
+- **기각한 안**:
+  - 선택 상자 이름을 sr-only 접두 글자로 넣기 — `combobox`는 내용으로 이름을 얻지 못해 접근성 트리에서 이름이 비었다. `aria-label`로 바꿨다.
+  - 실행 전 체크리스트 전체에 `aria-live` — 비중을 입력할 때마다 목록이 읽힌다. 버튼 아래 안내 한 줄에만 둔다.
+  - 체크리스트·실행 가능 여부를 `formState.errors`·`isValid`로 판정 — 날짜를 고친 뒤에도 이전 종료일 오류가 남았다. 지금 입력값을 스키마 조각으로 매번 다시 판정하고, `errors`는 「만진 뒤 틀림」 색에만 쓴다.
+- **검증**: 항목마다 `pnpm check`(마지막 293개 통과)와 개발 서버 브라우저 확인(1280×900, 375×812)을 했다. 실제 스크린리더로는 듣지 않았고, 다크 모드와 실제 DB 저장(실제 시작 달 저장)은 보지 않았다.
