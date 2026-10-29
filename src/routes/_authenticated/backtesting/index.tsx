@@ -16,13 +16,19 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
-import { twMerge } from 'tailwind-merge'
 import { z } from 'zod'
 import PortfolioBuilder from '#/components/backtesting/portfolioBuilder'
 import PortfolioMetrics from '#/components/backtesting/portfolioMetrics'
 import PortfolioSetting from '#/components/backtesting/portfolioSetting'
 import { getBacktestingResultStatus } from '#/components/backtesting/backtestingResultModel'
 import { getActualStartDate } from '#/components/backtesting/backtestingChartModel'
+import ReadinessChecklist from '#/components/backtesting/readinessChecklist'
+import {
+  getFirstHint,
+  getReadinessItems,
+  isReady,
+} from '#/components/backtesting/backtestingReadinessModel'
+import type { ReadinessKey } from '#/components/backtesting/backtestingReadinessModel'
 import { titleDisplay } from '#/components/home/titleModel'
 import { authClient } from '#/lib/auth-client'
 import { Info } from 'lucide-react'
@@ -83,6 +89,30 @@ function RouteComponent() {
   const assetsWatch = useWatch({ control, name: 'assets' })
   const initialAmountWatch = useWatch({ control, name: 'initialAmount' })
   const settingWatch = useWatch({ control, name: 'setting' })
+  const nameWatch = useWatch({ control, name: 'name' })
+  const descriptionWatch = useWatch({ control, name: 'description' })
+
+  // 실행 가능 여부는 지금 입력값으로 판정한다. formState.errors는 「사용자가 만진 뒤 틀림」 표시에만 쓴다(H-2)
+  const readinessItems = getReadinessItems({
+    name: nameWatch,
+    initialAmount: initialAmountWatch,
+    description: descriptionWatch,
+    assets: assetsWatch,
+    setting: settingWatch,
+  })
+  const canRun = isReady(readinessItems)
+  const runHint = getFirstHint(readinessItems)
+  const invalidKeys = new Set<ReadinessKey>(
+    [
+      formState.errors.name && 'name',
+      formState.errors.initialAmount && 'initialAmount',
+      formState.errors.description && 'description',
+      formState.errors.assets && 'assetCount',
+      formState.errors.assets && 'assetWeight',
+      formState.errors.assets && 'totalWeight',
+      formState.errors.setting && 'setting',
+    ].filter((key): key is ReadinessKey => typeof key === 'string'),
+  )
 
   // 결과는 실행 당시 입력(runInput)으로만 조회·계산한다. 입력이 바뀌면 결과를 두고 다시 실행을 안내한다
   const [runInput, setRunInput] = useState<BacktestingRunInput | null>(null)
@@ -177,7 +207,7 @@ function RouteComponent() {
   }, [formState.errors])
 
   const handleBacktesting = useCallback(() => {
-    if (!formState.isValid) {
+    if (!canRun) {
       showToast.error('포트폴리오가 유효하지 않습니다')
       return
     }
@@ -187,7 +217,7 @@ function RouteComponent() {
       void executeMonthlyBacktest()
     else setRunInput(next)
     setRunId((id) => id + 1)
-  }, [currentInput, executeMonthlyBacktest, formState.isValid, runInput])
+  }, [canRun, currentInput, executeMonthlyBacktest, runInput])
 
   const handleSave = handleSubmit(async () => {
     if (!formState.isValid) {
@@ -280,51 +310,34 @@ function RouteComponent() {
         <form onSubmit={handleSave} className="flex flex-col gap-6 min-h-0">
           <PortfolioBuilder />
           <PortfolioSetting>
-            <ul className="flex flex-col gap-2">
-              {formState.errors.name && (
-                <li className="text-destructive text-sm">
-                  {formState.errors.name.message}
-                </li>
-              )}
-              {formState.errors.initialAmount && (
-                <li className="text-destructive text-sm">
-                  {formState.errors.initialAmount.message}
-                </li>
-              )}
-              {formState.errors.description && (
-                <li className="text-destructive text-sm">
-                  {formState.errors.description.message}
-                </li>
-              )}
-              {formState.errors.assets && (
-                <li className="text-destructive text-sm">
-                  {formState.errors.assets.message}
-                </li>
-              )}
-              {formState.errors.setting && (
-                <li className="text-destructive text-sm">
-                  {formState.errors.setting.message}
-                </li>
-              )}
-            </ul>
-            <Button
-              type="button"
-              onClick={handleBacktesting}
-              className={twMerge(
-                'w-full h-auto min-h-12 whitespace-normal py-3',
-                !formState.isValid && 'bg-red-600',
-              )}
-              disabled={!formState.isValid || backtestingLoading}
-            >
-              {backtestingLoading && <ButtonSpinner />}
-              {!formState.isValid
-                ? '날짜를 설정해 백테스트를 실행해보세요'
-                : backtestingLoading
+            <ReadinessChecklist
+              items={readinessItems}
+              invalidKeys={invalidKeys}
+            />
+            <div className="flex flex-col gap-2">
+              <Button
+                type="button"
+                onClick={handleBacktesting}
+                className="w-full h-auto min-h-12 whitespace-normal py-3"
+                disabled={!canRun || backtestingLoading}
+                aria-describedby="run-hint"
+              >
+                {backtestingLoading && <ButtonSpinner />}
+                {backtestingLoading
                   ? '실행 중…'
                   : isStale
                     ? '다시 실행'
                     : '백테스트 실행'}
-            </Button>
+              </Button>
+              {/* 막힌 이유 한 줄. 내용이 바뀔 때 읽히도록 비어 있어도 영역은 둔다 */}
+              <p
+                id="run-hint"
+                aria-live="polite"
+                className="text-sm text-muted-foreground empty:hidden"
+              >
+                {runHint}
+              </p>
+            </div>
           </PortfolioSetting>
 
           <PortfolioMetrics
@@ -350,24 +363,30 @@ function RouteComponent() {
             </div>
           )}
 
-          <div className="flex justify-center items-center">
+          <div className="flex flex-col gap-2">
             <Button
               type="submit"
-              className={twMerge(
-                'w-full h-auto min-h-12 whitespace-normal py-3',
-                !canSaveBacktest && 'bg-red-600',
-              )}
+              className="w-full h-auto min-h-12 whitespace-normal py-3"
               disabled={!canSaveBacktest || isSaving}
+              aria-describedby="save-hint"
             >
               {isSaving && <ButtonSpinner />}
-              {isSaving
-                ? '저장 중…'
-                : canSaveBacktest
-                  ? '저장하기'
-                  : isStale
-                    ? '입력이 바뀌었습니다. 다시 실행해야 저장할 수 있습니다'
-                    : '시뮬레이션 결과를 생성하고 저장 활성화'}
+              {isSaving ? '저장 중…' : '저장하기'}
             </Button>
+            <p
+              id="save-hint"
+              aria-live="polite"
+              className="text-sm text-muted-foreground empty:hidden"
+            >
+              {canSaveBacktest
+                ? null
+                : isStale
+                  ? '입력이 바뀌었습니다. 다시 실행하면 저장할 수 있습니다'
+                  : backtestingStatus === 'idle' ||
+                      backtestingStatus === 'loading'
+                    ? '백테스트를 실행하면 저장할 수 있습니다'
+                    : '분석 가능한 결과가 있어야 저장할 수 있습니다'}
+            </p>
           </div>
         </form>
       </FormProvider>

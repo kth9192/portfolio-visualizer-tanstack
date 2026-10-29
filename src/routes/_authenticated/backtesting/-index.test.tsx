@@ -132,13 +132,16 @@ afterEach(() => {
 describe('백테스트 폼 초기 검증', () => {
   it('비동기로 불러온 유효한 포트폴리오는 입력 변경 없이 실행할 수 있다', async () => {
     const { rerender } = render(<Component />)
-    await screen.findByRole('button', { name: /날짜를 설정해/ })
+    const before = await screen.findByRole<HTMLButtonElement>('button', {
+      name: '백테스트 실행',
+    })
     await act(async () => {})
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', {
-        name: /날짜를 설정해/,
-      }).disabled,
-    ).toBe(true)
+    // 막힌 이유는 버튼 문구가 아니라 아래 한 줄로 알린다(H-2)
+    expect(before.disabled).toBe(true)
+    expect(before.getAttribute('aria-describedby')).toBe('run-hint')
+    expect(document.getElementById('run-hint')?.textContent).toBe(
+      '포트폴리오 이름을 입력하면 실행할 수 있습니다',
+    )
 
     query.data = saved
     rerender(<Component />)
@@ -171,12 +174,15 @@ describe('백테스트 폼 초기 검증', () => {
       assets: [{ symbol: 'VTI', weight: 1.2, shares: 0 }],
     }
     render(<Component />)
-    await screen.findByText('개별 ETF 비중은 0% 이상 100% 이하여야 합니다')
+    await screen.findByText('종목별 비중 0% ~ 100%')
     expect(
       screen.getByRole<HTMLButtonElement>('button', {
-        name: /날짜를 설정해/,
+        name: '백테스트 실행',
       }).disabled,
     ).toBe(true)
+    expect(document.getElementById('run-hint')?.textContent).toBe(
+      '종목별 비중을 0% ~ 100%로 맞추면 실행할 수 있습니다',
+    )
     expect(query.refetch).not.toHaveBeenCalled()
   })
 
@@ -187,7 +193,8 @@ describe('백테스트 폼 초기 검증', () => {
       name: '백테스트 실행',
     })
     expect(execute.disabled).toBe(false)
-    expect(screen.queryByText('종료일은 시작일보다 늦어야 합니다')).toBeNull()
+    expect(screen.getByText('종료 월이 시작 월보다 늦음')).toBeTruthy()
+    expect(document.getElementById('run-hint')?.textContent).toBe('')
     expect(
       screen.getByRole<HTMLInputElement>('textbox', {
         name: '포트폴리오 이름',

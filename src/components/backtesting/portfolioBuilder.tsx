@@ -10,12 +10,29 @@ import { Input } from '#/components/ui/input'
 import { Check } from 'lucide-react'
 import { useMemo } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
+import type { FieldError } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
 import { distributeEqually, isFullyAllocated } from './portfolioBuilderModel'
 
+const LABEL_CLASS = 'text-sm font-medium leading-none text-foreground'
+
+// 입력칸 바로 아래의 오류 한 줄. 사용자가 만진 뒤에만 생긴다(H-2)
+function FieldErrorText({ id, error }: { id: string; error?: FieldError }) {
+  if (!error?.message) return null
+  return (
+    <p id={id} className="text-sm text-red-700">
+      {error.message}
+    </p>
+  )
+}
+
 function PortfolioBuilder() {
-  const { register, control, setValue } =
-    useFormContext<PortfolioCreateSchemaType>()
+  const {
+    register,
+    control,
+    setValue,
+    formState: { errors },
+  } = useFormContext<PortfolioCreateSchemaType>()
 
   const {
     data: etfList,
@@ -99,87 +116,105 @@ function PortfolioBuilder() {
   return (
     <div className="grid w-full grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="flex flex-col w-full gap-6 bg-card rounded-xl border border-border p-6">
-        <ol className="flex flex-col gap-4">
-          <h3 className="text-lg font-medium tracking-tight mb-1">
-            포트폴리오 구성
-          </h3>
+        <h3 className="text-lg font-medium tracking-tight">포트폴리오 구성</h3>
 
-          <li className="info-row">
-            <label
-              htmlFor="portfolioName"
-              className="text-sm font-medium text-foreground"
-            >
+        {/* 라벨은 입력칸 위, 입력칸은 전체 폭. md 이상에서 이름과 시작 금액만 나란히 둔다(H-1) */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="portfolioName" className={LABEL_CLASS}>
               포트폴리오 이름
             </label>
             <Input
               type="text"
               id="portfolioName"
-              placeholder="포트폴리오의 제목을 입력하세요"
-              className="w-1/2"
+              placeholder="포트폴리오의 이름을 입력하세요"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? 'portfolioName-error' : undefined}
               {...register('name')}
             />
-          </li>
-          <li className="info-row">
-            <label
-              htmlFor="description"
-              className="text-sm font-medium text-foreground"
+            <FieldErrorText id="portfolioName-error" error={errors.name} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="initialAmount" className={LABEL_CLASS}>
+              시작 금액
+            </label>
+            <div className="relative">
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-muted-foreground"
+              >
+                $
+              </span>
+              <Input
+                id="initialAmount"
+                type="number"
+                className="pl-8"
+                aria-invalid={!!errors.initialAmount}
+                aria-describedby={
+                  errors.initialAmount
+                    ? 'initialAmount-error initialAmount-help'
+                    : 'initialAmount-help'
+                }
+                {...register('initialAmount', { valueAsNumber: true })}
+              />
+            </div>
+            <p
+              id="initialAmount-help"
+              className="text-sm text-muted-foreground"
             >
+              $10,000 ~ $1,000,000,000 (달러)
+            </p>
+            <FieldErrorText
+              id="initialAmount-error"
+              error={errors.initialAmount}
+            />
+          </div>
+          <div className="flex flex-col gap-2 md:col-span-2">
+            <label htmlFor="description" className={LABEL_CLASS}>
               설명
             </label>
             <Input
               type="text"
               id="description"
               placeholder="포트폴리오의 설명을 입력하세요"
-              className="w-1/2"
+              aria-invalid={!!errors.description}
+              aria-describedby={
+                errors.description ? 'description-error' : undefined
+              }
               {...register('description')}
             />
-          </li>
-          <li className="info-row">
-            <label
-              htmlFor="initialAmount"
-              className="text-sm font-medium text-foreground"
-            >
-              시작 금액($)
-            </label>
-            <Input
-              id="initialAmount"
-              type="number"
-              placeholder="포트폴리오의 시작 금액(달러)을 입력하세요"
-              className="w-1/2"
-              {...register('initialAmount', { valueAsNumber: true })}
-            />
-          </li>
-        </ol>
-
-        <div className="info-row">
-          <span className="text-sm font-medium text-foreground">ETF 선택</span>
-          {isLoading ? (
-            <div className="text-sm text-muted-foreground">로딩 중...</div>
-          ) : isError ? (
-            <div className="text-sm text-destructive">오류가 발생했습니다</div>
-          ) : (
-            <CustomSelect
-              disabled={isAtLimit}
-              items={(etfList ?? [])
-                .filter(
-                  (etf) =>
-                    !assetsWatch.some((asset) => asset.symbol === etf.symbol),
-                )
-                .map((etf) => ({
-                  value: etf.symbol,
-                  label: `${etf.symbol} - ${etf.shortName}`,
-                }))}
-              triggerClass="w-1/2 h-14"
-              mode="single"
-              value=""
-              placeholder={
-                isAtLimit
-                  ? `ETF는 최대 ${MAX_PORTFOLIO_ASSETS}개까지 담을 수 있습니다`
-                  : 'ETF를 선택하세요'
-              }
-              onSelect={(value) => handleEtfSelect(value)}
-            />
-          )}
+            <FieldErrorText id="description-error" error={errors.description} />
+          </div>
+          <div className="flex flex-col gap-2 md:col-span-2">
+            <span className={LABEL_CLASS}>ETF 선택</span>
+            {isLoading ? (
+              <div className="text-sm text-muted-foreground">로딩 중...</div>
+            ) : isError ? (
+              <div className="text-sm text-red-700">오류가 발생했습니다</div>
+            ) : (
+              <CustomSelect
+                disabled={isAtLimit}
+                items={(etfList ?? [])
+                  .filter(
+                    (etf) =>
+                      !assetsWatch.some((asset) => asset.symbol === etf.symbol),
+                  )
+                  .map((etf) => ({
+                    value: etf.symbol,
+                    label: `${etf.symbol} - ${etf.shortName}`,
+                  }))}
+                triggerClass="h-14"
+                mode="single"
+                value=""
+                placeholder={
+                  isAtLimit
+                    ? `ETF는 최대 ${MAX_PORTFOLIO_ASSETS}개까지 담을 수 있습니다`
+                    : 'ETF를 선택하세요'
+                }
+                onSelect={(value) => handleEtfSelect(value)}
+              />
+            )}
+          </div>
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap justify-between items-center gap-2">

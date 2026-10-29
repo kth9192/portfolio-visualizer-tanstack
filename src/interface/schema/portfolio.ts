@@ -33,10 +33,11 @@ export const portfolioSaveSchema = z.object({
     .string()
     .min(1, "포트폴리오 이름을 입력해주세요")
     .max(100, "포트폴리오 이름은 100자 이하여야 합니다."),
+  // 빈 칸은 valueAsNumber가 NaN이라 타입 오류로 온다(docs/design/backtesting.md H-2)
   initialAmount: z
-    .number()
-    .min(10000, "초기자금이 없거나 너무 적습니다.")
-    .max(1000000000, "초기자금이 너무 많습니다."),
+    .number({ error: "시작 금액을 입력해 주세요" })
+    .min(10000, "시작 금액은 $10,000 이상이어야 합니다")
+    .max(1000000000, "시작 금액은 $1,000,000,000 이하여야 합니다"),
   description: z.string().max(500, "설명은 500자 이하여야 합니다.").optional(),
   portfolio_id: z.string().optional(),
   assets: portfolioAssetsSchema,
@@ -51,7 +52,8 @@ export const portfolioSaveSchema = z.object({
         return isAfter(data.endDate, data.startDate);
       },
       {
-        message: "종료일은 시작일보다 늦어야 합니다",
+        // 연·월 선택이라 항상 1일이다. 같은 달이면 오류다
+        message: "종료 월이 시작 월보다 늦어야 합니다",
         path: [],
       },
     ),
