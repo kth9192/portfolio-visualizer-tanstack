@@ -136,7 +136,9 @@
   - ⓘ 해법은 M-4.
 - 구현 난이도: 컴포넌트 구조 변경
 
-### M-2. 「선택된 ETF」 목록과 비중 입력 — 우선순위 중간
+### M-2. 「선택된 ETF」 목록과 비중 입력 — 우선순위 중간 (반영됨)
+
+> **반영(2026-10-29, 사용자 선택: 권장안).** 목록의 `max-h-64 overflow-y-auto`를 지웠다(종목 상한 10개, 결정 8). 헤더는 `flex-wrap`이고 「총 비중」은 `whitespace-nowrap`이다. 100%가 아니면 「(남은 40%)」/「(20% 초과)」를 함께 보인다(`describeAllocationGap`). 100% 미만·초과 표시와 「비중 합계가…」 문구는 `text-red-700`이다. 행은 375px에서 위아래(티커·이름 / 비중·제거), `sm`부터 가로이고, 이름은 `line-clamp-2` + `title`이다. 제거 버튼은 lucide `X` 아이콘과 `ghost`, `aria-label="VTI 제거"`이고, 모바일은 48px, `sm`부터 36px이다. 색은 회색이고 hover하면 `red-700`이다. 비중 입력은 `onChange`와 `aria-label="VTI 비중(%)"`을 쓴다. 칸을 지우면 빈 칸으로 두고 0%로 계산한다(`parseWeightInput`). 값은 소수 둘째 자리까지 보인다(`roundPercent`). 한계: 칸을 비운 상태에서 「비중 초기화」로 0이 되면 「0」 대신 빈 칸으로 남는다(값은 같다).
 
 - 위치: `portfolioBuilder.tsx` 161~239행
 - 문제:
@@ -155,7 +157,9 @@
   - 비중 `Input`: `onChange`로 바꾸고 빈 문자열 허용(내부에 문자열 상태 또는 `valueAsNumber` 처리, 로직은 구현자 몫), 표시 값은 소수 둘까지 반올림(`Math.round(x*100)/100`; 총 비중 표시 177행과 같은 방식).
 - 구현 난이도: 컴포넌트 구조 변경(일부 로직)
 
-### M-3. 「포트폴리오 비중」 파이 차트 — 우선순위 중간
+### M-3. 「포트폴리오 비중」 파이 차트 — 우선순위 중간 (반영됨)
+
+> **반영(2026-10-29, 사용자 선택: Home 6색 + 4색).** 파이 색은 `PIE_COLOR_KEYS`(`portfolioBuilderModel.ts`)로 `twColor`를 거친다. 순서는 sky-600, orange-600, purple-700, cyan-700, amber-700, pink-700, lime-700, blue-900, stone-500, fuchsia-500이다. 뒤의 4색은 `resource.ts`에 추가했다. 슬라이스 경계는 카드 배경색(`--card`)이다. 툴바를 껐다. 툴팁은 입력한 비중을 그대로 소수 첫째 자리까지 보이고(`rounded-lg`, 인라인 색·글꼴 없음), 데이터 라벨도 소수 첫째 자리다. 높이는 래퍼 없이 `h-72` 하나로, 빈 상태와 같다. Apex 기본 툴팁 상자(각진 검은 배경)가 둥근 모서리 밖으로 비치지 않게 `APEX_TOOLTIP_RESET_CLASS`(`backtestingChartModel.ts`, Home `benchmarkCharts`와 같은 처리)로 지운다. 결과 차트(H-3)에도 같은 클래스를 붙였다. 스크린리더 요약은 `chart.accessibility.description`(「포트폴리오 비중: VTI 60%, VXUS 30%, BND 10%」)이다. 합계 불일치는 결정 9대로 문구만 쓴다(파이는 Apex가 정규화해 그린다). 색은 목록 순서로 정하므로 종목을 지우면 뒤 종목의 색이 한 칸씩 당겨진다.
 
 - 위치: `portfolioBuilder.tsx` 242~296행, `pieChart.tsx`
 - 문제:

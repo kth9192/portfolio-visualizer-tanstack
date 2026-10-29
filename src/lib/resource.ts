@@ -21,6 +21,11 @@ const TW_COLORS = {
   "cyan-700": "#0e7490",
   "amber-700": "#b45309",
   "pink-700": "#be185d",
+  // 백테스트 비중 파이의 7~10번째 색(docs/design/backtesting.md M-3)
+  "lime-700": "#4d7c0f",
+  "blue-900": "#1e3a8a",
+  "stone-500": "#78716c",
+  "fuchsia-500": "#d946ef",
 } as const
 
 export type TwColorKey = keyof typeof TW_COLORS

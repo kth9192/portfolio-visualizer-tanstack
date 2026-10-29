@@ -7,14 +7,67 @@ import PieChart from '#/components/chart/pieChart'
 import CustomSelect from '#/components/select/customSelect'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { Check } from 'lucide-react'
-import { useMemo } from 'react'
+import { Check, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import type { FieldError } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
-import { distributeEqually, isFullyAllocated } from './portfolioBuilderModel'
+import { readCssColor } from '#/components/home/benchmarkChartModel'
+import { twColor } from '#/lib/resource'
+import { APEX_TOOLTIP_RESET_CLASS } from './backtestingChartModel'
+import {
+  describeAllocationGap,
+  describePie,
+  distributeEqually,
+  isFullyAllocated,
+  parseWeightInput,
+  PIE_COLOR_KEYS,
+  roundPercent,
+} from './portfolioBuilderModel'
 
 const LABEL_CLASS = 'text-sm font-medium leading-none text-foreground'
+// 파이와 빈 상태가 같은 높이를 쓴다(M-3)
+const PIE_HEIGHT_CLASS = 'h-72'
+
+// 비중 입력칸. 지운 칸은 빈 채로 두고 0%로 계산한다. 균등 배분·초기화처럼 밖에서 값이 바뀌면
+// 입력 중이던 글자 대신 새 값을 보인다(M-2)
+function WeightInput({
+  symbol,
+  percent,
+  onChange,
+}: {
+  symbol: string
+  percent: number
+  onChange: (percent: number) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const draftPercent = draft === null ? null : parseWeightInput(draft)
+  const shown =
+    draft !== null &&
+    draftPercent !== null &&
+    roundPercent(draftPercent) === roundPercent(percent)
+      ? draft
+      : String(roundPercent(percent))
+
+  return (
+    <Input
+      type="number"
+      min="0"
+      max="100"
+      step="1"
+      inputMode="decimal"
+      aria-label={`${symbol} 비중(%)`}
+      value={shown}
+      onChange={(e) => {
+        const raw = e.currentTarget.value
+        const next = parseWeightInput(raw)
+        setDraft(raw)
+        if (next !== null) onChange(next)
+      }}
+      className="w-24"
+    />
+  )
+}
 
 // 입력칸 바로 아래의 오류 한 줄. 사용자가 만진 뒤에만 생긴다(H-2)
 function FieldErrorText({ id, error }: { id: string; error?: FieldError }) {
@@ -63,6 +116,7 @@ function PortfolioBuilder() {
 
   const isAtLimit = assetsWatch.length >= MAX_PORTFOLIO_ASSETS
   const fullyAllocated = isFullyAllocated(totalWeight)
+  const allocationGap = describeAllocationGap(totalWeight)
 
   function handleEtfSelect(value: string): void {
     const searchedEtf = etfList?.find((asset) => asset.symbol === value)
@@ -217,22 +271,26 @@ function PortfolioBuilder() {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap justify-between items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h4 className="text-sm font-medium text-foreground">
               선택된 ETF ({assetsWatch.length}/{MAX_PORTFOLIO_ASSETS}개)
             </h4>
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <div className="space-x-1">
+              <div className="flex items-center space-x-1 whitespace-nowrap ">
                 <span className="text-muted-foreground">총 비중:</span>
-                {/* 100%는 주 색 + 체크(초록은 상승에만 쓴다, docs/design/backtesting.md 결정 7) */}
+                {/* 100%는 주 색 + 체크(초록은 상승에만 쓴다, docs/design/backtesting.md 결정 7).
+                    아니면 남은·초과 비중을 글자로도 보인다(M-2) */}
                 <span
                   className={twMerge(
                     'inline-flex items-center gap-1 font-semibold',
-                    fullyAllocated ? 'text-primary' : 'text-destructive',
+                    fullyAllocated ? 'text-primary' : 'text-red-700',
                   )}
                 >
                   {fullyAllocated && <Check aria-hidden className="size-4" />}
-                  {Math.round(totalWeight * 100 * 100) / 100}%
+                  {roundPercent(totalWeight * 100)}%
+                  {allocationGap && (
+                    <span className="font-normal">({allocationGap})</span>
+                  )}
                 </span>
               </div>
               {assetsWatch.length > 0 && (
@@ -260,52 +318,55 @@ function PortfolioBuilder() {
 
           {/* 합계가 맞지 않으면 파이는 입력대로 두고 문구로만 알린다(결정 9) */}
           {assetsWatch.length > 0 && !fullyAllocated && (
-            <p className="text-sm text-destructive">
+            <p className="text-sm text-red-700">
               비중 합계가 100%가 되어야 실행할 수 있습니다
             </p>
           )}
 
-          <ul className="space-y-2 max-h-64 overflow-y-auto py-1">
-            {assetsWatch.map((asset) => (
-              <li
-                key={asset.symbol}
-                className="flex items-center justify-between p-3 rounded-xl border border-border"
-              >
-                <div className="flex flex-col">
-                  <span className="font-medium text-sm">{asset.symbol}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {
-                      etfList?.find((info) => info.symbol === asset.symbol)
-                        ?.longName
-                    }
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={asset.weight * 100}
-                    onInput={(e) =>
-                      e.currentTarget.value &&
-                      updateWeight(asset.symbol, Number(e.currentTarget.value))
-                    }
-                    className="w-20"
-                  />
-                  <span className="text-sm text-muted-foreground">%</span>
-                  <Button
-                    type="button"
-                    onClick={() => removeAsset(asset.symbol)}
-                    variant="destructive"
-                    size="sm"
-                    title="제거"
-                  >
-                    X
-                  </Button>
-                </div>
-              </li>
-            ))}
+          {/* 종목은 최대 10개라 목록 안 스크롤 없이 페이지 흐름에 맡긴다(M-2) */}
+          <ul className="flex flex-col gap-2 py-1">
+            {assetsWatch.map((asset) => {
+              const longName = etfList?.find(
+                (info) => info.symbol === asset.symbol,
+              )?.longName
+              return (
+                <li
+                  key={asset.symbol}
+                  className="flex flex-col gap-3 p-3 rounded-xl border border-border sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 flex-col">
+                    <span className="font-medium text-sm">{asset.symbol}</span>
+                    <span
+                      className="text-xs text-muted-foreground line-clamp-2"
+                      title={longName}
+                    >
+                      {longName}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <WeightInput
+                      symbol={asset.symbol}
+                      percent={asset.weight * 100}
+                      onChange={(percent) =>
+                        updateWeight(asset.symbol, percent)
+                      }
+                    />
+                    <span className="text-sm text-muted-foreground">%</span>
+                    {/* 모바일은 48px, sm부터 36px 터치 영역 */}
+                    <Button
+                      type="button"
+                      onClick={() => removeAsset(asset.symbol)}
+                      variant="ghost"
+                      size="icon"
+                      className="ml-auto text-muted-foreground hover:text-red-700 sm:ml-0 sm:size-9"
+                      aria-label={`${asset.symbol} 제거`}
+                    >
+                      <X aria-hidden />
+                    </Button>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
 
           {assetsWatch.length === 0 && (
@@ -322,52 +383,49 @@ function PortfolioBuilder() {
           포트폴리오 비중
         </h4>
         {assetsWatch.length > 0 && ratioData.some((item) => item.value > 0) ? (
-          <div className="flex-1 min-h-0 h-40">
-            <PieChart
-              series={ratioData.map((item) => item.value)}
-              containerClass="h-80"
-              options={{
-                chart: { type: 'pie', height: '100%', toolbar: { show: true } },
-                dataLabels: {
-                  enabled: true,
-                  formatter: function (val: number) {
-                    return val.toFixed(1) + '%'
-                  },
+          <PieChart
+            series={ratioData.map((item) => item.value)}
+            containerClass={`${PIE_HEIGHT_CLASS} ${APEX_TOOLTIP_RESET_CLASS}`}
+            options={{
+              chart: {
+                type: 'pie',
+                height: '100%',
+                toolbar: { show: false },
+                accessibility: { description: describePie(ratioData) },
+              },
+              dataLabels: {
+                enabled: true,
+                formatter: (val: number) => `${val.toFixed(1)}%`,
+              },
+              labels: ratioData.map((item) => item.label),
+              // 오른쪽 범례는 좁은 열에서 파이를 줄여 아래를 비게 하므로 아래에 둔다
+              legend: { show: true, position: 'bottom' },
+              theme: { mode: 'light' },
+              // 이웃한 슬라이스를 카드 배경색 경계로 나눈다
+              stroke: { colors: [readCssColor('--card', '#ffffff')] },
+              tooltip: {
+                enabled: true,
+                // 입력한 비중을 그대로(합계로 정규화하지 않고) 소수 첫째 자리까지 보인다
+                custom: ({ seriesIndex }: { seriesIndex: number }) => {
+                  const slice = ratioData[seriesIndex]
+                  return `<div class="p-3 border border-border rounded-lg bg-card text-sm">
+                    <div class="font-semibold text-foreground">${slice.label}</div>
+                    <div class="mt-1"><span class="text-muted-foreground">비중</span> <span class="font-semibold text-foreground">${slice.value.toFixed(1)}%</span></div>
+                  </div>`
                 },
-                labels: ratioData.map((item) => item.label),
-                // 오른쪽 범례는 좁은 열에서 파이를 줄여 아래를 비게 하므로 아래에 둔다
-                legend: { show: true, position: 'bottom' },
-                theme: { mode: 'light' },
-                tooltip: {
-                  enabled: true,
-                  custom: function ({ series, seriesIndex, w }) {
-                    const ticker = w.config.labels[seriesIndex]
-                    return `<div class="p-3 border border-border rounded-xl bg-card" style="font-family:Pretendard,sans-serif;font-size:13px;">
-                                            <div class="font-semibold text-foreground">${ticker}</div>
-                                            <div class="flex items-center mt-1">
-                                              <span class="text-muted-foreground">비중: </span>
-                                              <span class="ml-1 font-bold" style="color:#494fdf">${series[seriesIndex]}%</span>
-                                            </div>
-                                          </div>`
-                  },
-                },
-                colors: [
-                  '#494fdf',
-                  '#00a87e',
-                  '#376cd5',
-                  '#ec7e00',
-                  '#e61e49',
-                  '#007bc2',
-                  '#428619',
-                  '#936d62',
-                  '#b09000',
-                  '#505a63',
-                ],
-              }}
-            />
-          </div>
+              },
+              colors: ratioData.map((_, index) =>
+                twColor(PIE_COLOR_KEYS[index % PIE_COLOR_KEYS.length]),
+              ),
+            }}
+          />
         ) : (
-          <div className="flex-1 flex items-center justify-center border-2 border-dashed border-border rounded-xl h-80">
+          <div
+            className={twMerge(
+              'flex items-center justify-center border-2 border-dashed border-border rounded-xl',
+              PIE_HEIGHT_CLASS,
+            )}
+          >
             <p className="text-muted-foreground text-sm">
               비중을 설정하면 차트가 표시됩니다
             </p>

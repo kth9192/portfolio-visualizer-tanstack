@@ -41,6 +41,7 @@ import { useFormContext, useWatch } from 'react-hook-form'
 import { twMerge } from 'tailwind-merge'
 import {
   buildBenchmarkSeriesItems,
+  APEX_TOOLTIP_RESET_CLASS,
   buildPortfolioSeriesItem,
 } from './backtestingChartModel'
 import type { BacktestingResultStatus } from './backtestingResultModel'
@@ -48,6 +49,7 @@ import type { BacktestingRunInput } from './backtestingRunModel'
 
 // 차트·로딩·빈 상태가 같은 높이를 써서 전환할 때 아래가 밀리지 않는다(Home H-3와 같음)
 const CHART_AREA_CLASS = 'h-96 md:h-[28rem] w-full'
+const CHART_CLASS = `${CHART_AREA_CLASS} ${APEX_TOOLTIP_RESET_CLASS}`
 
 interface PortfolioMetricsProps {
   portfolioSimulationData: PortfolioSimulationMonthData[]
@@ -306,7 +308,7 @@ function PortfolioMetrics({
           </div>
         )}
 
-        <div className={CHART_AREA_CLASS}>
+        <div className={CHART_CLASS}>
           {backtestingLoading ? (
             // 결과 차트와 같은 높이로 자리를 잡아 결과가 뜰 때 아래가 밀리지 않게 한다(H-5)
             <div

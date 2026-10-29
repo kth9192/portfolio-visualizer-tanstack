@@ -56,7 +56,7 @@ describe('PortfolioBuilder 버튼', () => {
     render(<Harness onSubmit={onSubmit} />)
 
     fireEvent.click(screen.getByRole('button', { name: '비중 초기화' }))
-    fireEvent.click(screen.getAllByTitle('제거')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'VTI 제거' }))
 
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -88,6 +88,21 @@ describe('PortfolioBuilder 버튼', () => {
     expect(
       screen.queryByText('비중 합계가 100%가 되어야 실행할 수 있습니다'),
     ).toBeNull()
+  })
+
+  it('비중 칸을 지우면 빈 칸으로 두고 0%로 계산한다', () => {
+    render(<Harness onSubmit={vi.fn()} />)
+    const vti = screen.getByRole<HTMLInputElement>('spinbutton', {
+      name: 'VTI 비중(%)',
+    })
+
+    fireEvent.change(vti, { target: { value: '' } })
+    expect(vti.value).toBe('')
+    expect(screen.getByText('(남은 60%)')).toBeTruthy()
+
+    // 밖에서 값이 바뀌면(균등 배분) 빈 칸 대신 새 값을 보인다
+    fireEvent.click(screen.getByRole('button', { name: '균등 배분' }))
+    expect(vti.value).toBe('50')
   })
 
   it('종목이 10개면 ETF 선택을 막는다', () => {

@@ -81,3 +81,8 @@ export function getActualStartDate(
   const [year, month] = first.split('-').map(Number)
   return new Date(year, month - 1, 1)
 }
+
+// 툴팁은 custom HTML이 자기 배경·테두리·둥근 모서리를 그린다. Apex 기본 상자(각진 배경)가 모서리 밖으로
+// 비치지 않게 지운다. 차트를 감싼 요소의 className에 붙인다(Home benchmarkCharts와 같은 처리)
+export const APEX_TOOLTIP_RESET_CLASS =
+  '[&_.apexcharts-tooltip]:bg-transparent! [&_.apexcharts-tooltip]:border-0! [&_.apexcharts-tooltip]:shadow-none!'
