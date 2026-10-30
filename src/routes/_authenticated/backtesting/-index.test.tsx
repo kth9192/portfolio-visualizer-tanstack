@@ -123,7 +123,6 @@ beforeEach(() => {
   query.isGuest = false
   query.portfolioLoading = false
   query.portfolioError = false
-  vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
 })

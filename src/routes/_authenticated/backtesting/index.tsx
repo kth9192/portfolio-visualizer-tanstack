@@ -213,10 +213,6 @@ function RouteComponent() {
     }
   }, [portfolioLoadError])
 
-  useEffect(() => {
-    console.warn(formState.errors)
-  }, [formState.errors])
-
   const handleBacktesting = useCallback(() => {
     if (!canRun) {
       showToast.error('포트폴리오가 유효하지 않습니다')

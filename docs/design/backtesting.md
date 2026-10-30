@@ -244,7 +244,7 @@
 ### L-1. 그 외 낮음
 
 - (코드 확인) 설정 카드의 연·월 선택은 올해부터 2000년까지(`yearSelect.tsx` 17행)이며 미래 달 포함, 월 이름만 있고 일은 항상 1일이다. 선택 가능한 범위를 데이터 범위(가장 이른 가격 월~최근 마감 월)로 제한하면 「데이터 없음」 결과가 줄어든다. 데이터 범위 제공 여부는 5절 확인 5.
-- (코드 확인) `index.tsx` 154행 `console.warn(formState.errors)`가 렌더마다 콘솔을 어지럽힌다. `portfolioMetrics.tsx` 195행은 `useMemo` 안에서 `setValue('metrics', …)`를 호출한다(렌더 중 부수 효과), 47·53행은 주석 처리된 낡은 코드다. 화면에는 영향이 없지만 정리 제안.
+- **반영(2026-10-30):** `console.warn(formState.errors)` effect와 테스트의 경고 억제(`vi.spyOn(console, 'warn')`)를 지웠다. `setValue('metrics', …)`·주석 처리된 코드는 결과 영역 재작성(H-3) 때 이미 없어졌다. 원래 지적: (코드 확인) `index.tsx` 154행 `console.warn(formState.errors)`가 렌더마다 콘솔을 어지럽힌다. `portfolioMetrics.tsx` 195행은 `useMemo` 안에서 `setValue('metrics', …)`를 호출한다(렌더 중 부수 효과), 47·53행은 주석 처리된 낡은 코드다. 화면에는 영향이 없지만 정리 제안.
 - (코드 확인) 파이·결과 툴팁의 인라인 `style="font-family:Pretendard…"`와 `rounded-xl`은 차트 툴팁 규칙(`rounded-lg`)과 다르다. `scripts/design-check.mjs` 검사 대상은 아니나 H-3와 같은 방식으로 통일한다.
 - ~~(코드 확인) 지표 타일 카드의 `rounded-xl`은 Home M-3에서 정한 "카드 `rounded-xl`, 카드 안 요소 `rounded-lg`" 규칙의 틀 안이다(`research.md`). 변경 불필요.~~ **정정(2026-10-30):** 지표 타일은 카드 안 요소라 규칙상 `rounded-lg`다(`decisions.md` 2026-10-21 M-3 승인 4, Home의 행·타일·오류 박스도 `rounded-lg`). 타일과 함께 선택된 ETF 행, 구성 카드·파이 카드·결과 카드 안의 점선 빈 상태 상자를 `rounded-lg`(20px)로 바꿨다. 페이지 카드와 카드 자리를 대신하는 폼 스켈레톤은 `rounded-xl` 그대로다.
 - 바로 위 H-2, M-5의 스켈레톤은 새 공용 컴포넌트를 만들지 않고 Home L-1의 `role="status"` + sr-only + `animate-pulse motion-reduce:animate-none` 형식을 쓴다.
