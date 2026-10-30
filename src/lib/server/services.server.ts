@@ -28,17 +28,6 @@ export function createMarketService() {
   return new MarketService()
 }
 
-export async function checkDatabaseConnection() {
-  try {
-    await prisma.$queryRaw`SELECT 1`
-    console.log('✅ Database connection successful')
-    return true
-  } catch (error) {
-    console.error('❌ Database connection failed:', error)
-    return false
-  }
-}
-
 if (typeof process !== 'undefined') {
   process.on('beforeExit', async () => {
     await prisma.$disconnect()
