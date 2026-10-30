@@ -360,7 +360,7 @@ function PortfolioBuilder() {
               return (
                 <li
                   key={asset.symbol}
-                  className="flex flex-col gap-3 p-3 rounded-xl border border-border sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 p-3 rounded-lg border border-border sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 flex-col">
                     <span className="font-medium text-sm">{asset.symbol}</span>
@@ -398,7 +398,7 @@ function PortfolioBuilder() {
           </ul>
 
           {assetsWatch.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground border-2 border-dashed border-border rounded-xl">
+            <div className="text-center py-8 text-muted-foreground border-2 border-dashed border-border rounded-lg">
               <p>ETF를 선택해서 포트폴리오를 구성해보세요</p>
             </div>
           )}
@@ -450,7 +450,7 @@ function PortfolioBuilder() {
         ) : (
           <div
             className={twMerge(
-              'flex items-center justify-center border-2 border-dashed border-border rounded-xl',
+              'flex items-center justify-center border-2 border-dashed border-border rounded-lg',
               PIE_HEIGHT_CLASS,
             )}
           >

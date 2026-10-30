@@ -363,7 +363,7 @@ function PortfolioMetrics({
               </p>
             </div>
           ) : !hasResult ? (
-            <div className="flex h-full items-center justify-center rounded-xl border-2 border-dashed border-border p-6 text-center text-muted-foreground">
+            <div className="flex h-full items-center justify-center rounded-lg border-2 border-dashed border-border p-6 text-center text-muted-foreground">
               백테스트 결과가 표시됩니다.
             </div>
           ) : (
@@ -470,7 +470,7 @@ function MetricTile({
   valueClass?: string
 }) {
   return (
-    <div className="flex flex-col gap-1 p-4 bg-muted rounded-xl">
+    <div className="flex flex-col gap-1 p-4 bg-muted rounded-lg">
       <dt className="text-sm font-medium text-muted-foreground">{name}</dt>
       <dd className={twMerge('text-lg font-medium', valueClass)}>{value}</dd>
       <dd className="text-xs text-muted-foreground">{description}</dd>
