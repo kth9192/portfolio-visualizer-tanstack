@@ -7,7 +7,10 @@ import CustomSelect from '#/components/select/customSelect'
 import DateSelect from '#/components/select/dateSelect'
 import { Button } from '#/components/ui/button'
 import { Field, FieldGroup, FieldLabel } from '#/components/ui/field'
+import useEtfInfos from '#/lib/hooks/query/useEtfInfos'
 import {
+  describeDataStart,
+  getLastSelectableMonth,
   getPeriodPresetRange,
   matchPeriodPreset,
   PERIOD_PRESETS,
@@ -26,6 +29,16 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
   const setting = useWatch({ control, name: 'setting' })
   // 연·월을 직접 고쳐 어느 프리셋과도 맞지 않으면 선택 표시가 없다
   const activePreset = matchPeriodPreset(setting.startDate, setting.endDate)
+  // 지난달까지만 고를 수 있다(이번 달은 마감 전, 사용자 결정 2026-10-30)
+  const maxMonth = getLastSelectableMonth()
+  const assets = useWatch({ control, name: 'assets' })
+  // 구성 카드와 같은 쿼리(캐시)라 추가 요청이 없다
+  const { data: etfList } = useEtfInfos({ options: {} })
+  const dataStartNotice = describeDataStart(
+    assets.map((asset) => asset.symbol),
+    new Map((etfList ?? []).map((etf) => [etf.symbol, etf.firstMonth])),
+    setting.startDate,
+  )
 
   const applyPreset = (preset: PeriodPreset) => {
     setValue(
@@ -71,6 +84,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
                 value={field.value}
                 onSelect={(value: Date) => field.onChange(value)}
                 triggerClass={INPUT_HEIGHT}
+                max={maxMonth}
               />
             </Field>
           )}
@@ -87,6 +101,7 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
                 value={field.value}
                 onSelect={(value: Date) => field.onChange(value)}
                 triggerClass={INPUT_HEIGHT}
+                max={maxMonth}
               />
             </Field>
           )}
@@ -110,6 +125,11 @@ function PortfolioSetting({ children }: { children?: ReactNode }) {
           )}
         />
       </FieldGroup>
+      {dataStartNotice && (
+        <p role="note" className="mt-3 text-sm text-muted-foreground">
+          {dataStartNotice}
+        </p>
+      )}
       {children && (
         <div className="flex flex-col gap-3 mt-6 pt-6 border-t border-border">
           {children}

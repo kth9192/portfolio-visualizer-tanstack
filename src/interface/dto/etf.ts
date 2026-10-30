@@ -11,6 +11,8 @@ export interface EtfInfoDTO {
   industry?: string
   holdings?: EtfHolding[]
   sectors?: EtfSector[]
+  // 월별 가격이 있는 첫 달(yyyy-MM). 백테스트는 고른 종목 모두에 가격이 있는 달부터 계산한다
+  firstMonth?: string
 }
 
 export const createEtfInfoDTO = (data: EtfInfoDTO): EtfInfoDTO => {
@@ -25,6 +27,7 @@ export const createEtfInfoDTO = (data: EtfInfoDTO): EtfInfoDTO => {
     industry: data.industry,
     holdings: data.holdings,
     sectors: data.sectors,
+    firstMonth: data.firstMonth,
   }
 }
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import {
   createRunInput,
+  describeDataStart,
+  getLastSelectableMonth,
   getPeriodPresetRange,
   isSameRunInput,
   matchPeriodPreset,
@@ -78,5 +80,57 @@ describe('기간 프리셋', () => {
     const { startDate, endDate } = getPeriodPresetRange(5, today)
     expect(matchPeriodPreset(startDate, endDate, today)).toBe(5)
     expect(matchPeriodPreset(new Date(2024, 0, 1), endDate, today)).toBeNull()
+  })
+})
+
+describe('데이터 시작 달 안내', () => {
+  const firstMonths = new Map([
+    ['VTI', '2001-06'],
+    ['VXUS', '2011-01'],
+    ['BND', '2007-04'],
+  ])
+
+  it('시작일이 가장 늦게 시작하는 종목보다 이르면 그 종목과 달을 알린다', () => {
+    expect(
+      describeDataStart(
+        ['VTI', 'VXUS', 'BND'],
+        firstMonths,
+        new Date(2000, 0, 1),
+      ),
+    ).toBe('VXUS 데이터가 2011-01부터 있어 계산은 그 달부터 시작합니다')
+  })
+
+  it('시작일이 그 달이거나 뒤면 알리지 않는다', () => {
+    expect(
+      describeDataStart(['VTI', 'VXUS'], firstMonths, new Date(2011, 0, 1)),
+    ).toBeNull()
+    expect(
+      describeDataStart(['VTI'], firstMonths, new Date(2023, 8, 1)),
+    ).toBeNull()
+  })
+
+  it('첫 달을 모르는 종목은 건너뛴다', () => {
+    expect(
+      describeDataStart(['NEW', 'VTI'], firstMonths, new Date(2000, 0, 1)),
+    ).toBe('VTI 데이터가 2001-06부터 있어 계산은 그 달부터 시작합니다')
+    expect(describeDataStart([], firstMonths, new Date(2000, 0, 1))).toBeNull()
+  })
+})
+
+describe('고를 수 있는 마지막 달', () => {
+  it('지난달 1일이고, 1월에는 지난해 12월이다', () => {
+    expect(getLastSelectableMonth(new Date(2026, 9, 30))).toEqual(
+      new Date(2026, 8, 1),
+    )
+    expect(getLastSelectableMonth(new Date(2027, 0, 5))).toEqual(
+      new Date(2026, 11, 1),
+    )
+  })
+
+  it('기간 프리셋의 종료와 같다', () => {
+    const today = new Date(2026, 9, 30)
+    expect(getPeriodPresetRange(3, today).endDate).toEqual(
+      getLastSelectableMonth(today),
+    )
   })
 })

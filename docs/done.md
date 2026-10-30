@@ -14,7 +14,7 @@
 | 2026-10-21~23 | [lib 정리·데이터 결함 수정](#fixes-1021) |
 | 2026-10-20~27 | [게스트 만료 정리](#guest-expiry) |
 | 2026-10-26 | [시장 분석 거래 동향 지표 검사](#market-signal) |
-| 2026-10-27~29 | [백테스트 화면 디자인 명세 반영](#backtesting-design) |
+| 2026-10-27~30 | [백테스트 화면 디자인 명세 반영](#backtesting-design) |
 
 <a id="migration"></a>
 
@@ -123,9 +123,9 @@ H-4에서 화면이 약속한 「24시간 후 삭제」를 앱 코드가 하지 
 
 <a id="backtesting-design"></a>
 
-## 백테스트 화면 디자인 명세 반영 (2026-10-27 ~ 29)
+## 백테스트 화면 디자인 명세 반영 (2026-10-27 ~ 30)
 
-명세·결정·항목별 반영 내용은 `docs/design/backtesting.md`(4절 결정, 각 항목의 「반영」 블록)가 정본이다. 커밋은 `ae12a6e`(H-4)부터 `fdb9427`(M-1)까지. 남은 항목은 `plan.md` 열린 작업.
+명세·결정·항목별 반영 내용은 `docs/design/backtesting.md`(4절 결정, 각 항목의 「반영」 블록)가 정본이다. 커밋은 `ae12a6e`(H-4)부터 L-1(연·월 범위, 2026-10-30)까지. 2026-10-30에 명세 항목을 모두 반영했다.
 
 - **이중 스크롤 원인**: 좁은 화면에서 html과 `main`이 함께 스크롤됐다. Radix Select가 숨겨 둔 absolute `<select>`가 `main` 밖(html)을 기준으로 놓여 문서 높이를 늘렸다(1280×800에서 html scrollHeight 946). `main`에 `relative`를 줘서 800이 됐다.
 - **간헐 테스트 실패**: 37초로 느렸던 한 번의 `pnpm check`에서 1건이 실패했고 출력이 잘려 이름을 못 봤다. vitest 3개 동시 실행으로 매번 재현했다: backtesting·market 라우트 테스트 첫 테스트의 `beforeEach` preload가 `Hook timed out in 10000ms`. `beforeAll`(30초)로 옮긴 뒤 같은 조건 6회 모두 통과. 규약은 `research.md` 「개발 환경」.

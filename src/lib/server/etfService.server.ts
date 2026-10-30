@@ -24,17 +24,25 @@ export class EtfService {
 
   async getEtfList(): Promise<EtfInfoDTO[]> {
     try {
-      const [etfs, allHoldings, allSectorWeights] = await Promise.all([
-        this.prisma.etf_infos.findMany({
-          orderBy: { symbol: 'asc' },
-        }),
-        this.prisma.etf_holdings.findMany({
-          orderBy: { symbol: 'asc' },
-        }),
-        this.prisma.etf_sector_weights.findMany({
-          orderBy: { symbol: 'asc' },
-        }),
-      ])
+      const [etfs, allHoldings, allSectorWeights, firstMonths] =
+        await Promise.all([
+          this.prisma.etf_infos.findMany({
+            orderBy: { symbol: 'asc' },
+          }),
+          this.prisma.etf_holdings.findMany({
+            orderBy: { symbol: 'asc' },
+          }),
+          this.prisma.etf_sector_weights.findMany({
+            orderBy: { symbol: 'asc' },
+          }),
+          this.prisma.etf_prices_monthly.groupBy({
+            by: ['symbol'],
+            _min: { year_month: true },
+          }),
+        ])
+      const firstMonthMap = new Map(
+        firstMonths.map((row) => [row.symbol, row._min.year_month]),
+      )
 
       const holdingsMap = new Map<string, typeof allHoldings>()
       const sectorsMap = new Map<string, typeof allSectorWeights>()
@@ -59,6 +67,7 @@ export class EtfService {
 
         return createEtfInfoDTO({
           ...item,
+          firstMonth: firstMonthMap.get(item.symbol) ?? undefined,
           shortName: item.short_name || '',
           longName: item.long_name || '',
           quoteType: item.quote_type || '',

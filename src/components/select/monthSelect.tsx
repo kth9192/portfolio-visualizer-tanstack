@@ -8,67 +8,27 @@ interface MonthSelectProps {
   // 화면마다 트리거 높이 등을 맞출 때 쓴다
   triggerClass?: string;
   ariaLabel?: string;
+  // 이 달 뒤는 고를 수 없다(올해의 미래 달)
+  maxMonth?: number;
   onSelectMonth: (month: number) => void;
 }
+
+const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 function MonthSelect({
   value,
   triggerClass,
   ariaLabel,
+  maxMonth,
   onSelectMonth,
 }: MonthSelectProps) {
   return (
     <CustomSelect
-      items={[
-        {
-          label: "1월",
-          value: 1,
-        },
-        {
-          label: "2월",
-          value: 2,
-        },
-        {
-          label: "3월",
-          value: 3,
-        },
-        {
-          label: "4월",
-          value: 4,
-        },
-        {
-          label: "5월",
-          value: 5,
-        },
-        {
-          label: "6월",
-          value: 6,
-        },
-        {
-          label: "7월",
-          value: 7,
-        },
-        {
-          label: "8월",
-          value: 8,
-        },
-        {
-          label: "9월",
-          value: 9,
-        },
-        {
-          label: "10월",
-          value: 10,
-        },
-        {
-          label: "11월",
-          value: 11,
-        },
-        {
-          label: "12월",
-          value: 12,
-        },
-      ]}
+      items={MONTHS.map((month) => ({
+        label: `${month}월`,
+        value: month,
+        disabled: maxMonth !== undefined && month > maxMonth,
+      }))}
       value={value}
       placeholder="월 선택"
       triggerClass={cn("bg-background text-foreground", triggerClass)}
