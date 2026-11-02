@@ -69,6 +69,11 @@
 - `etf_prices_monthly.year_month` 형식은 `"2020-01"` 문자열.
 - `portfolio_settings.start_date`·`end_date`는 `@db.Date`다. 브라우저의 로컬 자정을 그대로 보내면 KST에서 하루 앞선 날짜가 저장된다. 그래서 보낼 때는 같은 달력 날짜의 UTC 자정으로, 받을 때는 같은 달력 날짜의 로컬 자정으로 바꾼다(`src/lib/calendarDate.ts`).
 - ETF 가격·월별·벤치마크(`etf_prices`·`etf_prices_monthly`·`benchmark_data`)는 별도 저장소 `portfolio-visualizer-batch`(Yahoo Finance, GitHub Actions 매일 00:00 UTC)가 넣는다. 벤치마크는 월말 `adj_close`(수정 종가) 기준이다. 2026-10-22에 배치 결함을 고치고 다시 적재했다(`done.md` 「lib 정리·데이터 결함 수정」).
+- 배치의 동작 중 이 앱에 영향을 주는 것(2026-11-02 확인, 배치 저장소 `batch.py`·`migrator.py`):
+  - 일별 가격은 종목마다 저장된 마지막 날짜의 14일 전부터 다시 받는다. 배치가 며칠 멈췄다가 다시 돌면 빈 거래일이 저절로 채워진다.
+  - 월별 행은 매 실행 지난달·이번 달을 다시 계산해, 그달 행의 날짜·가격을 그때까지의 마지막 거래일 값으로 바꾼다. 일별 데이터가 아직 없는 달(월초)은 건너뛴다(`13921c5`).
+  - **월별 행의 `updated`·`created`는 갱신 시각이 아니다.** 행을 고칠 때 이 열은 그대로 둔다(2026-10 행은 `updated` 10-22인데 가격은 10-23·10-30 종가로 바뀌어 있었다). 데이터가 최신인지는 일별 `etf_prices`의 `date`·`created`로 본다.
+  - 워크플로의 Python은 `'3.12'`(패치 미고정)이다. `ubuntu-latest`가 Ubuntu 26.04로 바뀌자 고정해 둔 3.12.3 빌드가 없어 설치 단계에서 실패했다(`28b1190`, 경위는 `done.md` 「가격 수집 중단」).
 - `dividend` 필드는 일부 ETF에서 비어 있다. `etf_holdings`·`etf_sector_weights`는 조회되지만 UI에 노출되지 않는다.
 - 호스팅은 Supabase PostgreSQL.
 - 시장 분석의 `analyze_ranking`·`analyze_data`는 별도 저장소 `portfolio-visualizer-cap-tracker`(GitHub Actions, 평일 23:30 UTC 예약)가 넣는다. `snapshot_date`는 실행 시점의 UTC 날짜라서, 제시간에 돌면 거래일과 같고 늦게 돌아 자정을 넘기면 다음 날이 된다(2025-12~2026-03은 대부분 23:40~23:59, 2026-09 이후는 01:30~04:00 UTC 관측). 그래서 거래일은 `snapshot_date`가 아니라 `created_at`으로 정한다(정본: `marketService.server.ts`의 `getTradingDate`). 같은 배치가 2년치 가격을 매번 다시 받기 때문에, 과거 스냅샷 날짜와 같은 날짜의 가격 행이 나중에 생긴다.
