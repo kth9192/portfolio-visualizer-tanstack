@@ -232,7 +232,7 @@ function RouteComponent() {
             </Link>
           </Button>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <h1 className="min-w-0 break-words text-3xl font-bold tracking-tight">{name}</h1>
+            <h1 className="min-w-0 break-words text-3xl font-medium tracking-tight">{name}</h1>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Button asChild variant="outline" size="sm">
                 <Link to="/backtesting" search={{ id }} aria-label={`${name} 수정`}>

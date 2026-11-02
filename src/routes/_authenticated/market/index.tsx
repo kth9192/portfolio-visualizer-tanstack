@@ -46,7 +46,7 @@ function RouteComponent() {
     <PageContainer>
       <div className="space-y-8">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">시장 분석</h1>
+          <h1 className="text-3xl font-medium tracking-tight">시장 분석</h1>
           <p className="text-muted-foreground">
             {rankingData
               ? rankingData.asOf
