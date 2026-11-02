@@ -1,13 +1,14 @@
-import { authClient } from '#/lib/auth-client'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouteContext } from '@tanstack/react-router'
 import { Info } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { titleDisplay } from './titleModel'
 
 function TitleComponent() {
-  const { data: session } = authClient.useSession()
-  const { isGuest, greeting } = titleDisplay(session?.user)
+  // 세션은 _authenticated의 beforeLoad가 서버·클라이언트에 같은 값으로 넣어 둔다. 클라이언트 세션 훅은
+  // 서버 HTML(세션 없음)과 첫 렌더가 달라질 수 있어 쓰지 않는다(docs/research.md 「인증」)
+  const { session } = useRouteContext({ from: '/_authenticated' })
+  const { isGuest, greeting } = titleDisplay(session.user)
 
   return (
     <div className="flex flex-col gap-4">
@@ -39,9 +40,10 @@ function TitleComponent() {
         >
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <p>
-            <span className="font-medium">게스트 계정입니다.</span> 만든 지 하루가
-            지나면 그다음 새벽 3시에 저장한 포트폴리오와 함께 자동 삭제됩니다.
-            로그아웃하거나 브라우저 데이터를 지워도 다시 볼 수 없습니다.
+            <span className="font-medium">게스트 계정입니다.</span> 만든 지
+            하루가 지나면 그다음 새벽 3시에 저장한 포트폴리오와 함께 자동
+            삭제됩니다. 로그아웃하거나 브라우저 데이터를 지워도 다시 볼 수
+            없습니다.
           </p>
         </div>
       )}
