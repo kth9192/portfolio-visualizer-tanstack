@@ -1,7 +1,7 @@
 import { Link, useRouteContext } from '@tanstack/react-router'
-import { Info } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
+import GuestNotice from '../guestNotice'
 import { titleDisplay } from './titleModel'
 
 function TitleComponent() {
@@ -32,21 +32,7 @@ function TitleComponent() {
         </Button>
       </div>
 
-      {/* 삭제는 앱 밖 pg_cron 작업이 매일 03:00 KST에 한다(docs/research.md 「인증」) */}
-      {isGuest && (
-        <div
-          role="note"
-          className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-foreground"
-        >
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <p>
-            <span className="font-medium">게스트 계정입니다.</span> 만든 지
-            하루가 지나면 그다음 새벽 3시에 저장한 포트폴리오와 함께 자동
-            삭제됩니다. 로그아웃하거나 브라우저 데이터를 지워도 다시 볼 수
-            없습니다.
-          </p>
-        </div>
-      )}
+      <GuestNotice />
     </div>
   )
 }

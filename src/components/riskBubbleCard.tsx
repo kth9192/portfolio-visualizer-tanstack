@@ -2,121 +2,206 @@ import type { EtfPriceMonthlyDTO } from '#/interface/dto/etf'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { annualizedReturnAndRisk } from '#/lib/finance/metrics'
 import { formatWeightPercent } from '#/components/home/portfolioPresetsModel'
-import {
-  assetMonthlyReturns,
-  buildMonthlyPriceMap,
-} from '#/lib/finance/simulation'
+import { readCssColor } from '#/components/home/benchmarkChartModel'
+import { APEX_TOOLTIP_RESET_CLASS } from '#/components/backtesting/backtestingChartModel'
+import { assetMonthlyReturns, buildMonthlyPriceMap } from '#/lib/finance/simulation'
+import { twColor } from '#/lib/resource'
+import { formatSignedPercent } from '#/lib/utils'
 import { useMemo } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
-import BubbleChart from './chart/bubbleChart'
-import { Activity } from 'lucide-react'
 import type { ApexOptions } from 'apexcharts'
+import { ChevronDown } from 'lucide-react'
+import BubbleChart from './chart/bubbleChart'
+import { Button } from './ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
+import {
+  buildAxisRange,
+  buildBubbleDescription,
+  buildBubblePoints,
+  bubbleSize,
+  bubbleTooltipHtml,
+  formatRisk,
+} from './riskBubbleModel'
+
+const AREA_CLASS = 'h-80 md:h-96 w-full'
 
 interface RiskBubbleCardProps {
   portfolioData: PortfolioDTO
   monthlyPortfolioData: EtfPriceMonthlyDTO[]
+  // 저장 지표로 그리는 「내 포트폴리오」 점. 지표가 저장되지 않은 옛 포트폴리오면 null
+  portfolioPoint: { cagr: number; volatility: number } | null
+  periodText: string
+  status: 'loading' | 'error' | 'ready'
+  onRetry: () => void
 }
 
 function RiskBubbleCard({
   portfolioData,
   monthlyPortfolioData,
+  portfolioPoint,
+  periodText,
+  status,
+  onRetry,
 }: RiskBubbleCardProps) {
-  const priceMap = useMemo(() => {
-    return buildMonthlyPriceMap(monthlyPortfolioData)
-  }, [monthlyPortfolioData])
-
-  const { etfRisks, chartOptions } = useMemo(() => {
-    const etfRisks = portfolioData.assets.map((data) => {
+  const points = useMemo(() => {
+    const priceMap = buildMonthlyPriceMap(monthlyPortfolioData)
+    const assets = portfolioData.assets.map((asset) => ({
+      symbol: asset.symbol,
+      weight: asset.weight,
       // 백테스트 지표와 같은 규칙(표본 표준편차 × √12, 실제 개월 수 기준 복리)
-      const { annualizedReturn, annualizedRisk } = annualizedReturnAndRisk(
-        assetMonthlyReturns(priceMap, data.symbol),
-      )
+      ...annualizedReturnAndRisk(assetMonthlyReturns(priceMap, asset.symbol)),
+    }))
+    return buildBubblePoints(assets, portfolioPoint)
+  }, [monthlyPortfolioData, portfolioData.assets, portfolioPoint])
 
-      return {
-        symbol: data.symbol,
-        annualizedReturn,
-        annualizedRisk,
-        weight: data.weight,
-      }
-    })
-
-    const xValues = etfRisks.map((e) => e.annualizedRisk)
-    const yValues = etfRisks.map((e) => e.annualizedReturn)
-    // 종목이 하나면 폭이 0이라 여백도 0이 된다. 그때는 1%p를 둔다
-    const xPadding = (Math.max(...xValues) - Math.min(...xValues)) * 0.5 || 1
-    const yPadding = (Math.max(...yValues) - Math.min(...yValues)) * 0.5 || 1
-    const minY = Math.min(...yValues)
-
-    const chartOptions: ApexOptions = {
+  const options = useMemo<ApexOptions>(() => {
+    const x = buildAxisRange(points.map((point) => point.annualizedRisk), false)
+    const y = buildAxisRange(points.map((point) => point.annualizedReturn), true)
+    return {
       chart: {
         type: 'bubble',
+        toolbar: { show: false },
+        zoom: { enabled: false },
+        accessibility: { description: buildBubbleDescription(points) },
       },
+      colors: points.map((point) => point.color),
+      // 연한 채움 + 같은 색 테두리. 라벨은 어두운 글자라 대비가 확보된다.
+      // 버블 테두리는 stroke가 아니라 markers 설정을 따른다(기본 흰색)
+      fill: { opacity: 0.25 },
+      markers: { strokeColors: points.map((point) => point.color), strokeWidth: 2 },
       xaxis: {
-        title: { text: '변동성 (위험도, %)' },
-        labels: { formatter: (val) => `${Number(val).toFixed(2)}%` },
-        min: Math.max(0, Math.min(...xValues) - xPadding),
-        max: Math.max(...xValues) + xPadding,
+        type: 'numeric',
+        title: { text: '변동성 (연간)' },
+        min: x.min,
+        max: x.max,
+        tickAmount: x.tickAmount,
+        labels: { formatter: (value) => `${Math.round(Number(value))}%` },
       },
       yaxis: {
-        title: { text: '연환산 수익률 (%)' },
-        labels: { formatter: (val) => `${Number(val).toFixed(2)}%` },
-        // 수익률이 음수인 종목이 있으면 0에서 자르지 않는다(자르면 그 종목이 축 밖으로 사라진다)
-        min: minY >= 0 ? Math.max(0, minY - yPadding) : minY - yPadding,
-        max: Math.max(...yValues) + yPadding,
-      },
-      tooltip: {
-        custom: ({ seriesIndex }) => {
-          const etf = etfRisks[seriesIndex]
-          return `
-          <div class="p-3">
-            <p class="font-bold">${etf.symbol}</p>
-            <p>수익률: ${etf.annualizedReturn.toFixed(2)}%</p>
-            <p>변동성: ${etf.annualizedRisk.toFixed(2)}%</p>
-            <p>비중: ${formatWeightPercent(etf.weight)}</p>
-          </div>
-        `
+        title: { text: '연환산 수익률' },
+        min: y.min,
+        max: y.max,
+        tickAmount: y.tickAmount,
+        labels: {
+          formatter: (value) => {
+            const rounded = Math.round(value)
+            return `${rounded > 0 ? '+' : ''}${rounded}%`
+          },
         },
       },
+      legend: { show: true, position: 'top', horizontalAlign: 'left' },
+      tooltip: { custom: ({ seriesIndex }) => bubbleTooltipHtml(points[seriesIndex]) },
       dataLabels: {
         enabled: true,
-        formatter: (_, opts) => etfRisks[opts?.seriesIndex ?? 0]?.symbol ?? '',
-        style: { fontSize: '11px' },
-      },
-      fill: { opacity: 0.8 },
-      plotOptions: {
-        bubble: {
-          minBubbleRadius: 20,
+        // 계열마다 점이 하나다. Apex는 첫 점을 선 연결용으로 한 번 더 넘기므로(dataPointIndex 1) 그때는 비운다
+        formatter: (_, opts) =>
+          opts?.dataPointIndex === 0 ? (points[opts.seriesIndex]?.label ?? '') : '',
+        style: {
+          fontSize: '12px',
+          fontWeight: 500,
+          colors: [readCssColor('--foreground', twColor('gray-900'))],
         },
       },
+      grid: { borderColor: '#e2e2e7' },
+      plotOptions: { bubble: { minBubbleRadius: 16 } },
     }
+  }, [points])
 
-    return { etfRisks, chartOptions }
-  }, [priceMap, portfolioData.assets])
+  const series = points.map((point) => ({
+    name: point.label,
+    data: [{ x: point.annualizedRisk, y: point.annualizedReturn, z: bubbleSize(point.weight) }],
+  }))
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium">리스크-수익률</CardTitle>
-        <Activity className="h-5 w-5 text-orange-600" />
-      </CardHeader>
-      <CardContent className="min-h-100">
-        <BubbleChart
-          options={chartOptions}
-          series={etfRisks.map((data) => {
-            return {
-              name: data.symbol,
-              data: [
-                {
-                  x: data.annualizedRisk,
-                  y: data.annualizedReturn,
-                  z: Math.sqrt(Math.sqrt(data.weight)),
-                },
-              ],
-            }
-          })}
-        />
-      </CardContent>
-    </Card>
+    <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-medium tracking-tight">리스크-수익률</h2>
+        <p className="text-sm text-muted-foreground">
+          {periodText ? `${periodText} 월별 수익률 기준 · ` : ''}가로: 변동성(연간), 세로:
+          연환산 수익률(CAGR) · 버블 크기: 비중이 클수록 큼
+        </p>
+      </div>
+
+      <div className={`${AREA_CLASS} ${APEX_TOOLTIP_RESET_CLASS}`}>
+        {status === 'loading' ? (
+          <div
+            role="status"
+            className="h-full w-full rounded-lg bg-muted animate-pulse motion-reduce:animate-none"
+          >
+            <span className="sr-only">수익률을 계산하는 중입니다</span>
+          </div>
+        ) : status === 'error' ? (
+          <div
+            role="alert"
+            className="flex h-full flex-col items-center justify-center gap-4 rounded-lg border border-destructive/20 bg-card p-6 text-center"
+          >
+            <div className="flex flex-col gap-1">
+              <h3 className="text-lg font-semibold text-foreground">
+                수익률 데이터를 불러오지 못했습니다
+              </h3>
+              <p className="text-sm text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={onRetry}>
+              다시 시도
+            </Button>
+          </div>
+        ) : monthlyPortfolioData.length === 0 ? (
+          <div
+            role="status"
+            className="flex h-full items-center justify-center text-center text-muted-foreground"
+          >
+            공통으로 사용할 월별 가격 데이터가 없습니다.
+          </div>
+        ) : (
+          <BubbleChart options={options} series={series} containerClass="h-full w-full" />
+        )}
+      </div>
+
+      {status === 'ready' && monthlyPortfolioData.length > 0 && (
+        <Collapsible className="flex flex-col gap-3">
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start data-[state=open]:[&>svg]:rotate-180"
+            >
+              표로 보기
+              <ChevronDown className="size-3.5" aria-hidden="true" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>종목</TableHead>
+                  <TableHead className="text-right">비중</TableHead>
+                  <TableHead className="text-right">연환산 수익률</TableHead>
+                  <TableHead className="text-right">변동성</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {points.map((point) => (
+                  <TableRow key={point.label}>
+                    <TableHead scope="row" className="font-normal">
+                      {point.label}
+                    </TableHead>
+                    <TableCell className="text-right tabular-nums">
+                      {point.isPortfolio ? '-' : formatWeightPercent(point.weight)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatSignedPercent(point.annualizedReturn)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatRisk(point.annualizedRisk)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </section>
   )
 }
 

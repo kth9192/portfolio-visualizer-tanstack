@@ -13,8 +13,8 @@ describe('savedMetricsDisplay', () => {
     ).toEqual({
       notComputed: false,
       cagrText: '+13.95%',
-      cagrDirection: 'up',
       mddText: '-5.61%',
+      volatilityText: '11.37%',
       sharpeText: '1.23',
     })
   })
@@ -26,11 +26,7 @@ describe('savedMetricsDisplay', () => {
       volatility: 0.15,
       sharpRatio: -0.333,
     })
-    expect([d.cagrText, d.cagrDirection, d.sharpeText]).toEqual([
-      '-5.00%',
-      'down',
-      '-0.33',
-    ])
+    expect([d.cagrText, d.sharpeText]).toEqual(['-5.00%', '-0.33'])
   })
 
   it('D3 이전 저장분(모두 0)은 계산 안 됨으로 표시', () => {
@@ -40,6 +36,7 @@ describe('savedMetricsDisplay', () => {
       notComputed: true,
       cagrText: '-',
       mddText: '-',
+      volatilityText: '-',
       sharpeText: '-',
     })
   })

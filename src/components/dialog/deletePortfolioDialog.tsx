@@ -14,12 +14,13 @@ import {
 } from '../ui/dialog'
 
 interface DeletePortfolioDialogProps {
-  portfolioId: string
+  // 어느 포트폴리오를 지우는지 대화상자에서 다시 보여 준다
+  name: string
   children: React.ReactNode
   onDelete: () => void
 }
 
-function DeletePortfolioDialog({ children, onDelete }: DeletePortfolioDialogProps) {
+function DeletePortfolioDialog({ name, children, onDelete }: DeletePortfolioDialogProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -29,7 +30,8 @@ function DeletePortfolioDialog({ children, onDelete }: DeletePortfolioDialogProp
         <DialogHeader>
           <DialogTitle>포트폴리오 삭제</DialogTitle>
           <DialogDescription>
-            포트폴리오를 삭제하시겠습니까?
+            「{name}」을(를) 삭제할까요? 저장된 설정과 성과 지표가 함께 삭제되며
+            되돌릴 수 없습니다.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

@@ -1,134 +1,50 @@
 import LineChart from '#/components/chart/lineChart'
-import { savedMetricsDisplay } from '#/components/portfolio/portfolioDetailModel'
-import { describeReturnLineChart } from '#/components/chart/lineChartDescription'
+import {
+  APEX_TOOLTIP_RESET_CLASS,
+  RESULT_CHART_AREA_CLASS,
+  buildBenchmarkSeriesItems,
+  buildPortfolioSeriesItem,
+  buildResultChartOptions,
+  buildResultChartSubtitle,
+} from '#/components/backtesting/backtestingChartModel'
+import ResultChartFooter from '#/components/backtesting/resultChartFooter'
 import PageContainer from '#/components/container/pageContainer'
+import DeletePortfolioDialog from '#/components/dialog/deletePortfolioDialog'
+import { titleDisplay } from '#/components/home/titleModel'
+import {
+  formatPortfolioPeriod,
+  portfolioDisplayName,
+} from '#/components/home/portfolioListModel'
+import PerformanceTiles from '#/components/performanceTiles'
+import PortfolioAssetChips from '#/components/portfolio/portfolioAssetChips'
+import { savedMetricsDisplay } from '#/components/portfolio/portfolioDetailModel'
 import RiskBubbleCard from '#/components/riskBubbleCard'
-import { Badge } from '#/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
+import { Button } from '#/components/ui/button'
 import {
   RebalanceFrequency,
   rebalanceFrequencyToKorean,
 } from '#/interface/enum/rebalanceFrequency'
+import useDeletePortfolio from '#/lib/hooks/mutation/useDeletePortfolio'
 import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
 import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
 import usePortfolio, { fetchPortfolio } from '#/lib/hooks/query/usePortfolio'
 import { queryKeys } from '#/lib/hooks/query/keys'
 import { getQueryClient } from '#/lib/queryProvider'
 import usePortfolioSimulationMonthly from '#/lib/hooks/usePortfolioSimulationMonthly'
-import { twColor } from '#/lib/resource'
+import { formatSignedPercent, formatUsd } from '#/lib/utils'
 import {
-  DIRECTION_TEXT_CLASS,
-  directionOf,
-  formatSignedPercent,
-  formatUsd,
-} from '#/lib/utils'
-import { createFileRoute } from '@tanstack/react-router'
-import type { ApexOptions } from 'apexcharts'
-import { differenceInYears, format } from 'date-fns'
-import { ko } from 'date-fns/locale'
-import {
-  Activity,
-  Calendar,
-  DollarSign,
-  Minus,
-  RefreshCw,
-  Target,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react'
+  Link,
+  createFileRoute,
+  useNavigate,
+  useRouteContext,
+} from '@tanstack/react-router'
+import { format } from 'date-fns'
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
+import type { ReactNode } from 'react'
 
-const getChartOptions = (
-  startDate: Date,
-  endDate: Date,
-  description?: string,
-): ApexOptions => ({
-  chart: {
-    height: 400,
-    type: 'line',
-    toolbar: {
-      show: true,
-    },
-    // 스크린리더용 요약(Home 벤치마크 차트와 같은 규칙)
-    accessibility: { description },
-  },
-  colors: [twColor('red-500'), twColor('blue-600'), twColor('green-500')],
-  dataLabels: {
-    enabled: false,
-  },
-  xaxis: {
-    type: 'datetime',
-    labels: {
-      datetimeUTC: false,
-      format:
-        differenceInYears(endDate, startDate) >= 2 ? 'yy-MM' : 'yyyy-MM-dd',
-    },
-  },
-  yaxis: {
-    title: {
-      text: '누적 수익률 (%)',
-    },
-    labels: {
-      formatter: (value) => `${value.toFixed(2)}%`,
-    },
-  },
-  tooltip: {
-    enabled: true,
-    shared: true,
-    intersect: false,
-    followCursor: true,
-    x: {
-      format: 'yyyy-MM',
-    },
-    custom: function ({ series, dataPointIndex, w }) {
-      const date = format(
-        new Date(w.globals.seriesX[0][dataPointIndex]),
-        'yyyy-MM',
-        { locale: ko },
-      )
-
-      let tooltipContent = `<div class="p-3 bg-card border border-border rounded-lg ">
-                      <div class="font-semibold text-foreground mb-3 text-center">${date}</div>
-                      <div class="space-y-2">
-                      `
-
-      series.forEach((seriesItem: number[], seriesIndex: number) => {
-        const seriesName = w.config.series[seriesIndex].name
-        const seriesValue = seriesItem[dataPointIndex]
-        const seriesColor = w.globals.colors[seriesIndex]
-
-        const value =
-          typeof seriesValue === 'number' ? seriesValue : Number(seriesValue)
-
-        if (!isNaN(value)) {
-          tooltipContent += `
-                          <div class="flex items-center justify-between">
-                            <span class="text-sm font-medium text-muted-foreground">${seriesName}:</span>
-                            <span class="ml-2 font-bold " style="color:${seriesColor}">${value.toFixed(
-                              2,
-                            )}%</span>
-                          </div>
-                        `
-        }
-      })
-
-      tooltipContent += `</div></div>`
-
-      return tooltipContent
-    },
-  },
-  stroke: {
-    width: 2,
-    curve: 'smooth',
-  },
-  grid: {
-    borderColor: '#e7e7e7',
-    row: {
-      colors: ['#f3f3f3', 'transparent'],
-      opacity: 0.5,
-    },
-  },
-})
+const CHART_CLASS = `${RESULT_CHART_AREA_CLASS} ${APEX_TOOLTIP_RESET_CLASS}`
+const SKELETON_CLASS = 'rounded-xl bg-muted animate-pulse motion-reduce:animate-none'
 
 export const Route = createFileRoute('/_authenticated/portfolio/$id')({
   // 탭 제목에 포트폴리오 이름을 쓰기 위해 미리 불러온다. 실패해도 화면은 컴포넌트의 오류 상태로 처리한다.
@@ -154,17 +70,51 @@ export const Route = createFileRoute('/_authenticated/portfolio/$id')({
   component: RouteComponent,
 })
 
+// 불러오기 오류·없는 포트폴리오. Home 오류 카드와 같은 형식
+function StateCard({
+  title,
+  alert = false,
+  children,
+}: {
+  title: string
+  alert?: boolean
+  children: ReactNode
+}) {
+  return (
+    <PageContainer>
+      <div className="rounded-xl border border-border bg-card p-6">
+        <div
+          role={alert ? 'alert' : undefined}
+          className="flex flex-col items-center gap-4 rounded-lg border border-destructive/20 p-6 text-center"
+        >
+          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+          {children}
+        </div>
+      </div>
+    </PageContainer>
+  )
+}
+
 function RouteComponent() {
   const { id } = Route.useParams()
+  const navigate = useNavigate()
+  const { session } = useRouteContext({ from: '/_authenticated' })
+  const { isGuest } = titleDisplay(session.user)
+  const { mutate: deletePortfolio, isPending: deleting } = useDeletePortfolio()
 
   const {
     data: portfolioData,
     isLoading: portfolioLoading,
     isError: portfolioError,
+    refetch: refetchPortfolio,
   } = usePortfolio({ id })
 
-  const { data: monthlyPortfolioData, isError: monthlyError } =
-    useBacktestingMonthly({
+  const {
+    data: monthlyPortfolioData,
+    isLoading: monthlyLoading,
+    isError: monthlyError,
+    refetch: refetchMonthly,
+  } = useBacktestingMonthly({
     req: {
       ticker: portfolioData?.assets.map((asset) => asset.symbol) ?? [],
       startDate: portfolioData?.setting.startDate,
@@ -177,7 +127,7 @@ function RouteComponent() {
     },
   })
 
-  const portfolioSimulationMonthlyData = usePortfolioSimulationMonthly({
+  const simulation = usePortfolioSimulationMonthly({
     data: monthlyPortfolioData,
     initialAmount: portfolioData?.initialAmount ?? 0,
     setting: portfolioData?.setting ?? {
@@ -188,273 +138,226 @@ function RouteComponent() {
     assets: portfolioData?.assets ?? [],
   })
 
-  const { data: benchmarks, isError: benchmarkError } = useBenchmarks({
+  const {
+    data: benchmarks,
+    isLoading: benchmarkLoading,
+    isError: benchmarkError,
+  } = useBenchmarks({
     startDate: portfolioData?.setting.startDate ?? new Date(),
     endDate: portfolioData?.setting.endDate ?? new Date(),
   })
 
-  const reworkChartSeries = useMemo(() => {
-    const portfolioSeries = {
-      name: 'Portfolio',
-      data:
-        portfolioSimulationMonthlyData.length === 0
-          ? [{ x: 0, y: 0 }]
-          : portfolioSimulationMonthlyData.map((item) => ({
-              x: new Date(item.yearMonth).getTime(),
-              y: item.cumulativeReturnsPercent,
-            })),
-    }
-
-    if (!benchmarks?.length || !portfolioData) return [portfolioSeries]
-
-    const start = new Date(portfolioData.setting.startDate)
-    const end = new Date(portfolioData.setting.endDate)
-    const toYM = (d: Date) => d.getFullYear() * 100 + d.getMonth() + 1
-
-    const filteredBenchmarks = benchmarks.filter(({ year_month }) => {
-      const [y, m] = year_month.split('-').map(Number)
-      const ym = y * 100 + m
-      return ym >= toYM(start) && ym <= toYM(end)
-    })
-
-    const symbols = [...new Set(filteredBenchmarks.map((b) => b.symbol))]
-
-    const benchmarkSeries = symbols.map((symbol) => {
-      const symbolData = filteredBenchmarks
-        .filter((b) => b.symbol === symbol)
-        .sort((a, b) => a.year_month.localeCompare(b.year_month))
-
-      const baseValue = symbolData[0]?.cumulative_value || 100
-
-      return {
-        name: `${symbol} (벤치마크)`,
-        data: symbolData.map((d) => ({
-          x: new Date(d.year_month).getTime(),
-          y: ((d.cumulative_value - baseValue) / baseValue) * 100,
-        })),
-      }
-    })
-
-    return [portfolioSeries, ...benchmarkSeries]
-  }, [benchmarks, portfolioData, portfolioSimulationMonthlyData])
-
-  // 총 수익률 표기와 방향(표시 문자열의 부호 기준, Home과 같은 규칙)
-  const returnDisplay = useMemo(() => {
-    const text = formatSignedPercent(portfolioData?.metrics.totalReturn)
-    const direction = directionOf(text)
-    const Icon =
-      direction === 'up' ? TrendingUp : direction === 'down' ? TrendingDown : Minus
-    return {
-      text,
-      icon: <Icon aria-hidden="true" className="h-5 w-5" />,
-      color: DIRECTION_TEXT_CLASS[direction],
-    }
-  }, [portfolioData])
-
-  const saved = savedMetricsDisplay(portfolioData?.metrics ?? {})
+  // 결과 차트 계열·옵션은 백테스트 결과와 같은 함수를 쓴다(docs/design/portfolio.md 결정 1)
+  const series = useMemo(() => {
+    if (!portfolioData || simulation.length === 0) return []
+    return [
+      buildPortfolioSeriesItem(portfolioData.name, simulation),
+      ...buildBenchmarkSeriesItems(benchmarks ?? [], simulation),
+    ].filter((item) => item.data.length > 0)
+  }, [benchmarks, portfolioData, simulation])
+  const options = useMemo(() => buildResultChartOptions(series), [series])
+  const apexSeries = useMemo(
+    () => series.map((item) => ({ name: item.name, data: item.data })),
+    [series],
+  )
 
   if (portfolioLoading) {
     return (
       <PageContainer>
-        <div className="flex items-center justify-center min-h-100">
-          <div className="text-lg text-muted-foreground">로딩 중...</div>
+        <div role="status" className="flex flex-col gap-6">
+          <span className="sr-only">포트폴리오를 불러오는 중입니다</span>
+          <div className={`h-24 ${SKELETON_CLASS}`} />
+          <div className={`h-56 ${SKELETON_CLASS}`} />
+          <div className={`h-96 md:h-[28rem] ${SKELETON_CLASS}`} />
         </div>
       </PageContainer>
     )
   }
 
-  if (portfolioError || !portfolioData) {
+  if (portfolioError) {
     return (
-      <PageContainer>
-        <div className="flex items-center justify-center min-h-100">
-          <div className="text-lg text-destructive">
-            포트폴리오를 불러오는데 실패했습니다.
-          </div>
-        </div>
-      </PageContainer>
+      <StateCard title="포트폴리오를 불러오지 못했습니다" alert>
+        <p className="text-sm text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
+        <Button size="sm" variant="outline" onClick={() => refetchPortfolio()}>
+          다시 시도
+        </Button>
+      </StateCard>
     )
   }
+
+  // 없는 id, 다른 사람의 포트폴리오, 삭제된 포트폴리오는 서버가 null을 준다
+  if (!portfolioData) {
+    return (
+      <StateCard title="포트폴리오를 찾을 수 없습니다">
+        <p className="text-sm text-muted-foreground">
+          삭제되었거나 접근할 수 없는 포트폴리오입니다.
+          {isGuest && ' 게스트 계정은 만든 지 하루가 지나면 자동 삭제됩니다.'}
+        </p>
+        <Button asChild size="sm" variant="outline">
+          <Link to="/portfolio">내 포트폴리오로</Link>
+        </Button>
+      </StateCard>
+    )
+  }
+
+  const name = portfolioDisplayName(portfolioData.name)
+  const saved = savedMetricsDisplay(portfolioData.metrics)
+  const period = formatPortfolioPeriod(
+    portfolioData.setting.startDate,
+    portfolioData.setting.endDate,
+  )
+  // 상단 지표는 저장 시점 값을 그대로 보인다(결정 6)
+  const metricTexts = {
+    totalReturn: formatSignedPercent(portfolioData.metrics.totalReturn),
+    mdd: saved.mddText,
+    cagr: saved.cagrText,
+    finalAmount: formatUsd(portfolioData.metrics.finalAmount),
+    initialAmount: formatUsd(portfolioData.initialAmount),
+    volatility: saved.volatilityText,
+    sharpe: saved.sharpeText,
+  }
+  const [subtitleLine1, subtitleLine2] = buildResultChartSubtitle(
+    simulation,
+    portfolioData.setting.rebalanceFrequency,
+  )
+  const chartStatus = monthlyLoading ? 'loading' : monthlyError ? 'error' : 'ready'
 
   return (
     <PageContainer>
-      <div className="space-y-8">
-        {/* 헤더 섹션 */}
+      <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-3">
-          <div className="flex items-start justify-between flex-wrap gap-4">
-            <div className="flex-1">
-              <h1 className="text-3xl font-bold tracking-tight">
-                {portfolioData.name}
-              </h1>
-              {portfolioData.description && (
-                <p className="text-muted-foreground mt-2">
-                  {portfolioData.description}
-                </p>
-              )}
+          <Button asChild variant="ghost" size="sm" className="self-start">
+            <Link to="/portfolio">
+              <ArrowLeft aria-hidden="true" />내 포트폴리오
+            </Link>
+          </Button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <h1 className="min-w-0 break-words text-3xl font-bold tracking-tight">{name}</h1>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to="/backtesting" search={{ id }} aria-label={`${name} 수정`}>
+                  <Pencil aria-hidden="true" />
+                  수정
+                </Link>
+              </Button>
+              {/* 삭제하면 이 화면은 더 볼 것이 없으므로 목록으로 간다(결정 5) */}
+              <DeletePortfolioDialog
+                name={name}
+                onDelete={() =>
+                  deletePortfolio(id, {
+                    onSuccess: () => navigate({ to: '/portfolio' }),
+                  })
+                }
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={deleting}
+                  aria-label={`${name} 삭제`}
+                  className="text-red-700 hover:text-red-700"
+                >
+                  <Trash2 aria-hidden="true" />
+                  삭제
+                </Button>
+              </DeletePortfolioDialog>
             </div>
-            <Badge variant="outline" className="text-sm">
-              <Calendar className="h-3 w-3 mr-1" />
-              {format(portfolioData.created, 'yyyy년 MM월 dd일')} 생성
-            </Badge>
           </div>
+          {portfolioData.description && (
+            <p className="text-sm text-muted-foreground">{portfolioData.description}</p>
+          )}
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            {period && <span>기간 {period}</span>}
+            <span>
+              {rebalanceFrequencyToKorean(portfolioData.setting.rebalanceFrequency)} 리밸런싱
+            </span>
+            <span>초기 {formatUsd(portfolioData.initialAmount)}</span>
+            <span>생성 {format(portfolioData.created, 'yyyy.MM.dd')}</span>
+          </p>
+          <PortfolioAssetChips assets={portfolioData.assets} />
         </div>
 
-        {/* 핵심 지표 카드 그리드 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* 총 수익률 */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">총 수익률</CardTitle>
-              {returnDisplay.icon}
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold ${returnDisplay.color}`}>
-                {returnDisplay.text}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                초기 투자금 대비
-              </p>
-            </CardContent>
-          </Card>
+        <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
+          <h2 className="text-lg font-medium tracking-tight">성과 지표</h2>
+          {saved.notComputed && (
+            <p role="note" className="text-sm text-muted-foreground">
+              이 포트폴리오는 지표 일부가 저장되지 않았습니다. 수정에서 다시 실행해
+              저장하면 채워집니다.
+            </p>
+          )}
+          <PerformanceTiles texts={metricTexts} />
+        </section>
 
-          {/* 최종 자산 가치 */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">자산 가치</CardTitle>
-              <DollarSign className="h-5 w-5 text-blue-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {formatUsd(portfolioData.metrics.finalAmount)}
+        <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-medium tracking-tight">누적 수익률</h2>
+            <p className="text-sm text-muted-foreground">{subtitleLine1}</p>
+            <p className="text-sm text-muted-foreground">{subtitleLine2}</p>
+          </div>
+          <div className={CHART_CLASS}>
+            {chartStatus === 'loading' ? (
+              <div role="status" className={`h-full w-full ${SKELETON_CLASS}`}>
+                <span className="sr-only">수익률을 계산하는 중입니다</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                초기: {formatUsd(portfolioData.initialAmount)}
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* CAGR */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                연평균 수익률
-              </CardTitle>
-              <Target className="h-5 w-5 text-purple-600" />
-            </CardHeader>
-            <CardContent>
+            ) : chartStatus === 'error' ? (
               <div
-                className={`text-2xl font-bold ${saved.notComputed ? 'text-muted-foreground' : DIRECTION_TEXT_CLASS[saved.cagrDirection]}`}
+                role="alert"
+                className="flex h-full flex-col items-center justify-center gap-4 rounded-lg border border-destructive/20 bg-card p-6 text-center"
               >
-                {saved.cagrText}
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    수익률 데이터를 불러오지 못했습니다
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    잠시 후 다시 시도해 주세요.
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => refetchMonthly()}>
+                  다시 시도
+                </Button>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {saved.notComputed ? '다시 저장하면 계산됩니다' : 'CAGR'}
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* 샤프 비율 */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">샤프 비율</CardTitle>
-              <Activity className="h-5 w-5 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{saved.sharpeText}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                위험 대비 수익
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* 리스크 지표 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* MDD */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <TrendingDown className="h-5 w-5 text-red-700" />
-                <CardTitle className="text-xl">최대 낙폭 (MDD)</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
+            ) : series.length === 0 ? (
               <div
-                className={`text-3xl font-bold ${saved.notComputed ? 'text-muted-foreground' : 'text-red-700'}`}
+                role="status"
+                className="flex h-full items-center justify-center text-center text-muted-foreground"
               >
-                {saved.mddText}
+                {portfolioData.assets.length === 0
+                  ? '구성 종목이 없습니다'
+                  : '공통으로 사용할 월별 가격 데이터가 없습니다.'}
               </div>
-              <p className="text-sm text-muted-foreground mt-2">
-                투자 기간 중 최대 하락률
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* 백테스팅 설정 */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <RefreshCw className="h-5 w-5" />
-                <CardTitle className="text-xl">백테스팅 설정</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">시작일</span>
-                  <span className="font-semibold">
-                    {format(portfolioData.setting.startDate, 'yyyy-MM-dd')}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">종료일</span>
-                  <span className="font-semibold">
-                    {format(portfolioData.setting.endDate, 'yyyy-MM-dd')}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    리밸런싱 주기
-                  </span>
-                  <Badge variant="secondary">
-                    {rebalanceFrequencyToKorean(
-                      portfolioData.setting.rebalanceFrequency,
-                    )}
-                  </Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">백테스트 차트</CardTitle>
-            <Activity className="h-5 w-5 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            {/* 일부 데이터를 받지 못하면 빈 선을 그대로 두지 않고 알린다 */}
-            {(monthlyError || benchmarkError) && (
-              <p role="alert" className="mb-2 text-sm text-destructive">
-                {monthlyError
-                  ? '포트폴리오 수익률 데이터를 불러오지 못했습니다.'
-                  : '벤치마크 데이터를 불러오지 못해 포트폴리오만 표시합니다.'}
-              </p>
+            ) : (
+              <LineChart
+                // 벤치마크가 늦게 도착해 계열 구성이 바뀌면 차트를 새로 만든다
+                key={series.map((item) => item.key).join(',')}
+                options={options}
+                series={apexSeries}
+                containerClass="w-full h-full"
+              />
             )}
-            <LineChart
-              options={getChartOptions(
-                portfolioData.setting.startDate,
-                portfolioData.setting.endDate,
-                describeReturnLineChart('포트폴리오 누적 수익률', reworkChartSeries),
-              )}
-              series={reworkChartSeries}
-              containerClass="w-full h-80"
+          </div>
+          {series.length > 0 && (
+            <ResultChartFooter
+              series={series}
+              benchmarkLoading={benchmarkLoading}
+              benchmarkError={benchmarkError}
             />
-          </CardContent>
-        </Card>
+          )}
+        </section>
 
         <RiskBubbleCard
           portfolioData={portfolioData}
           monthlyPortfolioData={monthlyPortfolioData ?? []}
+          portfolioPoint={
+            saved.notComputed
+              ? null
+              : {
+                  cagr: portfolioData.metrics.cagr,
+                  volatility: portfolioData.metrics.volatility,
+                }
+          }
+          periodText={period}
+          status={chartStatus}
+          onRetry={() => refetchMonthly()}
         />
       </div>
     </PageContainer>

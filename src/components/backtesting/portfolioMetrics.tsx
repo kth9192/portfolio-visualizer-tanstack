@@ -1,55 +1,31 @@
 'use client'
 
 import LineChart from '#/components/chart/lineChart'
-import {
-  buildAriaDescription,
-  buildTableRows,
-  buildTooltipHtml,
-  buildTooltipRows,
-  formatAxisPercent,
-  formatPeriod,
-  formatUtcMonth,
-  legendFormatter,
-  readCssColor,
-} from '#/components/home/benchmarkChartModel'
-import BenchmarkReturnTable from '#/components/home/benchmarkReturnTable'
+import PerformanceTiles, {
+  formatSharpe,
+  formatVolatility,
+} from '#/components/performanceTiles'
 import { Button } from '#/components/ui/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '#/components/ui/collapsible'
-import { rebalanceFrequencyToKorean } from '#/interface/enum/rebalanceFrequency'
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
-import {
-  calculateMonthlyPortfolioMetrics,
-  formatPeriodMonths,
-} from '#/lib/finance/metrics'
+import { calculateMonthlyPortfolioMetrics } from '#/lib/finance/metrics'
 import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
-import { twColor } from '#/lib/resource'
-import {
-  DIRECTION_TEXT_CLASS,
-  directionOf,
-  formatSignedPercent,
-  formatUsd,
-} from '#/lib/utils'
-import type { ApexOptions } from 'apexcharts'
-import { ChevronDown } from 'lucide-react'
+import { formatSignedPercent, formatUsd } from '#/lib/utils'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
-import { twMerge } from 'tailwind-merge'
 import {
   buildBenchmarkSeriesItems,
   APEX_TOOLTIP_RESET_CLASS,
+  RESULT_CHART_AREA_CLASS,
   buildPortfolioSeriesItem,
+  buildResultChartOptions,
+  buildResultChartSubtitle,
 } from './backtestingChartModel'
+import ResultChartFooter from './resultChartFooter'
 import type { BacktestingResultStatus } from './backtestingResultModel'
 import type { BacktestingRunInput } from './backtestingRunModel'
 
-// 차트·로딩·빈 상태가 같은 높이를 써서 전환할 때 아래가 밀리지 않는다(Home H-3와 같음)
-const CHART_AREA_CLASS = 'h-96 md:h-[28rem] w-full'
-const CHART_CLASS = `${CHART_AREA_CLASS} ${APEX_TOOLTIP_RESET_CLASS}`
+const CHART_CLASS = `${RESULT_CHART_AREA_CLASS} ${APEX_TOOLTIP_RESET_CLASS}`
 
 interface PortfolioMetricsProps {
   portfolioSimulationData: PortfolioSimulationMonthData[]
@@ -116,89 +92,7 @@ function PortfolioMetrics({
     ].filter((item) => item.data.length > 0)
   }, [benchmarks, hasResult, portfolioName, portfolioSimulationData])
 
-  const options = useMemo<ApexOptions>(
-    () => ({
-      chart: {
-        type: 'line',
-        toolbar: { show: false },
-        zoom: { enabled: false },
-        accessibility: { description: buildAriaDescription(series) },
-      },
-      colors: series.map((item) => item.color),
-      dataLabels: { enabled: false },
-      stroke: {
-        width: series.map((item) => item.width),
-        dashArray: series.map((item) => item.dashArray),
-        curve: 'straight',
-      },
-      xaxis: {
-        type: 'datetime',
-        labels: { datetimeUTC: true, format: 'yyyy-MM' },
-      },
-      yaxis: {
-        forceNiceScale: true,
-        labels: { formatter: formatAxisPercent },
-        axisBorder: { show: true },
-        axisTicks: { show: true },
-      },
-      annotations: {
-        yaxis: [
-          {
-            y: 0,
-            borderColor: readCssColor(
-              '--muted-foreground',
-              twColor('gray-500'),
-            ),
-            borderWidth: 1,
-            strokeDashArray: 0,
-            opacity: 1,
-          },
-        ],
-      },
-      legend: {
-        show: true,
-        position: 'top',
-        horizontalAlign: 'left',
-        fontSize: '13px',
-        itemMargin: { horizontal: 12, vertical: 4 },
-        formatter: legendFormatter,
-      },
-      responsive: [
-        {
-          breakpoint: 640,
-          options: {
-            legend: {
-              fontSize: '12px',
-              itemMargin: { horizontal: 8, vertical: 4 },
-            },
-          },
-        },
-      ],
-      tooltip: {
-        enabled: true,
-        shared: true,
-        intersect: false,
-        // 호버한 월(x)로 계열마다 값을 찾는다. dataPointIndex로 다른 계열을 읽으면 다른 달 값이 섞인다
-        custom: ({ seriesIndex, dataPointIndex, w }) => {
-          const monthMs: number = w.globals.seriesX[seriesIndex][dataPointIndex]
-          const collapsed = new Set<string>(
-            (w.globals.collapsedSeriesIndices as number[]).map(
-              (index) => w.config.series[index]?.name,
-            ),
-          )
-          return buildTooltipHtml(
-            monthMs,
-            buildTooltipRows(monthMs, series, collapsed),
-          )
-        },
-      },
-      grid: {
-        borderColor: '#e2e2e7',
-        row: { colors: ['transparent', 'transparent'], opacity: 0 },
-      },
-    }),
-    [series],
-  )
+  const options = useMemo(() => buildResultChartOptions(series), [series])
 
   const apexSeries = useMemo(
     () => series.map((item) => ({ name: item.name, data: item.data })),
@@ -243,9 +137,15 @@ function PortfolioMetrics({
   }, [portfolioSimulationData, initialAmount, setValue, hasResult])
 
   // 표시 문자열(퍼센트 단위). 색은 이 문자열의 부호로 정한다
-  const totalReturnText = formatSignedPercent(metrics.totalReturn)
-  const cagrText = formatSignedPercent(metrics.cagr * 100)
-  const mddText = formatSignedPercent(metrics.mdd * 100)
+  const metricTexts = {
+    totalReturn: formatSignedPercent(metrics.totalReturn),
+    mdd: formatSignedPercent(metrics.mdd * 100),
+    cagr: formatSignedPercent(metrics.cagr * 100),
+    finalAmount: formatUsd(metrics.finalAmount),
+    initialAmount: formatUsd(initialAmount),
+    volatility: formatVolatility(metrics.volatility),
+    sharpe: formatSharpe(metrics.sharpRatio),
+  }
 
   // 실행 버튼을 누른 뒤 결과가 나오면(조회가 끝나거나 캐시로 바로 나오면) 한 번만 결과로 이동한다.
   // 첫 진입·입력 변경으로는 움직이지 않는다(docs/design/backtesting.md H-5)
@@ -258,19 +158,10 @@ function PortfolioMetrics({
     return () => cancelAnimationFrame(frameId)
   }, [backtestingLoading, runId, scrollToMetrics])
 
-  const firstMonth = portfolioSimulationData[0]?.yearMonth
-  const lastMonth = portfolioSimulationData.at(-1)?.yearMonth
-  // CAGR과 같은 기준(시뮬레이션의 실제 개월 수)
-  const periodText =
-    firstMonth && lastMonth
-      ? `${formatPeriod(firstMonth, lastMonth)} (${formatPeriodMonths(
-          Math.max(portfolioSimulationData.length - 1, 0),
-        )})`
-      : ''
-  const tableRows = buildTableRows(series)
-  const tableLastMonth = series.length
-    ? formatUtcMonth(Math.max(...series.map((item) => item.data.at(-1)!.x)))
-    : undefined
+  const [subtitleLine1, subtitleLine2] = buildResultChartSubtitle(
+    portfolioSimulationData,
+    rebalanceFrequency,
+  )
 
   return (
     <div ref={metricsRef} className="flex flex-col gap-6 mb-4 scroll-mt-6">
@@ -299,15 +190,8 @@ function PortfolioMetrics({
             >
               누적 수익률
             </h2>
-            <p className="text-sm text-muted-foreground">
-              {periodText} · 월별 누적 수익률(수정 종가, 배당 재투자 기준) ·
-              시작 달을 0%로 둡니다
-            </p>
-            <p className="text-sm text-muted-foreground">
-              실선은 내 포트폴리오, 점선은 시장 벤치마크입니다.{' '}
-              {rebalanceFrequencyToKorean(rebalanceFrequency)} 리밸런싱 ·
-              수수료·세금 미반영
-            </p>
+            <p className="text-sm text-muted-foreground">{subtitleLine1}</p>
+            <p className="text-sm text-muted-foreground">{subtitleLine2}</p>
           </div>
         )}
 
@@ -377,37 +261,12 @@ function PortfolioMetrics({
           )}
         </div>
 
-        {hasResult && benchmarkLoading && (
-          <p className="text-sm text-muted-foreground">
-            벤치마크를 불러오는 중입니다.
-          </p>
-        )}
-        {/* 벤치마크를 받지 못하면 포트폴리오 선만 그려지므로 알린다 */}
-        {hasResult && benchmarkError && (
-          <p role="alert" className="text-sm text-red-700">
-            벤치마크 데이터를 불러오지 못해 포트폴리오만 표시합니다.
-          </p>
-        )}
-
         {hasResult && (
-          <Collapsible className="flex flex-col gap-3">
-            <CollapsibleTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="self-start data-[state=open]:[&>svg]:rotate-180"
-              >
-                표로 보기
-                <ChevronDown className="size-3.5" aria-hidden="true" />
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <BenchmarkReturnTable
-                rows={tableRows}
-                lastMonth={tableLastMonth}
-              />
-            </CollapsibleContent>
-          </Collapsible>
+          <ResultChartFooter
+            series={series}
+            benchmarkLoading={benchmarkLoading}
+            benchmarkError={benchmarkError}
+          />
         )}
       </section>
 
@@ -415,65 +274,9 @@ function PortfolioMetrics({
         <section className="bg-card rounded-xl border border-border p-6">
           <h2 className="text-lg font-medium tracking-tight mb-4">성과 지표</h2>
 
-          {/* 6개(3열×2행). 시작 금액은 최종 금액의 부제, 분석 기간은 차트 부제로 옮겼다(결정 11) */}
-          <dl className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <MetricTile
-              name="누적 수익률"
-              description="시작 금액 대비 마지막 달까지의 수익률"
-              value={totalReturnText}
-              valueClass={DIRECTION_TEXT_CLASS[directionOf(totalReturnText)]}
-            />
-            {/* MDD는 손실 신호가 아니라 위험 크기라 방향 색을 쓰지 않는다(결정 10) */}
-            <MetricTile
-              name="MDD (최대 낙폭)"
-              description="고점에서 가장 크게 떨어진 비율"
-              value={mddText}
-            />
-            <MetricTile
-              name="CAGR (연평균 성장률)"
-              description="복리로 환산한 연평균 수익률"
-              value={cagrText}
-              valueClass={DIRECTION_TEXT_CLASS[directionOf(cagrText)]}
-            />
-            <MetricTile
-              name="최종 금액"
-              description={`시작 ${formatUsd(initialAmount)}`}
-              value={formatUsd(metrics.finalAmount)}
-            />
-            <MetricTile
-              name="변동성 (연간)"
-              description="월 수익률의 변동을 연 단위로 환산"
-              value={`${(metrics.volatility * 100).toFixed(2)}%`}
-            />
-            {/* 등급성 지표에는 상승·하락 색을 쓰지 않는다(docs/research.md 스타일 시스템) */}
-            <MetricTile
-              name="샤프 비율"
-              description="CAGR ÷ 변동성 (무위험 수익률 0 기준)"
-              value={metrics.sharpRatio.toFixed(3)}
-            />
-          </dl>
+          <PerformanceTiles texts={metricTexts} />
         </section>
       )}
-    </div>
-  )
-}
-
-function MetricTile({
-  name,
-  description,
-  value,
-  valueClass = 'text-foreground',
-}: {
-  name: string
-  description: string
-  value: string
-  valueClass?: string
-}) {
-  return (
-    <div className="flex flex-col gap-1 p-4 bg-muted rounded-lg">
-      <dt className="text-sm font-medium text-muted-foreground">{name}</dt>
-      <dd className={twMerge('text-lg font-medium', valueClass)}>{value}</dd>
-      <dd className="text-xs text-muted-foreground">{description}</dd>
     </div>
   )
 }
