@@ -3,10 +3,17 @@ import CustomSpinner from '#/components/spinner/customSpinner'
 import { showToast } from '#/components/toast/customToast'
 import { Button } from '#/components/ui/button'
 import { useGuestLogin } from '#/lib/hooks/mutation/useGuestLogin'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { getSessionFn } from '#/lib/server/functions/session'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/login')({
   head: () => ({ meta: [{ title: '로그인 | Portfolio Visualizer' }] }),
+  // 이미 로그인했으면 홈으로 보낸다. 여기서 「가입 없이 시작하기」를 다시 누르면 새 게스트가 만들어져
+  // 기존 게스트 데이터를 다시 열 수 없게 된다(docs/design/login.md LG-1)
+  beforeLoad: async () => {
+    const session = await getSessionFn()
+    if (session) throw redirect({ to: '/' })
+  },
   component: LoginPage,
 })
 
@@ -19,15 +26,16 @@ function LoginPage() {
 
       navigate({ to: '/' })
     },
-    onCreateError: () => showToast.error('로그인 실패'),
+    onCreateError: () =>
+      showToast.error('게스트 계정을 만들지 못했습니다. 다시 시도해 주세요.'),
   })
 
   return (
-    <section className="dark flex justify-center items-center h-screen bg-background">
+    <section className="dark flex justify-center items-center min-h-dvh bg-background">
       <div className="flex flex-col w-full max-w-sm mx-auto px-6">
         {/* 브랜드 */}
         <div className="mb-16">
-          <div className="w-8 h-8 rounded-lg bg-primary mb-8" />
+          <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-primary mb-8" />
           <h1 className="text-4xl font-medium text-foreground tracking-tight leading-tight mb-3">
             Portfolio
             <br />
@@ -41,7 +49,8 @@ function LoginPage() {
         {/* 버튼 영역 */}
         <div className="flex flex-col gap-3">
           {isPending ? (
-            <div className="flex justify-center py-4">
+            // 버튼과 같은 높이로 두어 대기 중에 아래가 밀리지 않게 한다
+            <div className="flex h-14 items-center justify-center">
               <CustomSpinner className="size-8" />
             </div>
           ) : (
@@ -49,10 +58,11 @@ function LoginPage() {
               type="button"
               variant="default"
               size="lg"
-              className="w-full"
+              // 기본 반투명 링은 검정 배경에서 보이지 않아 불투명 링을 쓴다
+              className="w-full focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => mutate()}
             >
-              가입없이 시작하기
+              가입 없이 시작하기
             </Button>
           )}
 
@@ -61,7 +71,7 @@ function LoginPage() {
           )}
         </div>
 
-        <p className="mt-8 text-xs text-muted-foreground text-center leading-relaxed">
+        <p className="mt-8 text-xs text-muted-foreground text-left leading-relaxed break-keep">
           게스트 계정은 만든 지 하루가 지나면 그다음 새벽 3시에 자동 삭제됩니다.
           로그아웃하거나 브라우저 데이터를 지우면 다시 열 수 없습니다.
         </p>
