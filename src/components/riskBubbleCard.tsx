@@ -1,6 +1,7 @@
 import type { EtfPriceMonthlyDTO } from '#/interface/dto/etf'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { annualizedReturnAndRisk } from '#/lib/finance/metrics'
+import { formatWeightPercent } from '#/components/home/portfolioPresetsModel'
 import {
   assetMonthlyReturns,
   buildMonthlyPriceMap,
@@ -41,8 +42,10 @@ function RiskBubbleCard({
 
     const xValues = etfRisks.map((e) => e.annualizedRisk)
     const yValues = etfRisks.map((e) => e.annualizedReturn)
-    const xPadding = (Math.max(...xValues) - Math.min(...xValues)) * 0.5
-    const yPadding = (Math.max(...yValues) - Math.min(...yValues)) * 0.5
+    // 종목이 하나면 폭이 0이라 여백도 0이 된다. 그때는 1%p를 둔다
+    const xPadding = (Math.max(...xValues) - Math.min(...xValues)) * 0.5 || 1
+    const yPadding = (Math.max(...yValues) - Math.min(...yValues)) * 0.5 || 1
+    const minY = Math.min(...yValues)
 
     const chartOptions: ApexOptions = {
       chart: {
@@ -57,7 +60,8 @@ function RiskBubbleCard({
       yaxis: {
         title: { text: '연환산 수익률 (%)' },
         labels: { formatter: (val) => `${Number(val).toFixed(2)}%` },
-        min: Math.max(0, Math.min(...yValues) - yPadding),
+        // 수익률이 음수인 종목이 있으면 0에서 자르지 않는다(자르면 그 종목이 축 밖으로 사라진다)
+        min: minY >= 0 ? Math.max(0, minY - yPadding) : minY - yPadding,
         max: Math.max(...yValues) + yPadding,
       },
       tooltip: {
@@ -68,7 +72,7 @@ function RiskBubbleCard({
             <p class="font-bold">${etf.symbol}</p>
             <p>수익률: ${etf.annualizedReturn.toFixed(2)}%</p>
             <p>변동성: ${etf.annualizedRisk.toFixed(2)}%</p>
-            <p>비중: ${etf.weight}%</p>
+            <p>비중: ${formatWeightPercent(etf.weight)}</p>
           </div>
         `
         },
