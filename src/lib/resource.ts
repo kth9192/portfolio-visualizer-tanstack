@@ -34,6 +34,8 @@ const TW_COLORS = {
   "red-400": "#f87171",
   "red-700": "#b91c1c",
   "gray-900": "#111827",
+  // 리스크-수익률 버블의 「내 포트폴리오」(sky-600 위 흰 글자는 4.5:1 미달, docs/design/portfolio.md)
+  "sky-700": "#0369a1",
   white: "#ffffff",
 } as const
 

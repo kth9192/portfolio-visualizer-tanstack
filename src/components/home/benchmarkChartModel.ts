@@ -22,8 +22,9 @@ interface SeriesStyle {
 // 색·선 모양은 시리즈 순서가 아니라 키(벤치마크 티커, 프리셋 id)로 정한다.
 // 빈 시리즈를 빼도 다른 선의 색이 밀리지 않는다.
 export const SERIES_STYLES: Record<string, SeriesStyle> = {
-  VTI: { colorKey: 'gray-500', cssVar: '--foreground', dashArray: 6, width: 2, hidden: false, swatch: 'dashed' },
-  QQQ: { colorKey: 'gray-500', dashArray: 2, width: 2, hidden: false, swatch: 'dotted' },
+  // 벤치마크는 점선 + 포트폴리오 색과 겹치지 않는 색(2026-11-02 사용자 결정, 이전에는 무채색)
+  VTI: { colorKey: 'blue-900', dashArray: 6, width: 2, hidden: false, swatch: 'dashed' },
+  QQQ: { colorKey: 'fuchsia-500', dashArray: 2, width: 2, hidden: false, swatch: 'dotted' },
   'three-fund': { colorKey: 'sky-600', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
   'all-equity': { colorKey: 'orange-600', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
   'lazy-portfolio': { colorKey: 'cyan-700', dashArray: 0, width: 2, hidden: true, swatch: 'solid' },

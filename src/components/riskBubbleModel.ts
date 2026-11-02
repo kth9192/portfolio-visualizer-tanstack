@@ -7,8 +7,25 @@ import { formatSignedPercent } from '#/lib/utils'
 
 export const PORTFOLIO_BUBBLE_LABEL = '내 포트폴리오'
 
-// sky-600은 차트에서 「내 포트폴리오」 색이라 종목 점에는 쓰지 않는다
+// sky 계열은 차트에서 「내 포트폴리오」 색이라 종목 점에는 쓰지 않는다
 const ASSET_COLOR_KEYS = PIE_COLOR_KEYS.filter((key) => key !== 'sky-600')
+
+// 버블은 진한 채움 위에 글자를 쓴다. 흰 글자가 4.5:1을 넘으면 흰색, 아니면 어두운 글자
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+export const contrastRatio = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+export const pickLabelColor = (fill: string) =>
+  contrastRatio(fill, twColor('white')) >= 4.5 ? twColor('white') : twColor('gray-900')
 
 export interface BubblePoint {
   label: string
@@ -17,6 +34,7 @@ export interface BubblePoint {
   annualizedRisk: number
   weight: number
   color: string
+  labelColor: string
   isPortfolio: boolean
 }
 
@@ -52,6 +70,7 @@ export const buildBubblePoints = (
     annualizedRisk: asset.annualizedRisk,
     weight: asset.weight,
     color: twColor(ASSET_COLOR_KEYS[index % ASSET_COLOR_KEYS.length]),
+    labelColor: pickLabelColor(twColor(ASSET_COLOR_KEYS[index % ASSET_COLOR_KEYS.length])),
     isPortfolio: false,
   }))
   if (portfolio) {
@@ -60,7 +79,9 @@ export const buildBubblePoints = (
       annualizedReturn: portfolio.cagr * 100,
       annualizedRisk: portfolio.volatility * 100,
       weight: 1,
-      color: twColor('sky-600'),
+      // 차트의 sky-600보다 한 단계 진하게: 흰 글자 대비를 확보한다
+      color: twColor('sky-700'),
+      labelColor: pickLabelColor(twColor('sky-700')),
       isPortfolio: true,
     })
   }

@@ -75,7 +75,7 @@
   9. 벤치마크 로딩(`useBenchmarks`)은 포트폴리오보다 늦게 오며 표시가 없다(portfolioMetrics 70~76행, `isLoading` 미사용). 선이 뒤늦게 붙는다 **(추정)**.
 - 사용자 영향: 이 서비스의 핵심 화면에서 선을 잘못 읽는다("빨강=손실"로 보임, 어떤 선이 내 포트폴리오인지 불명). 부호 없는 툴팁은 +와 -를 숫자만으로 구분해야 한다.
 - 제안 (Home H-3 결정을 그대로 재사용; 코드는 `src/components/home/benchmarkChartModel.ts`의 `SERIES_STYLES`, `formatAxisPercent`, `buildTooltipHtml`, `buildAriaDescription`, `buildTableRows`를 재사용할 수 있는지 먼저 확인):
-  - 포트폴리오: `sky-600` 실선(width 2). 벤치마크: VTI `--foreground` 점선(`dashArray 6`), QQQ `gray-500` 점선(`2`). red/green 사용 금지. 색은 `twColor`/`SERIES_STYLES`의 키로 매핑하고 계열 순서에 의존하지 않는다.
+  - 포트폴리오: `sky-600` 실선(width 2). 벤치마크: VTI `--foreground` 점선(`dashArray 6`), QQQ `gray-500` 점선(`2`)(색은 2026-11-02에 VTI `blue-900`·QQQ `fuchsia-500`으로 변경, `decisions.md`). red/green 사용 금지. 색은 `twColor`/`SERIES_STYLES`의 키로 매핑하고 계열 순서에 의존하지 않는다.
   - 툴바·줌 끔(`toolbar.show: false`, `zoom.enabled: false`), 0% 기준선(`annotations.yaxis`, Home `benchmarkCharts.tsx` 212행과 같은 경로, `--muted-foreground`), y축 `+50%`/`0%`(`formatAxisPercent`), x축 `yyyy-MM` 하나로 통일.
   - 툴팁: 호버한 월로 값을 찾고(`buildTooltipRows`), 부호(`formatSignedPercent`), 값 내림차순, 값 글자 `text-foreground`, 선 모양 견본, `rounded-lg`. 새 규칙을 만들지 않고 Home과 같은 함수를 쓴다.
   - 계열 이름: 「내 포트폴리오」(또는 입력한 이름) / 「VTI (벤치마크)」. 범례 위쪽 왼쪽, 640px 미만 12px.

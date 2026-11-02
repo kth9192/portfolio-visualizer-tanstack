@@ -65,10 +65,10 @@ function RiskBubbleCard({
         accessibility: { description: buildBubbleDescription(points) },
       },
       colors: points.map((point) => point.color),
-      // 연한 채움 + 같은 색 테두리. 라벨은 어두운 글자라 대비가 확보된다.
-      // 버블 테두리는 stroke가 아니라 markers 설정을 따른다(기본 흰색)
-      fill: { opacity: 0.25 },
-      markers: { strokeColors: points.map((point) => point.color), strokeWidth: 2 },
+      // 진한 채움 + 흰 테두리(겹친 버블을 나눈다). 글자색은 버블마다 대비로 고른다(pickLabelColor).
+      // 버블 테두리는 stroke가 아니라 markers 설정을 따른다
+      fill: { opacity: 1 },
+      markers: { strokeColors: readCssColor('--card', twColor('white')), strokeWidth: 2 },
       xaxis: {
         type: 'numeric',
         title: { text: '변동성 (연간)' },
@@ -99,7 +99,8 @@ function RiskBubbleCard({
         style: {
           fontSize: '12px',
           fontWeight: 500,
-          colors: [readCssColor('--foreground', twColor('gray-900'))],
+          // distributed가 아니면 계열(버블) 순서로 고른다
+          colors: points.map((point) => point.labelColor),
         },
       },
       grid: { borderColor: '#e2e2e7' },

@@ -6,6 +6,7 @@ import {
   buildAxisRange,
   buildBubblePoints,
   bubbleTooltipHtml,
+  contrastRatio,
 } from './riskBubbleModel'
 
 describe('buildAxisRange', () => {
@@ -31,11 +32,11 @@ describe('buildBubblePoints', () => {
     { symbol: 'VTI', weight: 0.6, annualizedReturn: 13.9, annualizedRisk: 14.75 },
   ]
 
-  it('비중 큰 순, sky-600은 내 포트폴리오에만', () => {
+  it('비중 큰 순, sky 계열은 내 포트폴리오에만', () => {
     const points = buildBubblePoints(assets, { cagr: 0.1035, volatility: 0.12 })
     expect(points.map((p) => p.label)).toEqual(['VTI', 'BND', PORTFOLIO_BUBBLE_LABEL])
     expect(points[0].color).toBe(twColor('orange-600'))
-    expect(points[2]).toMatchObject({ color: twColor('sky-600'), annualizedReturn: 10.35, isPortfolio: true })
+    expect(points[2]).toMatchObject({ color: twColor('sky-700'), annualizedReturn: 10.35, isPortfolio: true })
     expect(points[2].annualizedRisk).toBeCloseTo(12)
   })
 
@@ -48,6 +49,20 @@ describe('buildBubblePoints', () => {
     expect(html).toContain('비중 60%')
     expect(html).toContain('연환산 수익률 +13.90%')
     expect(html).toContain('변동성(연간) 14.75%')
+  })
+})
+
+describe('버블 글자 대비', () => {
+  it('종목 10개 색과 내 포트폴리오 모두 글자 대비 4.5:1 이상', () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      symbol: `T${i}`,
+      weight: (10 - i) / 55,
+      annualizedReturn: i,
+      annualizedRisk: i,
+    }))
+    for (const point of buildBubblePoints(many, { cagr: 0.1, volatility: 0.1 })) {
+      expect(contrastRatio(point.color, point.labelColor), point.label).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })
 

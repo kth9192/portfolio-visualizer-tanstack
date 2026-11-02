@@ -110,7 +110,7 @@
   9. 벤치마크 기준월: 상세는 벤치마크를 저장 기간(`setting.startDate`~`endDate`)으로 자르고 그 구간 첫 달을 0%로 둔다(214~234행). 백테스트는 포트폴리오 첫 달~마지막 달(`buildBenchmarkSeriesItems`)로 맞춘다. 저장 시작일이 실제 계산 시작 달과 다른 옛 포트폴리오에서는 두 선의 0% 기준이 어긋난다(추정, 확인 필요 2).
 - 사용자 영향: 가장 중요한 비교 차트에서 선을 잘못 읽고("빨강=손실"), 어느 선이 내 포트폴리오이고 어떤 기준의 수치인지 알 수 없다. Home·백테스트에서 본 규칙과 달라 같은 데이터가 다르게 읽힌다.
 - 개선안: 같은 규칙을 새로 만들지 않고 같은 함수를 쓴다.
-  - 계열: `buildPortfolioSeriesItem(portfolioData.name, simulationData)`(sky-600 실선, 이름은 저장한 이름), `buildBenchmarkSeriesItems(benchmarks, simulationData)`(VTI `--foreground` 점선 6, QQQ gray-500 점선 2, 첫 달 0% 재기준). `reworkChartSeries`·`getChartOptions`의 색·벤치마크 가공을 걷어 낸다.
+  - 계열: `buildPortfolioSeriesItem(portfolioData.name, simulationData)`(sky-600 실선, 이름은 저장한 이름), `buildBenchmarkSeriesItems(benchmarks, simulationData)`(VTI `--foreground` 점선 6, QQQ gray-500 점선 2 — 색은 2026-11-02 VTI `blue-900`·QQQ `fuchsia-500`으로 변경, 첫 달 0% 재기준). `reworkChartSeries`·`getChartOptions`의 색·벤치마크 가공을 걷어 낸다.
   - 옵션: `portfolioMetrics.tsx`의 `useMemo` 안 옵션(툴바·줌 끔, 0% 기준선, `formatAxisPercent`, `datetimeUTC: true`·`yyyy-MM`, 범례 위쪽 왼쪽, `legendFormatter`, 호버한 월 기준 `buildTooltipRows`/`buildTooltipHtml`, `grid #e2e2e7` + 줄무늬 `transparent`, `chart.accessibility.description: buildAriaDescription`)를 **한 곳으로 빼서 두 화면이 쓴다**(결정 1: 추출 vs 복사). 래퍼에 `APEX_TOOLTIP_RESET_CLASS`.
   - 카드: 백테스트와 같은 `section.flex.flex-col.gap-4.bg-card.rounded-xl.border.border-border.p-6`, 제목 `h2.text-lg.font-medium.tracking-tight` 「누적 수익률」, 부제 두 줄(백테스트와 같은 문구).
     - 1줄: `{첫 달} ~ {끝 달} ({n년 m개월}) · 월별 누적 수익률(수정 종가, 배당 재투자 기준) · 시작 달을 0%로 둡니다`
@@ -154,7 +154,7 @@
 
 ### D-3. 리스크-수익률 버블 차트 — 우선순위 높음
 
-> **반영(2026-11-02, 결정 4 (a)).** 축·점·툴팁·설명은 `riskBubbleModel.ts`(+테스트). 브라우저: 눈금 `0% 5% 10% 15% 20%` / `0% +5% … +20%`, 연한 채움 + 색 테두리 + 어두운 라벨, 「내 포트폴리오」 점(변동성 12.85%, CAGR +10.35%), 툴바 없음, 표로 보기. 외부 동작 관측 두 가지는 `research.md` 차트 절에 적었다(테두리는 `markers.strokeColors`, 점 하나짜리 계열은 라벨이 두 번 그려짐). 확인 필요 4(정합성)는 종목 1개 테스트로 같은 값을 확인했다.
+> **반영(2026-11-02, 결정 4 (a)).** 축·점·툴팁·설명은 `riskBubbleModel.ts`(+테스트). 브라우저: 눈금 `0% 5% 10% 15% 20%` / `0% +5% … +20%`, 연한 채움 + 색 테두리 + 어두운 라벨, 「내 포트폴리오」 점(변동성 12.85%, CAGR +10.35%), 툴바 없음, 표로 보기. (2026-11-02 후속, 사용자 결정) 버블을 진한 채움(불투명) + 흰 테두리로 바꾸고 글자색은 버블마다 흰색/어두운 색 중 4.5:1을 넘는 쪽을 고른다(`pickLabelColor`, 10색+포트폴리오 테스트). 「내 포트폴리오」 버블은 sky-600 위 흰·어두운 글자가 모두 4.5:1 미만이라 `sky-700`이다. 외부 동작 관측 두 가지는 `research.md` 차트 절에 적었다(테두리는 `markers.strokeColors`, 점 하나짜리 계열은 라벨이 두 번 그려짐). 확인 필요 4(정합성)는 종목 1개 테스트로 같은 값을 확인했다.
 
 - 위치: `riskBubbleCard.tsx` 28~94행(옵션), 96~121행(카드), `bubbleChart.tsx`
 - 문제 (스크린샷·코드 확인):
