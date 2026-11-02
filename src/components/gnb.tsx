@@ -1,5 +1,10 @@
 import { authClient } from '#/lib/auth-client'
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import {
+  Link,
+  useNavigate,
+  useRouteContext,
+  useRouterState,
+} from '@tanstack/react-router'
 import {
   BadgeDollarSign,
   FlaskConical,
@@ -14,7 +19,19 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Button } from './ui/button'
-import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from './ui/dialog'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from './ui/dialog'
+import { titleDisplay } from './home/titleModel'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 import { useQueryClient } from '@tanstack/react-query'
 import { showToast } from './toast/customToast'
@@ -51,6 +68,9 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [isSigningOut, setIsSigningOut] = useState(false)
+  // 게스트는 로그아웃하면 같은 계정을 다시 열 수 없어 한 번 확인한다(일반 계정은 바로 로그아웃)
+  const { session } = useRouteContext({ from: '/_authenticated' })
+  const { isGuest } = titleDisplay(session.user)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
   const handleSignOut = async () => {
@@ -69,6 +89,24 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
       showToast.error('로그아웃에 실패했습니다. 다시 시도해 주세요.')
     }
   }
+
+  const logoutButton = (onClick: (() => void) | undefined) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label="로그아웃"
+      className={twMerge(
+        'mt-auto text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent',
+        FOCUS_RING,
+        isOpen ? 'ml-auto mr-2' : 'mx-auto',
+      )}
+      disabled={isSigningOut}
+      onClick={onClick}
+    >
+      <LogOutIcon className="size-5" />
+    </Button>
+  )
 
   const isActive = (to: string, exact: boolean) => {
     if (exact) return pathname === to
@@ -141,21 +179,34 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
       </nav>
 
       {/* 로그아웃 */}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label="로그아웃"
-        className={twMerge(
-          'mt-auto text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent',
-          FOCUS_RING,
-          isOpen ? 'ml-auto mr-2' : 'mx-auto',
-        )}
-        disabled={isSigningOut}
-        onClick={handleSignOut}
-      >
-        <LogOutIcon className="size-5" />
-      </Button>
+      {isGuest ? (
+        <Dialog>
+          <DialogTrigger asChild>{logoutButton(undefined)}</DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>게스트 계정에서 로그아웃할까요?</DialogTitle>
+              <DialogDescription>
+                로그아웃하면 이 게스트 계정과 저장한 포트폴리오를 다시 열 수 없습니다.
+                계속 쓰려면 로그아웃하지 말고 창을 닫아 주세요.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline">취소</Button>
+              </DialogClose>
+              <Button
+                variant="destructive"
+                disabled={isSigningOut}
+                onClick={handleSignOut}
+              >
+                로그아웃
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : (
+        logoutButton(handleSignOut)
+      )}
     </>
   )
 }
