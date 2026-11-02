@@ -1,6 +1,8 @@
 import type { MarketTrending } from '#/interface/dto/market'
 import CustomTooltip from '#/components/tooltip/customTooltip'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
+import { formatSignedPercent } from '#/lib/utils'
+import { Flame } from 'lucide-react'
 
 interface HotCardProps {
   trendingData: MarketTrending[]
@@ -19,26 +21,40 @@ function HotCard({ trendingData }: HotCardProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium">HOT 종목</CardTitle>
-        <span className="size-4">🔥</span>
-      </CardHeader>
-      <CardContent className="flex flex-col justify-between h-full">
-        <div className="text-2xl font-bold">
-          {top3.length === 0 && '-'}
-          {top3.map((item, idx) => (
-            <CustomTooltip
-              key={item.symbol}
-              content={<div>{item.shortName}</div>}
-            >
-              <div>
-                <span>{item.symbol}</span>
-                {idx < top3.length - 1 && <span>,</span>}
-              </div>
-            </CustomTooltip>
-          ))}
+      <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
+        <div className="flex flex-col gap-1">
+          <CardTitle className="text-sm font-medium">
+            <h3>HOT 종목</h3>
+          </CardTitle>
+          <p className="text-xs text-muted-foreground">
+            최근 3개월 평균 회전율이 1년 평균보다 많이 늘어난 종목 (최대 3개)
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground mt-1">최근 3개월 회전율 증가 상위 종목(최대 3개)</p>
+        <Flame aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        {top3.length === 0 ? (
+          <p className="text-sm text-muted-foreground">회전율이 늘어난 종목이 없습니다</p>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {top3.map((item) => (
+              <li key={item.symbol}>
+                <CustomTooltip
+                  content={item.shortName}
+                  focusable
+                  triggerClass="cursor-default rounded-full"
+                >
+                  <span className="flex items-center gap-1 border border-border text-foreground bg-card rounded-full px-3 py-1">
+                    <span className="text-sm">{item.symbol}</span>
+                    <span className="text-xs tabular-nums text-blue-700">
+                      {formatSignedPercent(item.turnoverChange)}
+                    </span>
+                  </span>
+                </CustomTooltip>
+              </li>
+            ))}
+          </ul>
+        )}
       </CardContent>
     </Card>
   )

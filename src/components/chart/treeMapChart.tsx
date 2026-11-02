@@ -1,13 +1,29 @@
 import type { ApexOptions } from 'apexcharts'
 import ReactApexChart from 'react-apexcharts'
 import { useMemo } from 'react'
-import { deepMerge } from '#/lib/utils'
+import {
+  DIRECTION_TEXT_CLASS,
+  deepMerge,
+  directionOf,
+  formatSignedPercent,
+  formatUsd,
+  formatUsdCompact,
+} from '#/lib/utils'
+import { treemapLabel } from '#/components/market/marketChangeModel'
 
 interface TreeMapChartProps {
   options?: ApexOptions
   series: ApexOptions['series']
   containerClass?: string
 }
+
+// 툴팁은 HTML 문자열이라 종목명을 이스케이프한다
+const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 
 function TreeMapChart({ series, options }: TreeMapChartProps) {
   const chartOptions = useMemo(() => {
@@ -22,55 +38,18 @@ function TreeMapChart({ series, options }: TreeMapChartProps) {
           speed: 400,
         },
       },
-      plotOptions: {
-        treemap: {
-          enableShades: true,
-          shadeIntensity: 0.5,
-          reverseNegativeShade: true,
-
-          colorScale: {
-            ranges: [
-              {
-                from: -100,
-                to: 0,
-                color: '#AB3534', // 큰 하락
-              },
-              {
-                from: 0,
-                to: 0,
-                color: '#000000', // 중상승
-              },
-              {
-                from: 0,
-                to: 100,
-                color: '#2AB642', // 큰 상승
-              },
-            ],
-          },
-        },
-      },
       dataLabels: {
         enabled: true,
         offsetX: 0,
         offsetY: 0,
         textAnchor: 'middle',
         style: {
-          fontSize: '14px',
-
-          colors: ['#fff'],
+          fontSize: '12px',
         },
         formatter: function (text: string | number, op: any): string[] {
-          const dataPoint = op.w.config.series[0].data[op.dataPointIndex]
-          const meta = dataPoint?.meta
-
-          if (meta) {
-            const changeText = `${
-              meta.change > 0 ? '+' : ''
-            }${meta.change.toFixed(2)}%`
-            return [String(text), changeText]
-          }
-
-          return [String(text)]
+          const meta = op.w.config.series[0].data[op.dataPointIndex]?.meta
+          if (!meta) return [String(text)]
+          return treemapLabel(String(text), meta.change, meta.share)
         },
       },
       tooltip: {
@@ -80,24 +59,24 @@ function TreeMapChart({ series, options }: TreeMapChartProps) {
 
           if (!meta) return ''
 
+          const changeText = formatSignedPercent(meta.change)
+
           return `
           <div class="p-3 bg-card border border-border rounded-lg">
-            <div class="font-bold text-lg mb-1">${data.x}</div>
-            <div class="text-sm text-muted-foreground mb-2">${meta.shortName ?? ''}</div>
+            <div class="font-bold text-lg mb-1">${escapeHtml(String(data.x))}</div>
+            <div class="text-sm text-muted-foreground mb-2">${escapeHtml(meta.shortName ?? '')}</div>
             <div class="flex flex-col gap-1">
               <div class="flex justify-between gap-4">
                 <span class="text-muted-foreground">현재가:</span>
-                <span class="font-semibold">$${meta.currentPrice.toFixed(
-                  2,
-                )}</span>
+                <span class="font-semibold tabular-nums">${formatUsd(meta.currentPrice)}</span>
               </div>
               <div class="flex justify-between gap-4">
                 <span class="text-muted-foreground">변동:</span>
-                <span class="font-semibold ${
-                  meta.change >= 0 ? 'text-green-700' : 'text-red-700'
-                }">
-                  ${meta.change > 0 ? '+' : ''}${meta.change.toFixed(2)}%
-                </span>
+                <span class="font-semibold tabular-nums ${DIRECTION_TEXT_CLASS[directionOf(changeText)]}">${changeText}</span>
+              </div>
+              <div class="flex justify-between gap-4">
+                <span class="text-muted-foreground">시가총액:</span>
+                <span class="font-semibold tabular-nums">${formatUsdCompact(meta.marketCap)}</span>
               </div>
             </div>
           </div>

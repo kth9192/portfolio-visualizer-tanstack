@@ -108,3 +108,5 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
   - 접근성은 `role="img"` 래퍼 대신 `chart.accessibility.description`을 쓴다(ApexCharts 5가 SVG에 `role="application"`·범례 버튼·키보드 이동을 넣는데 `role="img"`가 이를 가린다).
   - ApexCharts 5.11의 `series[].hidden`은 범례만 흐리게 하고 선은 그렸다(2026-10-20 관측). 기본 숨김은 `chart.events.mounted`에서 `hideSeries`로 한다.
   - `tooltip.custom` HTML은 Apex 기본 툴팁 상자(`.apexcharts-tooltip`, 각진 배경) 안에 들어간다. 그대로 두면 `rounded-lg` 모서리 밖으로 검은 배경이 비친다(2026-10-29 백테스트 파이에서 관측). 차트를 감싼 요소에 그 상자의 배경·테두리·그림자를 지우는 클래스를 붙인다. 정본은 `src/components/backtesting/backtestingChartModel.ts`의 `APEX_TOOLTIP_RESET_CLASS`이고, Home `benchmarkCharts`의 `CHART_AREA_CLASS`도 같은 처리를 한다.
+  - 트리맵 라벨 글자색: `dataLabels.style.colors` 배열은 계열 인덱스로 골라 타일마다 바뀌지 않는다. `dataLabels.distributed: true`일 때만 데이터 인덱스로 고른다(2026-11-02, `DataLabels.js` 확인·브라우저 관측).
+  - 트리맵은 라벨이 타일보다 넓고 높이에는 들어가면 라벨 그룹(`g.apexcharts-data-labels`)을 세로로 눕힌다. `formatter`는 타일 크기를 모른다. `plotOptions.treemap.dataLabels.format: 'truncate'`도 세로 방향을 고르고 배열 라벨을 한 줄로 합친다. 시장 분석은 눕힌 라벨만 CSS로 숨긴다(2026-11-02, `Treemap.js` `rotateToFitLabel`).

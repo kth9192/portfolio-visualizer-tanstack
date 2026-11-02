@@ -9,8 +9,7 @@ import useMarketTrend, {
   marketTrendQuery,
 } from '#/lib/hooks/query/useMarketTrend'
 import PageContainer from '#/components/container/pageContainer'
-import RaiseCard from '#/components/market/raiseCard'
-import LowerCard from '#/components/market/lowerCard'
+import RankChangeCard from '#/components/market/rankChangeCard'
 import HotCard from '#/components/market/hotCard'
 import CapSortedTable from '#/components/market/capSortedTable'
 import MarketTrendTable from '#/components/market/marketTrendTable'
@@ -59,14 +58,17 @@ function RouteComponent() {
           </p>
         </div>
 
+        <h2 className="sr-only">시장 요약</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {rankingData ? (
             <>
-              <RaiseCard
+              <RankChangeCard
+                direction="up"
                 stockRankings={rankingData.current}
                 hasComparison={hasComparison}
               />
-              <LowerCard
+              <RankChangeCard
+                direction="down"
                 stockRankings={rankingData.current}
                 hasComparison={hasComparison}
               />
@@ -74,11 +76,11 @@ function RouteComponent() {
           ) : ranking.isPending ? (
             <>
               <SectionLoading
-                label="상승 종목을 불러오는 중입니다"
+                label="순위 상승 종목을 불러오는 중입니다"
                 className="min-h-36"
               />
               <SectionLoading
-                label="하락 종목을 불러오는 중입니다"
+                label="순위 하락 종목을 불러오는 중입니다"
                 className="min-h-36"
               />
             </>
@@ -109,21 +111,30 @@ function RouteComponent() {
         {rankingData ? (
           <CapSortedTable
             stockRankings={rankingData.current}
+            yesterdayRankings={rankingData.yesterday}
             hasComparison={hasComparison}
           />
         ) : ranking.isPending ? (
           <SectionLoading
             label="시가총액 순위를 불러오는 중입니다"
-            className="h-96"
+            className="h-[40rem]"
           />
         ) : null}
 
         {trendData ? (
-          <MarketTrendTable data={trendData} />
+          <MarketTrendTable
+            data={trendData}
+            symbolOrder={
+              rankingData &&
+              [...rankingData.current]
+                .sort((a, b) => a.rank - b.rank)
+                .map((item) => item.symbol)
+            }
+          />
         ) : trend.isPending ? (
           <SectionLoading
             label="거래 동향을 불러오는 중입니다"
-            className="h-96"
+            className="h-[32rem]"
           />
         ) : (
           <SectionError
@@ -131,14 +142,20 @@ function RouteComponent() {
             onRetry={() => trend.refetch()}
           />
         )}
-      </div>
 
-      {rankingData && (
-        <UsTreeMap
-          stockRankings={rankingData.current}
-          yesterdayRankings={rankingData.yesterday}
-        />
-      )}
+        {/* 순위 오류는 위 카드 자리에서 한 번만 알린다 */}
+        {rankingData ? (
+          <UsTreeMap
+            stockRankings={rankingData.current}
+            yesterdayRankings={rankingData.yesterday}
+          />
+        ) : ranking.isPending ? (
+          <SectionLoading
+            label="대형주 변동을 불러오는 중입니다"
+            className="h-[37.5rem]"
+          />
+        ) : null}
+      </div>
     </PageContainer>
   )
 }

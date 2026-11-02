@@ -26,6 +26,15 @@ const TW_COLORS = {
   "blue-900": "#1e3a8a",
   "stone-500": "#78716c",
   "fuchsia-500": "#d946ef",
+  // 시장 분석 트리맵 7단계와 라벨 글자색(docs/design/market.md H-2)
+  "green-700": "#15803d",
+  "green-400": "#4ade80",
+  "green-200": "#bbf7d0",
+  "red-200": "#fecaca",
+  "red-400": "#f87171",
+  "red-700": "#b91c1c",
+  "gray-900": "#111827",
+  white: "#ffffff",
 } as const
 
 export type TwColorKey = keyof typeof TW_COLORS
