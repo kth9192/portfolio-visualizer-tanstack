@@ -23,9 +23,9 @@ model: sonnet
 - 스타일: Tailwind v4 + shadcn 토큰. 서체는 Pretendard 하나. 색은 semantic token(`bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-muted`)만 쓴다. 무채색 하드코딩(`white`·`black`·`gray`/`slate`/`zinc`/`neutral`/`stone`)과 `style={{}}`는 금지하며, `scripts/design-check.mjs`가 이를 막는다
 - 상승/하락: 미국식. 상승 `text-green-700`, 하락 `text-red-700`, 보합 `text-muted-foreground`. 새 토큰을 만들지 않는다. 색만으로 방향을 전하지 않는다(부호·화살표·낱말을 함께 쓴다)
 - 숫자 표기: `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`(예: `$1,234.50`, `+$7.82`, `+1.21%`, 반올림해 0이면 무부호). 새 표기 규칙을 만들지 않는다
-- 컴포넌트: Button `rounded-full`(default `h-12` / lg `h-14` / sm `h-9`). Card `rounded-lg` + `border border-border`, 그림자 없음. Input `h-14`
+- 컴포넌트: Button `rounded-full`(default `h-12` / lg `h-14` / sm `h-9`). 페이지 카드 `rounded-xl` + `border border-border`, 카드 안 요소(행·타일·툴팁) `rounded-lg`, 그림자 없음. Input `h-14`
 - 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light
-- 차트(ApexCharts): light. 툴팁은 `bg-card border border-border rounded-lg`, 그림자 없음. grid `#e2e2e7`. JS 색은 `twColor`(`src/lib/resource.ts`)나 `getComputedStyle`로 정한다. `twColor`는 없는 키를 넣으면 `#000000`을 돌려준다. `lineChart.tsx`의 기본값은 여러 화면이 함께 쓰므로 화면 옵션에서만 덮어쓴다
+- 차트(ApexCharts): light. 툴팁은 `bg-card border border-border rounded-lg`, 그림자 없음. grid `#e2e2e7`. JS 색은 `twColor`(`src/lib/resource.ts`)나 `getComputedStyle`로 정한다. `twColor`는 키를 타입으로 묶어 없는 키는 컴파일 단계에서 막힌다(새 색은 `resource.ts`에 키를 더한다). `lineChart.tsx`의 기본값은 여러 화면이 함께 쓰므로 화면 옵션에서만 덮어쓴다
 
 ## 작업 전에 확인할 것
 

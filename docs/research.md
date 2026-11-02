@@ -44,10 +44,11 @@
 
 - Better Auth. `tanstackStartCookies()` 플러그인 필수. 세션 7일, cookieCache 5분.
 - Google OAuth는 `NODE_ENV !== 'production'`에서만 켜진다 — 배포본에는 Google 로그인이 없다.
+- `trustedOrigins`는 `BETTER_AUTH_URL` 하나(로컬 `.env.local`은 `http://localhost:3000`)다. 개발 서버를 다른 포트로 띄우면 로그아웃 같은 POST 요청이 `[Better Auth]: Invalid origin`으로 거부되고 화면에는 「로그아웃에 실패했습니다」가 뜬다. 세션 조회(GET)와 게스트 생성(서버 함수에서 `auth.api` 직접 호출)은 영향이 없어 로그아웃만 실패한다(2026-11-02 3001 포트에서 관측). 미리보기 설정(`.claude/launch.json`)도 3000을 쓴다.
 - 게스트: `guest_{랜덤}@guest.tmp` 계정을 `signUpEmail` → `signInEmail`로 만든다. `user.isGuest`·`guestExpiresAt`(생성 +24h) 커스텀 필드.
 - **게스트 삭제는 앱 밖 pg_cron 작업이 한다**(2026-10-27 사용자가 Supabase 대시보드에서 확인). `cleanup-tmp-users`(jobid 4), 일정 `0 18 * * *`(매일 18:00 UTC = 03:00 KST, 사용 중 로그아웃을 피하려고 2026-10-27 사용자가 `0 0 * * *`에서 변경. UTC 해석은 *가설*, `cron.job_run_details`로 첫 실행 확인 필요), 명령 `DELETE FROM "user" WHERE "isGuest" IS TRUE AND "createdAt" < NOW() - INTERVAL '1 day'`. 세션·계정·포트폴리오는 FK cascade로 함께 지워진다. 그래서 실제 수명은 만든 시각에 따라 24~48시간이다. 조건은 `guestExpiresAt`이 아니라 `createdAt`을 유지한다 — 값이 같고(+24h), NULL인 계정도 빠지지 않는다. 이 정의는 저장소에 없고 앱 DB 계정으로는 `cron` 스키마를 읽을 수 없다.
 - 앱 코드는 만료를 강제하지 않는다 — `guestExpiresAt`(+24h)은 저장만 하고 읽는 곳이 없다(2026-10-27 `clearGuestAccount`·`getGuestAccountInfo` 삭제). 만료 뒤에도 삭제 전까지는 게스트 세션으로 이용할 수 있다(2026-10-27 관측).
-- 화면 안내(Home·로그인, 2026-10-28부터 백테스트 저장 버튼 위)는 2026-10-27부터 「만든 지 하루가 지나면 그다음 새벽 3시에 자동 삭제」라고 알린다. cron 일정을 바꾸면 이 문구도 함께 바꾼다.
+- 화면 안내(Home·로그인, 2026-10-28부터 백테스트 저장 버튼 위, 2026-11-02부터 포트폴리오 목록)는 2026-10-27부터 「만든 지 하루가 지나면 그다음 새벽 3시에 자동 삭제」라고 알린다. cron 일정을 바꾸면 이 문구도 함께 바꾼다.
 - 인증 가드는 `_authenticated.tsx`의 `beforeLoad`에서 세션 없으면 `/login`으로 redirect. 반대로 `/login`은 `beforeLoad`에서 세션이 있으면 `/`로 보낸다(로그인 상태에서 게스트를 다시 만들면 기존 게스트 데이터를 잃기 때문, 2026-11-02 `docs/design/login.md` LG-1).
 - **서버 렌더되는 화면에서 세션 값으로 그리는 부분은 `Route.useRouteContext()`의 `session`(위 `beforeLoad`가 넣는다)을 쓴다.** `authClient.useSession()`은 서버에서 세션이 없고 클라이언트에서 나중에 생긴다. 백테스트 화면(지연 로딩)은 클라이언트 첫 렌더 때 이미 세션이 있어 게스트 안내가 서버 HTML과 달라졌고 hydration 오류가 났다(2026-10-29 관측). Home `titleComponent`도 같은 이유로 2026-11-02에 `useRouteContext({ from: '/_authenticated' })`로 바꿨다. 지금 앱에서 `authClient.useSession()`을 쓰는 화면은 없다.
 
@@ -87,11 +88,11 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 
 - **서체는 Pretendard 하나.** `public/fonts/` 로컬 `@font-face`(400/500/600/700). 신규 폰트 추가 금지. ApexCharts 옵션·툴팁 인라인 `font-family`도 Pretendard. Revolut 원본의 Aeonik Pro/Inter는 쓰지 않는다(Inter는 한 번 적용했다가 Pretendard로 되돌렸다).
 - **색은 semantic token만** — `bg-white`→`bg-background`/`bg-card`, `text-gray-900`→`text-foreground`, `text-gray-500/600`→`text-muted-foreground`, `border-gray-*`→`border-border`, `bg-gray-50/100`→`bg-muted`/`bg-secondary`, 반전 영역 `text-white`→`text-background`. 상승/하락 등 **의미색**(green/red/blue)은 예외로 유지.
-- **상승/하락 색은 미국식**: 상승 `text-green-700`, 하락 `text-red-700`, 보합 `text-muted-foreground`(흰 카드에서 4.5:1 이상, 계산값). `text-green-600`·`text-destructive`는 대비 미달이라 방향 표기에 쓰지 않는다. 새 토큰 없음(`decisions.md` 2026-10-19). 지금은 Home 시장 현황에만 적용돼 있다.
+- **상승/하락 색은 미국식**: 상승 `text-green-700`, 하락 `text-red-700`, 보합 `text-muted-foreground`(흰 카드에서 4.5:1 이상, 계산값). `text-green-600`·`text-destructive`는 대비 미달이라 방향 표기에 쓰지 않는다. 새 토큰 없음(`decisions.md` 2026-10-19).
 - **등급 표시는 의미색을 쓰지 않는다**: 위험도 같은 등급에는 green/red/`destructive`를 쓰지 않고, 중립 outline 배지와 모양(점 게이지)으로 단계를 나타낸다(`decisions.md` 2026-10-20).
-- **안내 상자**: 새 Alert 컴포넌트 없이 `div role="note"` + `bg-muted rounded-lg px-4 py-3 text-sm text-foreground` + lucide `Info`(`size-4`, `aria-hidden`)를 쓴다(Home 게스트 안내).
-- **비중 표기**: `60%`·`12.5%`(소수 최대 1자리, 부호 없음). 정본은 `src/components/home/portfolioPresetsModel.ts`의 `formatWeightPercent`와 그 테스트다. 지금은 Home 추천 포트폴리오에만 적용돼 있다.
-- **금액·퍼센트 표기**: `$1,234.50` / `+$7.82` / `-$0.01` / `$0.00` / `+1.21%`. 반올림해 0이면 부호 없음. 시가총액처럼 큰 금액은 `$4.85T`·`$419.89B`로 줄인다. 규칙의 정본은 `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`·`formatUsdCompact`와 그 테스트다. 지금은 Home(시장 현황, 내 포트폴리오 평가액)과 시장 분석 시가총액 열에만 적용돼 있다.
+- **안내 상자**: 새 Alert 컴포넌트 없이 `div role="note"` + `bg-muted rounded-lg px-4 py-3 text-sm text-foreground` + lucide `Info`(`size-4`, `aria-hidden`)를 쓴다(게스트 안내 `src/components/guestNotice.tsx`).
+- **비중 표기**: `60%`·`12.5%`(소수 최대 1자리, 부호 없음). 정본은 `src/components/home/portfolioPresetsModel.ts`의 `formatWeightPercent`와 그 테스트다.
+- **금액·퍼센트 표기**: `$1,234.50` / `+$7.82` / `-$0.01` / `$0.00` / `+1.21%`. 반올림해 0이면 부호 없음. 시가총액처럼 큰 금액은 `$4.85T`·`$419.89B`로 줄인다. 규칙의 정본은 `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`·`formatUsdCompact`와 그 테스트다.
 - **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
 - **기계 강제: `scripts/design-check.mjs`** — `src/`의 무채색 하드코딩(`white`·`black`·`gray`/`slate`/`zinc`/`neutral`/`stone`), `.tsx`의 `style={{`, Pretendard 외 `font-family`. 의미색과 문자열 HTML의 `style="..."`(차트 툴팁)은 보지 않는다. 예외는 스크립트의 `EXCEPTIONS`에만 두고 여기에 이유를 적는다:
   - `ui/dialog.tsx`의 `bg-black/50` — 모달 스크림. 토큰은 모드에 따라 뒤집혀서 쓸 수 없다.
