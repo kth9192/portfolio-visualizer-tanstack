@@ -235,7 +235,13 @@ function RouteComponent() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <h1 className="min-w-0 break-words text-3xl font-medium tracking-tight">{name}</h1>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <Button asChild variant="outline" size="sm">
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                // 호버하면 색을 뒤집어 누를 수 있는 버튼임을 분명히 한다
+                className="text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
+              >
                 <Link to="/backtesting" search={{ id }} aria-label={`${name} 수정`}>
                   <Pencil aria-hidden="true" />
                   수정
@@ -256,7 +262,7 @@ function RouteComponent() {
                   size="sm"
                   disabled={deleting}
                   aria-label={`${name} 삭제`}
-                  className="text-red-700 hover:text-red-700"
+                  className="text-red-700 hover:border-red-700 hover:bg-red-700 hover:text-destructive-foreground"
                 >
                   <Trash2 aria-hidden="true" />
                   삭제
