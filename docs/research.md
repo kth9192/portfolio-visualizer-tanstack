@@ -11,6 +11,7 @@
 | `vite.config.ts`·서버 엔트리·플러그인 | 개발 환경 |
 | 훅·문서 검토 게이트 | 개발 환경 → 문서 검토 게이트 |
 | SSR 데이터·Query 캐시·서버 함수 | TanStack Start 경계 |
+| AI 분석·Gemini 모델·프롬프트 | AI 분석 |
 | 로그인·게스트·세션 | 인증 |
 | 수익률·CAGR·MDD·변동성·리밸런싱 | 계산 정의 |
 | 테이블·nullable 컬럼 | DB |
@@ -34,11 +35,22 @@
 - 기준 커밋은 `.doc-review/baseline.json`(최초 `--start`), 이후는 마지막 receipt의 HEAD. 변경 목록은 그 커밋 대비 staged·unstaged·미추적을 합친다.
 - **한계**: 편집 훅(`Edit|Write`)을 거치지 않은 셸 편집은 게이트를 세우지 않고 알림만 남긴다. 내용의 진위는 보증하지 않는다 — 기록이 현재 파일 해시와 맞는지만 본다.
 
+- `pnpm db:generate`로 Prisma 클라이언트를 다시 만들면 **실행 중인 개발 서버를 재시작해야 한다.** 재시작 전에는 서버가 옛 클라이언트를 들고 있어 새 모델이 `undefined`다(2026-11-03 `prisma.portfolio_ai_analyses.findUnique`에서 `Cannot read properties of undefined` 관측). 이 저장소에는 마이그레이션 폴더가 없다 — 스키마 변경은 `prisma migrate diff`로 SQL을 만들어 Supabase SQL 편집기에서 실행했다(2026-11-03).
+
 ## TanStack Start 경계
 
 - 계층: `routes → hooks/query → server/functions(createServerFn, 얇은 어댑터) → server/*.server.ts(서비스) → prisma`. 서버 전용 파일은 `*.server.ts` 접미사로 구분한다.
 - **QueryClient는 서버에서 요청마다 새로 만든다**(`queryProvider.tsx` `getQueryClient`, `__root.tsx` shellComponent에서 호출). 서버·클라이언트가 캐시를 공유하지 않으므로 SSR 프리페치는 loader의 `ensureQueryData`로 하고, 클라이언트 `useQuery`에 `staleTime`을 줘 즉시 재요청을 막는다. 현재 모든 쿼리가 **5분**(`1000 * 60 * 5`)이다.
 - `createServerFn` 핸들러는 서비스 오류를 잡지 않고 그대로 전파한다. 서비스는 실패를 로그 후 다시 던지고, 「없음」(없는 포트폴리오, uuid가 아닌 id)만 `null`로 돌려준다(2026-10-21). 화면은 쿼리 오류 상태로 받는다. loader의 프리페치는 실패를 삼켜 라우트 오류 화면으로 보내지 않는다(예: `/portfolio`). 실제 DB 장애에서 던지는 경로는 브라우저로 재현하지 않았다.
+
+## AI 분석
+
+- 포트폴리오 상세의 「AI 분석」은 버튼을 눌렀을 때만 Gemini를 부른다(사용자 결정 2026-11-03). 서버 함수 `analyzePortfolioFn`이 글 조각 `ReadableStream<string>`을 돌려주고, 서버가 끝까지 받으면 `portfolio_ai_analyses`(포트폴리오당 1건, `portfolio_id` unique, 포트폴리오 삭제 시 cascade)에 덮어쓴다. 다음에 열면 `getPortfolioAnalysisFn`으로 저장본을 보인다. 중간에 실패하면 저장하지 않는다. 대화(추가 질문)와 횟수 제한은 아직 없다.
+- 소유자 확인은 두 함수 모두 `PortfolioService.getPortfolioById`(세션 사용자의 포트폴리오만 돌려줌)에 맡긴다.
+- Gemini 키(`GEMINI_API_KEY`)와 `src/lib/ai/*`는 서버 전용이다. 화면은 서버 함수로만 부른다.
+- 모델 `gemini-3.1-flash-lite`(`src/lib/ai/gemini.ts`)는 GA이고 가장 이른 종료일이 2027-05-07, 후속은 `gemini-3.5-flash-lite`다(ai.google.dev deprecations, 2026-11-02 확인). 이관 당시의 `gemini-3.1-flash-lite-preview`는 2026-05-25에 종료됐다.
+- 화면은 마크다운을 그리지 않는다. 그래서 시스템 프롬프트에서 `#`·`*` 기호를 쓰지 말라고 한다. 프롬프트 입력의 단위(비중 0~1 → %, 기간 `yyyy.MM`, 리밸런싱 한국어)는 `portfolioAgent.test.ts`가 지킨다.
+- TanStack Start 서버 함수의 `ReadableStream` 반환은 조각 단위로 전달된다(2026-11-03 관측: 「분석 중」 동안 글자 수가 0 → 1,084 → 1,306으로 늘었다). Gemini가 큰 조각으로 보내서 몇 번에 나눠 보인다.
 
 ## 인증
 

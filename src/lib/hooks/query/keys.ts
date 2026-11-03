@@ -9,6 +9,8 @@ export const queryKeys = {
     list: () => [...queryKeys.portfolios.all, 'list'] as const,
     detail: (id: string) =>
       [...queryKeys.portfolios.all, 'detail', id] as const,
+    analysis: (id: string) =>
+      [...queryKeys.portfolios.all, 'analysis', id] as const,
   },
   backtesting: {
     all: ['backtesting'] as const,

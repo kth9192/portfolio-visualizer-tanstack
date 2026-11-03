@@ -236,6 +236,7 @@ export type portfoliosWhereInput = {
   portfolio_assets?: Prisma.Portfolio_assetsListRelationFilter
   portfolio_metrics?: Prisma.XOR<Prisma.Portfolio_metricsNullableScalarRelationFilter, Prisma.portfolio_metricsWhereInput> | null
   portfolio_settings?: Prisma.XOR<Prisma.Portfolio_settingsNullableScalarRelationFilter, Prisma.portfolio_settingsWhereInput> | null
+  portfolio_ai_analyses?: Prisma.XOR<Prisma.Portfolio_ai_analysesNullableScalarRelationFilter, Prisma.portfolio_ai_analysesWhereInput> | null
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.userWhereInput> | null
 }
 
@@ -250,6 +251,7 @@ export type portfoliosOrderByWithRelationInput = {
   portfolio_assets?: Prisma.portfolio_assetsOrderByRelationAggregateInput
   portfolio_metrics?: Prisma.portfolio_metricsOrderByWithRelationInput
   portfolio_settings?: Prisma.portfolio_settingsOrderByWithRelationInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesOrderByWithRelationInput
   user?: Prisma.userOrderByWithRelationInput
 }
 
@@ -267,6 +269,7 @@ export type portfoliosWhereUniqueInput = Prisma.AtLeast<{
   portfolio_assets?: Prisma.Portfolio_assetsListRelationFilter
   portfolio_metrics?: Prisma.XOR<Prisma.Portfolio_metricsNullableScalarRelationFilter, Prisma.portfolio_metricsWhereInput> | null
   portfolio_settings?: Prisma.XOR<Prisma.Portfolio_settingsNullableScalarRelationFilter, Prisma.portfolio_settingsWhereInput> | null
+  portfolio_ai_analyses?: Prisma.XOR<Prisma.Portfolio_ai_analysesNullableScalarRelationFilter, Prisma.portfolio_ai_analysesWhereInput> | null
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.userWhereInput> | null
 }, "id">
 
@@ -308,6 +311,7 @@ export type portfoliosCreateInput = {
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
   user?: Prisma.userCreateNestedOneWithoutPortfoliosInput
 }
 
@@ -322,6 +326,7 @@ export type portfoliosUncheckedCreateInput = {
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedCreateNestedOneWithoutPortfoliosInput
 }
 
 export type portfoliosUpdateInput = {
@@ -334,6 +339,7 @@ export type portfoliosUpdateInput = {
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
   user?: Prisma.userUpdateOneWithoutPortfoliosNestedInput
 }
 
@@ -348,6 +354,7 @@ export type portfoliosUncheckedUpdateInput = {
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedUpdateOneWithoutPortfoliosNestedInput
 }
 
 export type portfoliosCreateManyInput = {
@@ -430,6 +437,20 @@ export type PortfoliosListRelationFilter = {
 
 export type portfoliosOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type portfoliosCreateNestedOneWithoutPortfolio_ai_analysesInput = {
+  create?: Prisma.XOR<Prisma.portfoliosCreateWithoutPortfolio_ai_analysesInput, Prisma.portfoliosUncheckedCreateWithoutPortfolio_ai_analysesInput>
+  connectOrCreate?: Prisma.portfoliosCreateOrConnectWithoutPortfolio_ai_analysesInput
+  connect?: Prisma.portfoliosWhereUniqueInput
+}
+
+export type portfoliosUpdateOneRequiredWithoutPortfolio_ai_analysesNestedInput = {
+  create?: Prisma.XOR<Prisma.portfoliosCreateWithoutPortfolio_ai_analysesInput, Prisma.portfoliosUncheckedCreateWithoutPortfolio_ai_analysesInput>
+  connectOrCreate?: Prisma.portfoliosCreateOrConnectWithoutPortfolio_ai_analysesInput
+  upsert?: Prisma.portfoliosUpsertWithoutPortfolio_ai_analysesInput
+  connect?: Prisma.portfoliosWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.portfoliosUpdateToOneWithWhereWithoutPortfolio_ai_analysesInput, Prisma.portfoliosUpdateWithoutPortfolio_ai_analysesInput>, Prisma.portfoliosUncheckedUpdateWithoutPortfolio_ai_analysesInput>
 }
 
 export type portfoliosCreateNestedOneWithoutPortfolio_assetsInput = {
@@ -516,6 +537,74 @@ export type portfoliosUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.portfoliosScalarWhereInput | Prisma.portfoliosScalarWhereInput[]
 }
 
+export type portfoliosCreateWithoutPortfolio_ai_analysesInput = {
+  id?: string
+  created?: Date | string
+  updated?: Date | string
+  name: string
+  description?: string | null
+  initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
+  portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
+  portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
+  user?: Prisma.userCreateNestedOneWithoutPortfoliosInput
+}
+
+export type portfoliosUncheckedCreateWithoutPortfolio_ai_analysesInput = {
+  id?: string
+  created?: Date | string
+  updated?: Date | string
+  name: string
+  description?: string | null
+  initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  user_id?: string | null
+  portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
+  portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
+  portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
+}
+
+export type portfoliosCreateOrConnectWithoutPortfolio_ai_analysesInput = {
+  where: Prisma.portfoliosWhereUniqueInput
+  create: Prisma.XOR<Prisma.portfoliosCreateWithoutPortfolio_ai_analysesInput, Prisma.portfoliosUncheckedCreateWithoutPortfolio_ai_analysesInput>
+}
+
+export type portfoliosUpsertWithoutPortfolio_ai_analysesInput = {
+  update: Prisma.XOR<Prisma.portfoliosUpdateWithoutPortfolio_ai_analysesInput, Prisma.portfoliosUncheckedUpdateWithoutPortfolio_ai_analysesInput>
+  create: Prisma.XOR<Prisma.portfoliosCreateWithoutPortfolio_ai_analysesInput, Prisma.portfoliosUncheckedCreateWithoutPortfolio_ai_analysesInput>
+  where?: Prisma.portfoliosWhereInput
+}
+
+export type portfoliosUpdateToOneWithWhereWithoutPortfolio_ai_analysesInput = {
+  where?: Prisma.portfoliosWhereInput
+  data: Prisma.XOR<Prisma.portfoliosUpdateWithoutPortfolio_ai_analysesInput, Prisma.portfoliosUncheckedUpdateWithoutPortfolio_ai_analysesInput>
+}
+
+export type portfoliosUpdateWithoutPortfolio_ai_analysesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  created?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
+  portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
+  portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
+  user?: Prisma.userUpdateOneWithoutPortfoliosNestedInput
+}
+
+export type portfoliosUncheckedUpdateWithoutPortfolio_ai_analysesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  created?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
+  portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
+  portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
+}
+
 export type portfoliosCreateWithoutPortfolio_assetsInput = {
   id?: string
   created?: Date | string
@@ -525,6 +614,7 @@ export type portfoliosCreateWithoutPortfolio_assetsInput = {
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
   user?: Prisma.userCreateNestedOneWithoutPortfoliosInput
 }
 
@@ -538,6 +628,7 @@ export type portfoliosUncheckedCreateWithoutPortfolio_assetsInput = {
   user_id?: string | null
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedCreateNestedOneWithoutPortfoliosInput
 }
 
 export type portfoliosCreateOrConnectWithoutPortfolio_assetsInput = {
@@ -565,6 +656,7 @@ export type portfoliosUpdateWithoutPortfolio_assetsInput = {
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
   user?: Prisma.userUpdateOneWithoutPortfoliosNestedInput
 }
 
@@ -578,6 +670,7 @@ export type portfoliosUncheckedUpdateWithoutPortfolio_assetsInput = {
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedUpdateOneWithoutPortfoliosNestedInput
 }
 
 export type portfoliosCreateWithoutPortfolio_metricsInput = {
@@ -589,6 +682,7 @@ export type portfoliosCreateWithoutPortfolio_metricsInput = {
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
   user?: Prisma.userCreateNestedOneWithoutPortfoliosInput
 }
 
@@ -602,6 +696,7 @@ export type portfoliosUncheckedCreateWithoutPortfolio_metricsInput = {
   user_id?: string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedCreateNestedOneWithoutPortfoliosInput
 }
 
 export type portfoliosCreateOrConnectWithoutPortfolio_metricsInput = {
@@ -629,6 +724,7 @@ export type portfoliosUpdateWithoutPortfolio_metricsInput = {
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
   user?: Prisma.userUpdateOneWithoutPortfoliosNestedInput
 }
 
@@ -642,6 +738,7 @@ export type portfoliosUncheckedUpdateWithoutPortfolio_metricsInput = {
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedUpdateOneWithoutPortfoliosNestedInput
 }
 
 export type portfoliosCreateWithoutPortfolio_settingsInput = {
@@ -653,6 +750,7 @@ export type portfoliosCreateWithoutPortfolio_settingsInput = {
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
   user?: Prisma.userCreateNestedOneWithoutPortfoliosInput
 }
 
@@ -666,6 +764,7 @@ export type portfoliosUncheckedCreateWithoutPortfolio_settingsInput = {
   user_id?: string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedCreateNestedOneWithoutPortfoliosInput
 }
 
 export type portfoliosCreateOrConnectWithoutPortfolio_settingsInput = {
@@ -693,6 +792,7 @@ export type portfoliosUpdateWithoutPortfolio_settingsInput = {
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
   user?: Prisma.userUpdateOneWithoutPortfoliosNestedInput
 }
 
@@ -706,6 +806,7 @@ export type portfoliosUncheckedUpdateWithoutPortfolio_settingsInput = {
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedUpdateOneWithoutPortfoliosNestedInput
 }
 
 export type portfoliosCreateWithoutUserInput = {
@@ -718,6 +819,7 @@ export type portfoliosCreateWithoutUserInput = {
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
 }
 
 export type portfoliosUncheckedCreateWithoutUserInput = {
@@ -730,6 +832,7 @@ export type portfoliosUncheckedCreateWithoutUserInput = {
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedCreateNestedOneWithoutPortfoliosInput
 }
 
 export type portfoliosCreateOrConnectWithoutUserInput = {
@@ -790,6 +893,7 @@ export type portfoliosUpdateWithoutUserInput = {
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
 }
 
 export type portfoliosUncheckedUpdateWithoutUserInput = {
@@ -802,6 +906,7 @@ export type portfoliosUncheckedUpdateWithoutUserInput = {
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUncheckedUpdateOneWithoutPortfoliosNestedInput
 }
 
 export type portfoliosUncheckedUpdateManyWithoutUserInput = {
@@ -855,6 +960,7 @@ export type portfoliosSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   portfolio_assets?: boolean | Prisma.portfolios$portfolio_assetsArgs<ExtArgs>
   portfolio_metrics?: boolean | Prisma.portfolios$portfolio_metricsArgs<ExtArgs>
   portfolio_settings?: boolean | Prisma.portfolios$portfolio_settingsArgs<ExtArgs>
+  portfolio_ai_analyses?: boolean | Prisma.portfolios$portfolio_ai_analysesArgs<ExtArgs>
   user?: boolean | Prisma.portfolios$userArgs<ExtArgs>
   _count?: boolean | Prisma.PortfoliosCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["portfolios"]>
@@ -896,6 +1002,7 @@ export type portfoliosInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   portfolio_assets?: boolean | Prisma.portfolios$portfolio_assetsArgs<ExtArgs>
   portfolio_metrics?: boolean | Prisma.portfolios$portfolio_metricsArgs<ExtArgs>
   portfolio_settings?: boolean | Prisma.portfolios$portfolio_settingsArgs<ExtArgs>
+  portfolio_ai_analyses?: boolean | Prisma.portfolios$portfolio_ai_analysesArgs<ExtArgs>
   user?: boolean | Prisma.portfolios$userArgs<ExtArgs>
   _count?: boolean | Prisma.PortfoliosCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -912,6 +1019,7 @@ export type $portfoliosPayload<ExtArgs extends runtime.Types.Extensions.Internal
     portfolio_assets: Prisma.$portfolio_assetsPayload<ExtArgs>[]
     portfolio_metrics: Prisma.$portfolio_metricsPayload<ExtArgs> | null
     portfolio_settings: Prisma.$portfolio_settingsPayload<ExtArgs> | null
+    portfolio_ai_analyses: Prisma.$portfolio_ai_analysesPayload<ExtArgs> | null
     user: Prisma.$userPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1319,6 +1427,7 @@ export interface Prisma__portfoliosClient<T, Null = never, ExtArgs extends runti
   portfolio_assets<T extends Prisma.portfolios$portfolio_assetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.portfolios$portfolio_assetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$portfolio_assetsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   portfolio_metrics<T extends Prisma.portfolios$portfolio_metricsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.portfolios$portfolio_metricsArgs<ExtArgs>>): Prisma.Prisma__portfolio_metricsClient<runtime.Types.Result.GetResult<Prisma.$portfolio_metricsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   portfolio_settings<T extends Prisma.portfolios$portfolio_settingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.portfolios$portfolio_settingsArgs<ExtArgs>>): Prisma.Prisma__portfolio_settingsClient<runtime.Types.Result.GetResult<Prisma.$portfolio_settingsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  portfolio_ai_analyses<T extends Prisma.portfolios$portfolio_ai_analysesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.portfolios$portfolio_ai_analysesArgs<ExtArgs>>): Prisma.Prisma__portfolio_ai_analysesClient<runtime.Types.Result.GetResult<Prisma.$portfolio_ai_analysesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.portfolios$userArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.portfolios$userArgs<ExtArgs>>): Prisma.Prisma__userClient<runtime.Types.Result.GetResult<Prisma.$userPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1816,6 +1925,25 @@ export type portfolios$portfolio_settingsArgs<ExtArgs extends runtime.Types.Exte
    */
   include?: Prisma.portfolio_settingsInclude<ExtArgs> | null
   where?: Prisma.portfolio_settingsWhereInput
+}
+
+/**
+ * portfolios.portfolio_ai_analyses
+ */
+export type portfolios$portfolio_ai_analysesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the portfolio_ai_analyses
+   */
+  select?: Prisma.portfolio_ai_analysesSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the portfolio_ai_analyses
+   */
+  omit?: Prisma.portfolio_ai_analysesOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.portfolio_ai_analysesInclude<ExtArgs> | null
+  where?: Prisma.portfolio_ai_analysesWhereInput
 }
 
 /**

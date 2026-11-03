@@ -394,6 +394,7 @@ export const ModelName = {
   etf_prices_monthly: 'etf_prices_monthly',
   etf_sector_weights: 'etf_sector_weights',
   market_comments: 'market_comments',
+  portfolio_ai_analyses: 'portfolio_ai_analyses',
   portfolio_assets: 'portfolio_assets',
   portfolio_metrics: 'portfolio_metrics',
   portfolio_settings: 'portfolio_settings',
@@ -416,7 +417,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "account" | "analyze_data" | "analyze_ranking" | "benchmark_data" | "etf_holdings" | "etf_infos" | "etf_prices" | "etf_prices_monthly" | "etf_sector_weights" | "market_comments" | "portfolio_assets" | "portfolio_metrics" | "portfolio_settings" | "portfolios" | "session" | "user" | "verification"
+    modelProps: "account" | "analyze_data" | "analyze_ranking" | "benchmark_data" | "etf_holdings" | "etf_infos" | "etf_prices" | "etf_prices_monthly" | "etf_sector_weights" | "market_comments" | "portfolio_ai_analyses" | "portfolio_assets" | "portfolio_metrics" | "portfolio_settings" | "portfolios" | "session" | "user" | "verification"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1160,6 +1161,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    portfolio_ai_analyses: {
+      payload: Prisma.$portfolio_ai_analysesPayload<ExtArgs>
+      fields: Prisma.portfolio_ai_analysesFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.portfolio_ai_analysesFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.portfolio_ai_analysesFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>
+        }
+        findFirst: {
+          args: Prisma.portfolio_ai_analysesFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.portfolio_ai_analysesFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>
+        }
+        findMany: {
+          args: Prisma.portfolio_ai_analysesFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>[]
+        }
+        create: {
+          args: Prisma.portfolio_ai_analysesCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>
+        }
+        createMany: {
+          args: Prisma.portfolio_ai_analysesCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.portfolio_ai_analysesCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>[]
+        }
+        delete: {
+          args: Prisma.portfolio_ai_analysesDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>
+        }
+        update: {
+          args: Prisma.portfolio_ai_analysesUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>
+        }
+        deleteMany: {
+          args: Prisma.portfolio_ai_analysesDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.portfolio_ai_analysesUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.portfolio_ai_analysesUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>[]
+        }
+        upsert: {
+          args: Prisma.portfolio_ai_analysesUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$portfolio_ai_analysesPayload>
+        }
+        aggregate: {
+          args: Prisma.Portfolio_ai_analysesAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePortfolio_ai_analyses>
+        }
+        groupBy: {
+          args: Prisma.portfolio_ai_analysesGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Portfolio_ai_analysesGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.portfolio_ai_analysesCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Portfolio_ai_analysesCountAggregateOutputType> | number
+        }
+      }
+    }
     portfolio_assets: {
       payload: Prisma.$portfolio_assetsPayload<ExtArgs>
       fields: Prisma.portfolio_assetsFieldRefs
@@ -1880,6 +1955,18 @@ export const Market_commentsScalarFieldEnum = {
 export type Market_commentsScalarFieldEnum = (typeof Market_commentsScalarFieldEnum)[keyof typeof Market_commentsScalarFieldEnum]
 
 
+export const Portfolio_ai_analysesScalarFieldEnum = {
+  id: 'id',
+  portfolio_id: 'portfolio_id',
+  content: 'content',
+  model: 'model',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type Portfolio_ai_analysesScalarFieldEnum = (typeof Portfolio_ai_analysesScalarFieldEnum)[keyof typeof Portfolio_ai_analysesScalarFieldEnum]
+
+
 export const Portfolio_assetsScalarFieldEnum = {
   id: 'id',
   portfolio_id: 'portfolio_id',
@@ -2260,6 +2347,7 @@ export type GlobalOmitConfig = {
   etf_prices_monthly?: Prisma.etf_prices_monthlyOmit
   etf_sector_weights?: Prisma.etf_sector_weightsOmit
   market_comments?: Prisma.market_commentsOmit
+  portfolio_ai_analyses?: Prisma.portfolio_ai_analysesOmit
   portfolio_assets?: Prisma.portfolio_assetsOmit
   portfolio_metrics?: Prisma.portfolio_metricsOmit
   portfolio_settings?: Prisma.portfolio_settingsOmit

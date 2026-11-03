@@ -19,6 +19,7 @@ import PerformanceTiles from '#/components/performanceTiles'
 import PortfolioAssetChips from '#/components/portfolio/portfolioAssetChips'
 import { savedMetricsDisplay } from '#/components/portfolio/portfolioDetailModel'
 import RiskBubbleCard from '#/components/riskBubbleCard'
+import AiAnalysisSection from '#/components/portfolio/aiAnalysisSection'
 import { Button } from '#/components/ui/button'
 import {
   RebalanceFrequency,
@@ -359,6 +360,8 @@ function RouteComponent() {
           status={chartStatus}
           onRetry={() => refetchMonthly()}
         />
+
+        <AiAnalysisSection portfolioId={id} />
       </div>
     </PageContainer>
   )

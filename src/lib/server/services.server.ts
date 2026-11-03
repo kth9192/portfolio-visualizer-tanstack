@@ -5,6 +5,7 @@ import { PortfolioService } from './portfolioService.server'
 import { BenchmarkService } from './benchmarkService.server'
 import { GuestAuthService } from './guestAuthService.server'
 import { MarketService } from './marketService.server'
+import { AiAnalysisService } from './aiAnalysisService.server'
 
 export { prisma }
 
@@ -26,6 +27,10 @@ export function createGuestAuthService() {
 
 export function createMarketService() {
   return new MarketService()
+}
+
+export function createAiAnalysisService() {
+  return new AiAnalysisService()
 }
 
 if (typeof process !== 'undefined') {
