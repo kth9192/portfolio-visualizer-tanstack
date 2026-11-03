@@ -2,6 +2,7 @@ import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { rebalanceFrequencyToKorean } from '#/interface/enum/rebalanceFrequency'
 import { utcYearMonth } from '#/lib/calendarDate'
 import { FinishReason } from '@google/genai'
+import type { AnalysisContext } from './analysisContext'
 import { GEMINI_MODEL, getGeminiClient } from './gemini'
 
 // 서버 전용(Gemini 키를 쓴다). 화면은 서버 함수(src/lib/server/functions/ai.ts)로만 부른다
@@ -13,18 +14,50 @@ const SYSTEM_PROMPT = `당신은 금융회사에서 금융 전문가로 고객�
 - 투자 권유가 아닌 정보 제공 목적임을 항상 명시
 - CAGR, MDD, 샤프비율 등 금융지표를 쉽게 설명 할 것
 - 포트폴리오 개선 방향을 구체적으로 제시할 것
+- 숫자는 입력에 있는 값만 그대로 인용할 것. 비중·지표를 새로 계산하거나 바꿔 쓰지 말 것
+- 같은 기간 벤치마크와 비교해 어떤 점이 낫고 못한지 말할 것
 - 한국어로 답변할 것
 - 답변은 명확하고 간결하게 유지할 것
 - 화면이 마크다운을 그리지 않으므로 #, *, ** 같은 기호 없이 쓸 것. 목록은 「1.」「-」로 쓴다`
 
+const percent = (ratio: number) => `${(ratio * 100).toFixed(2)}%`
+const month = (yearMonth: string) => yearMonth.replace('-', '.')
+
 // 저장 지표 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수,
-// 비중(weight)은 0~1, 기간은 DB 날짜(UTC 자정)다(docs/research.md 계산 정의·DB)
-export function buildAnalysisPrompt(portfolio: PortfolioDTO): string {
+// 비중(weight)은 0~1, 기간은 DB 날짜(UTC 자정)다(docs/research.md 계산 정의·DB).
+// context의 비율은 모두 0~1이다
+export function buildAnalysisPrompt(portfolio: PortfolioDTO, context: AnalysisContext): string {
+  const infoBySymbol = new Map(context.assets.map((info) => [info.symbol, info]))
   const assetsList = portfolio.assets
-    .map((asset) => `- ${asset.symbol} (${Number((asset.weight * 100).toFixed(1))}%)`)
+    .map((asset) => {
+      const info = infoBySymbol.get(asset.symbol)
+      const detail = [info?.name, info?.category].filter(Boolean).join(', ')
+      const weight = Number((asset.weight * 100).toFixed(1))
+      return `- ${asset.symbol} (${weight}%)${detail ? ` — ${detail}` : ''}`
+    })
     .join('\n')
-  const month = (date: Date) => utcYearMonth(date).replace('-', '.')
   const { metrics, setting } = portfolio
+
+  const yearly = context.yearlyReturns
+    .map(
+      ({ year, return: r, months }) =>
+        `- ${year}년: ${percent(r)}${months < 12 ? ` (${months}개월)` : ''}`,
+    )
+    .join('\n')
+  const { drawdown } = context
+  const drawdownText = drawdown
+    ? `${month(drawdown.peakMonth)} 고점 → ${month(drawdown.troughMonth)} 저점 (${percent(drawdown.depth)}), ` +
+      (drawdown.recoveryMonth
+        ? `${month(drawdown.recoveryMonth)}에 고점 회복`
+        : '기간 끝까지 고점을 회복하지 못함')
+    : '낙폭 없음'
+  const benchmarks = context.benchmarks
+    .map(
+      (b) =>
+        `- ${b.symbol}: CAGR ${percent(b.cagr)}, MDD ${percent(b.mdd)}, ` +
+        `연간 변동성 ${percent(b.volatility)}, 총 수익률 ${percent(b.totalReturn)}`,
+    )
+    .join('\n')
 
   return `
 다음 포트폴리오 백테스팅 결과를 분석해주세요.
@@ -33,33 +66,43 @@ export function buildAnalysisPrompt(portfolio: PortfolioDTO): string {
 ${assetsList}
 
 [분석 기간]
-${month(setting.startDate)} ~ ${month(setting.endDate)} (월별 데이터)
+${month(utcYearMonth(setting.startDate))} ~ ${month(utcYearMonth(setting.endDate))} (월별 데이터)
 리밸런싱: ${rebalanceFrequencyToKorean(setting.rebalanceFrequency)}
 
 [성과 지표]
-CAGR(연평균 수익률): ${(metrics.cagr * 100).toFixed(2)}%
-MDD(최대 낙폭): ${(metrics.mdd * 100).toFixed(2)}%
-연간 변동성: ${(metrics.volatility * 100).toFixed(2)}%
-샤프 비율: ${metrics.sharpRatio.toFixed(2)}
+CAGR(연평균 수익률): ${percent(metrics.cagr)}
+MDD(최대 낙폭): ${percent(metrics.mdd)}
+연간 변동성: ${percent(metrics.volatility)}
+샤프 비율(무위험 수익률 0 기준): ${metrics.sharpRatio.toFixed(2)}
 총 수익률: ${metrics.totalReturn.toFixed(2)}%
 최종 금액: $${metrics.finalAmount.toFixed(2)}
 
+[최대 낙폭 구간]
+${drawdownText}
+
+[연도별 수익률]
+${yearly || '자료 없음'}
+
+[같은 기간 벤치마크]
+${benchmarks || '자료 없음'}
+
 위 결과에 대해:
-1. 전반적인 포트폴리오 성과 평가
-2. 리스크 대비 수익률 분석
+1. 전반적인 포트폴리오 성과 평가(벤치마크 대비)
+2. 리스크 대비 수익률 분석(최대 낙폭 구간과 연도별 흐름 포함)
 3. 개선 방향 제안
 을 제공해주세요.
 `.trim()
 }
 
 // 분석 글을 조각 단위로 내보낸다
-export async function* analyzePortfolioStream(portfolio: PortfolioDTO) {
+export async function* analyzePortfolioStream(portfolio: PortfolioDTO, context: AnalysisContext) {
   const stream = await getGeminiClient().models.generateContentStream({
     model: GEMINI_MODEL,
-    contents: [{ role: 'user', parts: [{ text: buildAnalysisPrompt(portfolio) }] }],
+    contents: [{ role: 'user', parts: [{ text: buildAnalysisPrompt(portfolio, context) }] }],
     config: {
       systemInstruction: SYSTEM_PROMPT,
-      maxOutputTokens: 1024,
+      // 끊기면 저장하지 않으므로 여유를 둔다(3.5 실측 출력 약 500토큰)
+      maxOutputTokens: 2048,
     },
   })
 

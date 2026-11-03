@@ -1,7 +1,16 @@
 import { prisma } from '#/lib/prisma'
 import { analyzePortfolioStream } from '#/lib/ai/portfolioAgent'
 import { GEMINI_MODEL } from '#/lib/ai/gemini'
+import type { PortfolioDTO } from '#/interface/dto/portfolio'
+import type { AnalysisContext } from '#/lib/ai/analysisContext'
+import { maxDrawdown, summarizeBenchmarks, yearlyReturns } from '#/lib/ai/analysisContext'
+import { buildMonthlyPriceMap, simulateMonthlyPortfolio } from '#/lib/finance/simulation'
+import { BenchmarkService } from './benchmarkService.server'
+import { EtfService } from './etfService.server'
 import { PortfolioService } from './portfolioService.server'
+
+// 상세 차트의 기본 벤치마크와 같다(src/lib/server/functions/benchmark.ts)
+const BENCHMARK_SYMBOLS = ['VTI', 'QQQ']
 
 export interface SavedAnalysis {
   content: string
@@ -12,6 +21,8 @@ export interface SavedAnalysis {
 // 포트폴리오별 AI 분석. 소유자 확인은 PortfolioService.getPortfolioById(세션 사용자의 것만 돌려준다)에 맡긴다
 export class AiAnalysisService {
   private portfolios = new PortfolioService()
+  private etfs = new EtfService()
+  private benchmarks = new BenchmarkService()
 
   async getAnalysis(portfolioId: string): Promise<SavedAnalysis | null> {
     const portfolio = await this.portfolios.getPortfolioById(portfolioId)
@@ -27,7 +38,7 @@ export class AiAnalysisService {
     const portfolio = await this.portfolios.getPortfolioById(portfolioId)
     if (!portfolio) throw new Error('포트폴리오를 찾을 수 없습니다')
 
-    const chunks = analyzePortfolioStream(portfolio)
+    const chunks = analyzePortfolioStream(portfolio, await this.buildContext(portfolio))
     let content = ''
 
     return new ReadableStream<string>({
@@ -56,5 +67,35 @@ export class AiAnalysisService {
         await chunks.return(undefined)
       },
     })
+  }
+
+  // 프롬프트 보조 자료. 월별 시뮬레이션은 상세 화면과 같은 함수로 다시 돌린다
+  private async buildContext(portfolio: PortfolioDTO): Promise<AnalysisContext> {
+    const symbols = portfolio.assets.map((asset) => asset.symbol)
+    const { startDate, endDate, rebalanceFrequency } = portfolio.setting
+    const [prices, benchmarks, infos] = await Promise.all([
+      this.etfs.getEtfHistoryMonth(symbols, startDate, endDate),
+      this.benchmarks.getBenchmarkForPeriod(BENCHMARK_SYMBOLS, startDate, endDate),
+      prisma.etf_infos.findMany({
+        where: { symbol: { in: symbols } },
+        select: { symbol: true, long_name: true, short_name: true, category: true },
+      }),
+    ])
+    const points = simulateMonthlyPortfolio({
+      priceMap: buildMonthlyPriceMap(prices),
+      assets: portfolio.assets,
+      initialAmount: portfolio.initialAmount,
+      rebalanceFrequency,
+    })
+    return {
+      assets: infos.map((info) => ({
+        symbol: info.symbol,
+        name: info.long_name ?? info.short_name,
+        category: info.category,
+      })),
+      yearlyReturns: yearlyReturns(points),
+      drawdown: maxDrawdown(points),
+      benchmarks: summarizeBenchmarks(benchmarks, points),
+    }
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
+import type { AnalysisContext } from './analysisContext'
 import { buildAnalysisPrompt } from './portfolioAgent'
 
 const portfolio = {
@@ -26,8 +27,18 @@ const portfolio = {
   },
 } as unknown as PortfolioDTO
 
+const context: AnalysisContext = {
+  assets: [{ symbol: 'VTI', name: 'Vanguard Total Stock Market ETF', category: 'Large Blend' }],
+  yearlyReturns: [
+    { year: '2011', return: 0.0123, months: 11 },
+    { year: '2012', return: 0.1567, months: 12 },
+  ],
+  drawdown: { depth: -0.243, peakMonth: '2021-12', troughMonth: '2022-09', recoveryMonth: null },
+  benchmarks: [{ symbol: 'QQQ', totalReturn: 9.1, cagr: 0.18, mdd: -0.35, volatility: 0.2 }],
+}
+
 describe('buildAnalysisPrompt', () => {
-  const prompt = buildAnalysisPrompt(portfolio)
+  const prompt = buildAnalysisPrompt(portfolio, context)
 
   it('비중(0~1)을 퍼센트로 쓴다', () => {
     expect(prompt).toContain('- VTI (60%)')
@@ -42,7 +53,16 @@ describe('buildAnalysisPrompt', () => {
   it('지표 단위를 맞춘다', () => {
     expect(prompt).toContain('CAGR(연평균 수익률): 10.35%')
     expect(prompt).toContain('MDD(최대 낙폭): -24.30%')
-    expect(prompt).toContain('샤프 비율: 0.81')
+    expect(prompt).toContain('샤프 비율(무위험 수익률 0 기준): 0.81')
     expect(prompt).toContain('총 수익률: 371.37%')
+  })
+
+  it('종목 정보·연도별 수익률·낙폭 구간·벤치마크를 넣는다', () => {
+    expect(prompt).toContain('- VTI (60%) — Vanguard Total Stock Market ETF, Large Blend')
+    expect(prompt).toContain('- BND (12.5%)\n')
+    expect(prompt).toContain('- 2011년: 1.23% (11개월)')
+    expect(prompt).toContain('- 2012년: 15.67%\n')
+    expect(prompt).toContain('2021.12 고점 → 2022.09 저점 (-24.30%), 기간 끝까지 고점을 회복하지 못함')
+    expect(prompt).toContain('- QQQ: CAGR 18.00%, MDD -35.00%, 연간 변동성 20.00%, 총 수익률 910.00%')
   })
 })

@@ -51,6 +51,7 @@
 - 모델 `gemini-3.5-flash-lite`(`src/lib/ai/gemini.ts`)는 Stable이고 종료일이 아직 발표되지 않았다(2026-11-03 docs deprecations 확인). 직전 값 `gemini-3.1-flash-lite`는 가장 이른 종료일이 2027-05-07이라 미리 옮겼다. 유료 단가는 1M 토큰당 입력 $0.30·출력 $2.50으로 3.1(입력 $0.25·출력 $1.50)보다 비싸고, 둘 다 무료 등급이 있다(같은 날 pricing).
 - 3.5에서는 `temperature`·`top_p`·`top_k`가 무시되고 이후 세대에서는 400을 낸다고 문서가 밝혀서 넣지 않는다. 생각(thinking)은 기본 `minimal`이다.
 - 화면은 마크다운을 그리지 않는다. 그래서 시스템 프롬프트에서 `#`·`*` 기호를 쓰지 말라고 한다. 프롬프트 입력의 단위(비중 0~1 → %, 기간 `yyyy.MM`, 리밸런싱 한국어)는 `portfolioAgent.test.ts`가 지킨다.
+- 프롬프트에는 저장 지표 외에 종목 이름·분류(`etf_infos`의 `long_name`·`category`), 연도별 수익률, 최대 낙폭 구간(고점·저점·회복 달), 같은 기간 VTI·QQQ 지표를 넣는다. 분석할 때 서버가 상세 화면과 같은 `simulateMonthlyPortfolio`를 다시 돌려 계산한다(2026-11-03 확인: 다시 계산한 낙폭이 저장 MDD와 같았다). `etf_infos.expense_ratio`·`ko_name`은 확인한 ETF 6개(VTI·VXUS·BND·QQQ·TLT·IEF)에서 모두 비어 있어 넣지 않는다. 숫자는 입력 값만 인용하라고 시스템 프롬프트로 지시한다 — 강제는 아니다. 기각(당분간): JSON 구조 답 + 숫자는 화면이 표시(스트리밍을 잃고 저장 형식이 바뀜, 입력 보강 효과를 먼저 본다).
 - TanStack Start 서버 함수의 `ReadableStream` 반환은 조각 단위로 전달된다(2026-11-03 관측: 「분석 중」 동안 글자 수가 0 → 1,084 → 1,306으로 늘었다). Gemini가 큰 조각으로 보내서 몇 번에 나눠 보인다.
 
 ## 인증
