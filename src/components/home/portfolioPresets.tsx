@@ -3,7 +3,10 @@ import { Badge } from '../ui/badge'
 import { ArrowRight, Layers } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import {
+  ASSET_BAR_FILL_CLASS,
+  ASSET_SWATCH_CLASS,
   RISK_LEVEL_COUNT,
+  buildWeightBar,
   formatWeightPercent,
   presetLinkLabel,
   riskDisplay,
@@ -26,6 +29,7 @@ function PortfolioPresets() {
       <ul className="divide-y divide-border">
         {sortByRiskAsc(PORTFOLIO_PRESETS).map((preset) => {
           const risk = riskDisplay(preset.riskType)
+          const assets = sortByWeightDesc(preset.assets)
 
           return (
             <li
@@ -69,16 +73,37 @@ function PortfolioPresets() {
                 <p className="text-sm text-muted-foreground">
                   {preset.description}
                 </p>
+                {/* 비중은 아래 칩이 글로 알려 주므로 막대는 장식으로 둔다 */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 100 6"
+                  preserveAspectRatio="none"
+                  className="h-1.5 w-full max-w-xs"
+                >
+                  {buildWeightBar(assets).map((segment) => (
+                    <rect
+                      key={segment.symbol}
+                      x={segment.x}
+                      width={segment.width}
+                      height={6}
+                      className={ASSET_BAR_FILL_CLASS[segment.colorIndex]}
+                    />
+                  ))}
+                </svg>
                 <ul
                   aria-label="구성 종목과 비중"
                   className="flex flex-wrap items-center gap-1.5"
                 >
-                  {sortByWeightDesc(preset.assets).map((asset) => (
+                  {assets.map((asset, index) => (
                     <li
                       key={asset.symbol}
-                      className="rounded-full border border-border bg-card px-2.5 py-0.5 text-sm text-foreground"
+                      className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-sm text-foreground"
                     >
-                      <span className="font-medium">{asset.symbol}</span>{' '}
+                      <span
+                        aria-hidden="true"
+                        className={`size-2 shrink-0 rounded-full ${ASSET_SWATCH_CLASS[index % ASSET_SWATCH_CLASS.length]}`}
+                      />
+                      <span className="font-medium">{asset.symbol}</span>
                       <span className="text-muted-foreground">
                         {formatWeightPercent(asset.weight)}
                       </span>

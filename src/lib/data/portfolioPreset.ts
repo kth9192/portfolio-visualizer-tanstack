@@ -62,8 +62,8 @@ export const PORTFOLIO_PRESETS: PortfolioPreset[] = [
     rebalanceFrequency: RebalanceFrequency.QUARTERLY,
     assets: [
       createPortfolioAssetReqDTO({ symbol: 'BND', weight: 0.5, shares: 0 }),
-      createPortfolioAssetReqDTO({ symbol: 'TLT', weight: 0.2, shares: 0 }),
       createPortfolioAssetReqDTO({ symbol: 'IEF', weight: 0.3, shares: 0 }),
+      createPortfolioAssetReqDTO({ symbol: 'TLT', weight: 0.2, shares: 0 }),
     ],
   },
   {
@@ -74,8 +74,8 @@ export const PORTFOLIO_PRESETS: PortfolioPreset[] = [
     rebalanceFrequency: RebalanceFrequency.MONTHLY,
     assets: [
       createPortfolioAssetReqDTO({ symbol: 'QQQ', weight: 0.4, shares: 0 }),
-      createPortfolioAssetReqDTO({ symbol: 'VTI', weight: 0.2, shares: 0 }),
       createPortfolioAssetReqDTO({ symbol: 'VXUS', weight: 0.3, shares: 0 }),
+      createPortfolioAssetReqDTO({ symbol: 'VTI', weight: 0.2, shares: 0 }),
       createPortfolioAssetReqDTO({ symbol: 'TLT', weight: 0.1, shares: 0 }),
     ],
   },

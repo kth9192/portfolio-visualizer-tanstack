@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { RiskType } from '#/interface/enum/riskType'
 import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
+import { readFileSync } from 'node:fs'
+import { PIE_COLOR_KEYS } from '#/components/backtesting/portfolioBuilderModel'
+import { twColor } from '#/lib/resource'
 import {
+  ASSET_BAR_FILL_CLASS,
+  ASSET_SWATCH_CLASS,
+  buildWeightBar,
   formatWeightPercent,
   presetLinkLabel,
   riskDisplay,
@@ -117,5 +123,40 @@ describe('정렬', () => {
       { id: 'd', riskType: RiskType.MEDIUM },
     ]
     expect(sortByRiskAsc(presets).map((p) => p.id)).toEqual(['c', 'a', 'd', 'b'])
+  })
+})
+
+describe('구성 비중 막대', () => {
+  it('비중대로 나누고 틈을 빼면 100을 채운다', () => {
+    const bar = buildWeightBar([
+      { symbol: 'VTI', weight: 0.6 },
+      { symbol: 'VXUS', weight: 0.3 },
+      { symbol: 'BND', weight: 0.1 },
+    ])
+    expect(bar.map((s) => s.colorIndex)).toEqual([0, 1, 2])
+    expect(bar[0].width / bar[2].width).toBeCloseTo(6)
+    const last = bar[bar.length - 1]
+    expect(last.x + last.width).toBeCloseTo(100)
+  })
+
+  it('비중 합이 0이면 막대를 그리지 않는다', () => {
+    expect(buildWeightBar([{ symbol: 'VTI', weight: 0 }])).toEqual([])
+  })
+
+  it('프리셋 데이터는 비중 큰 순이라 파이 색 순서와 칩 색 순서가 같다', () => {
+    for (const preset of PORTFOLIO_PRESETS) {
+      expect(sortByWeightDesc(preset.assets).map((a) => a.symbol), preset.id).toEqual(
+        preset.assets.map((a) => a.symbol),
+      )
+    }
+  })
+
+  it('색 클래스는 파이 색과 같은 순서이고 CSS 토큰 값이 resource.ts와 같다', () => {
+    const css = readFileSync('src/styles.css', 'utf8')
+    PIE_COLOR_KEYS.forEach((key, index) => {
+      expect(ASSET_SWATCH_CLASS[index]).toBe(`bg-${key}`)
+      expect(ASSET_BAR_FILL_CLASS[index]).toBe(`fill-${key}`)
+      expect(css).toContain(`--${key}: ${twColor(key)};`)
+    })
   })
 })

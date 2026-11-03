@@ -60,11 +60,17 @@
   --border: #e2e2e7;
   --input: #e2e2e7;
   --ring: #494fdf;
+  /* 차트 팔레트. src/lib/resource.ts의 chart-1~10과 같은 값이어야 한다(portfolioPresetsModel.test.ts가 확인) */
   --chart-1: #494fdf;
-  --chart-2: #00a87e;
-  --chart-3: #376cd5;
-  --chart-4: #ec7e00;
-  --chart-5: #e61e49;
+  --chart-2: #ec7e00;
+  --chart-3: #ad5ff8;
+  --chart-4: #0ea5e9;
+  --chart-5: #f5b400;
+  --chart-6: #f472b6;
+  --chart-7: #00a87e;
+  --chart-8: #e61e49;
+  --chart-9: #65a30d;
+  --chart-10: #64748b;
   --radius: 12px;
   --sidebar: #000000;
   --sidebar-foreground: #ffffff;
@@ -128,6 +134,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-10: var(--chart-10);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
