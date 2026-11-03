@@ -58,7 +58,6 @@ export async function* analyzePortfolioStream(portfolio: PortfolioDTO) {
     contents: [{ role: 'user', parts: [{ text: buildAnalysisPrompt(portfolio) }] }],
     config: {
       systemInstruction: SYSTEM_PROMPT,
-      temperature: 0.7,
       maxOutputTokens: 1024,
     },
   })

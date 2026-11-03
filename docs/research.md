@@ -48,7 +48,8 @@
 - 포트폴리오 상세의 「AI 분석」은 버튼을 눌렀을 때만 Gemini를 부른다(사용자 결정 2026-11-03). 서버 함수 `analyzePortfolioFn`이 글 조각 `ReadableStream<string>`을 돌려주고, 서버가 끝까지 받으면 `portfolio_ai_analyses`(포트폴리오당 1건, `portfolio_id` unique, 포트폴리오 삭제 시 cascade)에 덮어쓴다. 다음에 열면 `getPortfolioAnalysisFn`으로 저장본을 보인다. 중간에 실패하면 저장하지 않는다. 대화(추가 질문)와 횟수 제한은 아직 없다.
 - 소유자 확인은 두 함수 모두 `PortfolioService.getPortfolioById`(세션 사용자의 포트폴리오만 돌려줌)에 맡긴다.
 - Gemini 키(`GEMINI_API_KEY`)와 `src/lib/ai/*`는 서버 전용이다. 화면은 서버 함수로만 부른다.
-- 모델 `gemini-3.1-flash-lite`(`src/lib/ai/gemini.ts`)는 GA이고 가장 이른 종료일이 2027-05-07, 후속은 `gemini-3.5-flash-lite`다(ai.google.dev deprecations, 2026-11-02 확인). 이관 당시의 `gemini-3.1-flash-lite-preview`는 2026-05-25에 종료됐다.
+- 모델 `gemini-3.5-flash-lite`(`src/lib/ai/gemini.ts`)는 Stable이고 종료일이 아직 발표되지 않았다(2026-11-03 docs deprecations 확인). 직전 값 `gemini-3.1-flash-lite`는 가장 이른 종료일이 2027-05-07이라 미리 옮겼다. 유료 단가는 1M 토큰당 입력 $0.30·출력 $2.50으로 3.1(입력 $0.25·출력 $1.50)보다 비싸고, 둘 다 무료 등급이 있다(같은 날 pricing).
+- 3.5에서는 `temperature`·`top_p`·`top_k`가 무시되고 이후 세대에서는 400을 낸다고 문서가 밝혀서 넣지 않는다. 생각(thinking)은 기본 `minimal`이다.
 - 화면은 마크다운을 그리지 않는다. 그래서 시스템 프롬프트에서 `#`·`*` 기호를 쓰지 말라고 한다. 프롬프트 입력의 단위(비중 0~1 → %, 기간 `yyyy.MM`, 리밸런싱 한국어)는 `portfolioAgent.test.ts`가 지킨다.
 - TanStack Start 서버 함수의 `ReadableStream` 반환은 조각 단위로 전달된다(2026-11-03 관측: 「분석 중」 동안 글자 수가 0 → 1,084 → 1,306으로 늘었다). Gemini가 큰 조각으로 보내서 몇 번에 나눠 보인다.
 
