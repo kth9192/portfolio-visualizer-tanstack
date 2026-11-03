@@ -9,7 +9,6 @@ import { useState } from 'react'
 type RunStatus = 'idle' | 'streaming' | 'error'
 
 // 상세 화면의 AI 분석. 버튼을 눌렀을 때만 실행하고, 서버가 끝까지 받은 결과를 저장해 다음에 다시 보여 준다
-// (docs/plan.md 열린 작업 1)
 function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
   const queryClient = useQueryClient()
   const queryKey = queryKeys.portfolios.analysis(portfolioId)

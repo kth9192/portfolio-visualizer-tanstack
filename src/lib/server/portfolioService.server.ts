@@ -143,7 +143,13 @@ export class PortfolioService {
               initial_amount: portfolioData.initialAmount,
               description: portfolioData.description,
               user_id: userId,
+              // DB 기본값은 생성 때만 들어간다
+              updated: new Date(),
             },
+          })
+          // 수정하면 지표가 다시 계산되므로 예전 지표로 쓴 AI 분석은 지운다
+          await tx.portfolio_ai_analyses.deleteMany({
+            where: { portfolio_id: portfolio.id },
           })
         } else {
           portfolio = await tx.portfolios.create({

@@ -45,7 +45,7 @@
 
 ## AI 분석
 
-- 포트폴리오 상세의 「AI 분석」은 버튼을 눌렀을 때만 Gemini를 부른다(사용자 결정 2026-11-03). 서버 함수 `analyzePortfolioFn`이 글 조각 `ReadableStream<string>`을 돌려주고, 서버가 끝까지 받으면 `portfolio_ai_analyses`(포트폴리오당 1건, `portfolio_id` unique, 포트폴리오 삭제 시 cascade)에 덮어쓴다. 다음에 열면 `getPortfolioAnalysisFn`으로 저장본을 보인다. 중간에 실패하면 저장하지 않는다. 대화(추가 질문)와 횟수 제한은 아직 없다.
+- 포트폴리오 상세의 「AI 분석」은 버튼을 눌렀을 때만 Gemini를 부른다(사용자 결정 2026-11-03). 서버 함수 `analyzePortfolioFn`이 글 조각 `ReadableStream<string>`을 돌려주고, 서버가 끝까지 받으면 `portfolio_ai_analyses`(포트폴리오당 1건, `portfolio_id` unique, 포트폴리오 삭제 시 cascade)에 덮어쓴다. 다음에 열면 `getPortfolioAnalysisFn`으로 저장본을 보인다. 중간에 실패하면 저장하지 않는다. 마지막 조각의 `finishReason`이 `STOP`이 아니면(토큰 한도·안전 차단) 실패로 본다. 포트폴리오를 수정 저장하면 같은 트랜잭션에서 분석을 지운다(사용자 결정 2026-11-03) — 수정 화면은 백테스트를 다시 돌려야 저장되므로 예전 분석은 예전 지표의 설명이 된다. 이름만 바꿔도 지워진다. 기각: 수정 시각 비교로 「다시 분석」 안내만 띄우기(남겨 둘 가치가 작고 판정이 하나 더 생김), 수정 때 자동 재분석(버튼 실행 원칙과 충돌). 대화(추가 질문)와 횟수 제한은 아직 없다(Gemini 키가 무료 등급이라 과금은 없다, 사용자 확인 2026-11-03).
 - 소유자 확인은 두 함수 모두 `PortfolioService.getPortfolioById`(세션 사용자의 포트폴리오만 돌려줌)에 맡긴다.
 - Gemini 키(`GEMINI_API_KEY`)와 `src/lib/ai/*`는 서버 전용이다. 화면은 서버 함수로만 부른다.
 - 모델 `gemini-3.5-flash-lite`(`src/lib/ai/gemini.ts`)는 Stable이고 종료일이 아직 발표되지 않았다(2026-11-03 docs deprecations 확인). 직전 값 `gemini-3.1-flash-lite`는 가장 이른 종료일이 2027-05-07이라 미리 옮겼다. 유료 단가는 1M 토큰당 입력 $0.30·출력 $2.50으로 3.1(입력 $0.25·출력 $1.50)보다 비싸고, 둘 다 무료 등급이 있다(같은 날 pricing).

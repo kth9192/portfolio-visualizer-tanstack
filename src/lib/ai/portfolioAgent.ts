@@ -1,6 +1,7 @@
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { rebalanceFrequencyToKorean } from '#/interface/enum/rebalanceFrequency'
 import { utcYearMonth } from '#/lib/calendarDate'
+import { FinishReason } from '@google/genai'
 import { GEMINI_MODEL, getGeminiClient } from './gemini'
 
 // 서버 전용(Gemini 키를 쓴다). 화면은 서버 함수(src/lib/server/functions/ai.ts)로만 부른다
@@ -62,8 +63,14 @@ export async function* analyzePortfolioStream(portfolio: PortfolioDTO) {
     },
   })
 
+  let finishReason: FinishReason | undefined
   for await (const chunk of stream) {
+    finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason
     const text = chunk.text
     if (text) yield text
+  }
+  // 토큰 한도·안전 차단으로 끊긴 글은 실패로 본다(서비스가 저장하지 않는다)
+  if (finishReason !== FinishReason.STOP) {
+    throw new Error(`분석이 끝까지 생성되지 않았습니다: ${finishReason ?? 'unknown'}`)
   }
 }
