@@ -57,12 +57,12 @@ describe('비중 파이', () => {
     const colors = PIE_COLOR_KEYS.map((key) => twColor(key))
     expect(new Set(colors).size).toBe(10)
     expect(PIE_COLOR_KEYS.slice(0, 6)).toEqual([
-      'sky-600',
-      'orange-600',
-      'purple-700',
-      'cyan-700',
-      'amber-700',
-      'pink-700',
+      'chart-1',
+      'chart-2',
+      'chart-3',
+      'chart-4',
+      'chart-5',
+      'chart-6',
     ])
   })
 

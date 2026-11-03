@@ -17,7 +17,7 @@ import { twColor } from '#/lib/resource'
 import type { ApexOptions } from 'apexcharts'
 
 // 백테스트 결과 차트의 계열. 색·선 모양·툴팁·표는 Home 벤치마크 차트와 같은 규칙을 쓴다
-// (docs/design/backtesting.md H-3). 내 포트폴리오는 sky-600 실선, 벤치마크는 SERIES_STYLES의 점선이다
+// (docs/design/backtesting.md H-3). 내 포트폴리오는 chart-1(앱 기본 파랑) 실선, 벤치마크는 SERIES_STYLES의 점선이다
 
 export const PORTFOLIO_SERIES_KEY = 'my-portfolio'
 export const DEFAULT_PORTFOLIO_LABEL = '내 포트폴리오'
@@ -42,7 +42,7 @@ export function buildPortfolioSeriesItem(
     key: PORTFOLIO_SERIES_KEY,
     name: name.trim() || DEFAULT_PORTFOLIO_LABEL,
     kind: 'portfolio',
-    color: twColor('sky-600'),
+    color: twColor('chart-1'),
     dashArray: 0,
     width: 2,
     hidden: false,

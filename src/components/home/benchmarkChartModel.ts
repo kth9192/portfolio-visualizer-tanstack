@@ -22,15 +22,16 @@ interface SeriesStyle {
 // 색·선 모양은 시리즈 순서가 아니라 키(벤치마크 티커, 프리셋 id)로 정한다.
 // 빈 시리즈를 빼도 다른 선의 색이 밀리지 않는다.
 export const SERIES_STYLES: Record<string, SeriesStyle> = {
-  // 벤치마크는 점선 + 포트폴리오 색과 겹치지 않는 색(2026-11-02 사용자 결정, 이전에는 무채색)
-  VTI: { colorKey: 'blue-900', dashArray: 6, width: 2, hidden: false, swatch: 'dashed' },
-  QQQ: { colorKey: 'fuchsia-500', dashArray: 2, width: 2, hidden: false, swatch: 'dotted' },
-  'three-fund': { colorKey: 'sky-600', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
-  'all-equity': { colorKey: 'orange-600', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
-  'lazy-portfolio': { colorKey: 'cyan-700', dashArray: 0, width: 2, hidden: true, swatch: 'solid' },
-  'retirement-safe': { colorKey: 'purple-700', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
-  'bond-focused': { colorKey: 'amber-700', dashArray: 0, width: 2, hidden: true, swatch: 'solid' },
-  'growth-focused': { colorKey: 'pink-700', dashArray: 0, width: 2, hidden: true, swatch: 'solid' },
+  // 벤치마크는 무채색 점선, 색은 포트폴리오에만 쓴다(2026-11-03 브랜드 톤 팔레트로 바꾸며 사용자 결정.
+  // 2026-11-02의 남색·자홍 점선은 새 파랑·보라와 헷갈렸다)
+  VTI: { colorKey: 'chart-10', dashArray: 6, width: 2, hidden: false, swatch: 'dashed' },
+  QQQ: { colorKey: 'gray-800', dashArray: 2, width: 2, hidden: false, swatch: 'dotted' },
+  'three-fund': { colorKey: 'chart-1', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
+  'all-equity': { colorKey: 'chart-2', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
+  'lazy-portfolio': { colorKey: 'chart-4', dashArray: 0, width: 2, hidden: true, swatch: 'solid' },
+  'retirement-safe': { colorKey: 'chart-3', dashArray: 0, width: 2, hidden: false, swatch: 'solid' },
+  'bond-focused': { colorKey: 'chart-5', dashArray: 0, width: 2, hidden: true, swatch: 'solid' },
+  'growth-focused': { colorKey: 'chart-6', dashArray: 0, width: 2, hidden: true, swatch: 'solid' },
 }
 
 // 표에 없는 키(프리셋이 새로 생긴 경우)

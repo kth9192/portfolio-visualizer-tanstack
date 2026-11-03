@@ -7,8 +7,8 @@ import { formatSignedPercent } from '#/lib/utils'
 
 export const PORTFOLIO_BUBBLE_LABEL = '내 포트폴리오'
 
-// sky 계열은 차트에서 「내 포트폴리오」 색이라 종목 점에는 쓰지 않는다
-const ASSET_COLOR_KEYS = PIE_COLOR_KEYS.filter((key) => key !== 'sky-600')
+// chart-1은 차트에서 「내 포트폴리오」 색이라 종목 점에는 쓰지 않는다
+const ASSET_COLOR_KEYS = PIE_COLOR_KEYS.filter((key) => key !== 'chart-1')
 
 // 버블은 진한 채움 위에 글자를 쓴다. 흰 글자가 4.5:1을 넘으면 흰색, 아니면 어두운 글자
 const luminance = (hex: string) => {
@@ -79,9 +79,8 @@ export const buildBubblePoints = (
       annualizedReturn: portfolio.cagr * 100,
       annualizedRisk: portfolio.volatility * 100,
       weight: 1,
-      // 차트의 sky-600보다 한 단계 진하게: 흰 글자 대비를 확보한다
-      color: twColor('sky-700'),
-      labelColor: pickLabelColor(twColor('sky-700')),
+      color: twColor('chart-1'),
+      labelColor: pickLabelColor(twColor('chart-1')),
       isPortfolio: true,
     })
   }

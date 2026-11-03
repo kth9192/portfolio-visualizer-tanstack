@@ -117,7 +117,8 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - 캔버스: 로그인·사이드바는 dark, 메인 콘텐츠는 light.
 - 어두운 영역(사이드바) 포커스는 `focus-visible:ring-2 ring-sidebar-foreground`(흰색)를 쓴다. 로딩 표시는 `role="status"` + sr-only + `animate-pulse motion-reduce:animate-none`, 스피너는 회전을 유지한다(`decisions.md` 2026-10-21 L-1).
 - 차트: light 유지. 툴팁 `bg-card border border-border rounded-lg`(shadow 없음), grid `#e2e2e7`.
-  - 비교 차트 계열: 벤치마크는 색 점선(VTI `blue-900` 대시, QQQ `fuchsia-500` 점, 포트폴리오 색과 겹치지 않게; 2026-11-02 무채색에서 변경), 포트폴리오는 색 실선. red/green 계열 금지(의미색). 색·선 모양은 시리즈 순서가 아니라 키로 매핑한다(정본: `src/components/home/benchmarkChartModel.ts`). 툴팁 값 글자는 `text-foreground`이고 시리즈 색은 선·견본에만 쓴다.
+  - 차트 팔레트: `src/lib/resource.ts`의 `chart-1`~`chart-10`(브랜드 톤, 2026-11-03). `chart-1`은 앱 기본 파랑(`--primary` #494fdf)이며 「내 포트폴리오」 전용이라 종목 버블에는 쓰지 않는다. 비중 파이는 1번부터 순서대로, 종목 버블은 2번부터 쓴다. 초록·빨강(`chart-7`·`chart-8`)은 종목이 7개 이상일 때만 나온다. `styles.css`의 `--chart-1`~`--chart-5` 토큰은 이 팔레트와 별개이며 쓰는 곳이 없다.
+  - 비교 차트 계열: 벤치마크는 무채색 점선(VTI `chart-10` 슬레이트 대시, QQQ `gray-800` 점; 2026-11-03 남색·자홍에서 변경), 포트폴리오·프리셋은 `chart-1`~`chart-6` 실선. red/green 계열 금지(의미색). 색·선 모양은 시리즈 순서가 아니라 키로 매핑한다(정본: `src/components/home/benchmarkChartModel.ts`). 툴팁 값 글자는 `text-foreground`이고 시리즈 색은 선·견본에만 쓴다.
   - 접근성은 `role="img"` 래퍼 대신 `chart.accessibility.description`을 쓴다(ApexCharts 5가 SVG에 `role="application"`·범례 버튼·키보드 이동을 넣는데 `role="img"`가 이를 가린다).
   - ApexCharts 5.11의 `series[].hidden`은 범례만 흐리게 하고 선은 그렸다(2026-10-20 관측). 기본 숨김은 `chart.events.mounted`에서 `hideSeries`로 한다.
   - `tooltip.custom` HTML은 Apex 기본 툴팁 상자(`.apexcharts-tooltip`, 각진 배경) 안에 들어간다. 그대로 두면 `rounded-lg` 모서리 밖으로 검은 배경이 비친다(2026-10-29 백테스트 파이에서 관측). 차트를 감싼 요소에 그 상자의 배경·테두리·그림자를 지우는 클래스를 붙인다. 정본은 `src/components/backtesting/backtestingChartModel.ts`의 `APEX_TOOLTIP_RESET_CLASS`이고, Home `benchmarkCharts`의 `CHART_AREA_CLASS`도 같은 처리를 한다.

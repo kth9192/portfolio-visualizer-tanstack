@@ -37,16 +37,16 @@ export function parseWeightInput(raw: string): number | null {
 
 // 파이 색. 앞 6개는 Home 포트폴리오 색이고, 비슷한 색이 이웃하지 않게 둔다(M-3, 결정 8)
 export const PIE_COLOR_KEYS = [
-  'sky-600',
-  'orange-600',
-  'purple-700',
-  'cyan-700',
-  'amber-700',
-  'pink-700',
-  'lime-700',
-  'blue-900',
-  'stone-500',
-  'fuchsia-500',
+  'chart-1',
+  'chart-2',
+  'chart-3',
+  'chart-4',
+  'chart-5',
+  'chart-6',
+  'chart-7',
+  'chart-8',
+  'chart-9',
+  'chart-10',
 ] as const satisfies readonly TwColorKey[]
 
 // 스크린리더용 파이 요약: 「VTI 60%, BND 40%」

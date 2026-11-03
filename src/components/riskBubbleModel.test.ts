@@ -32,11 +32,11 @@ describe('buildBubblePoints', () => {
     { symbol: 'VTI', weight: 0.6, annualizedReturn: 13.9, annualizedRisk: 14.75 },
   ]
 
-  it('비중 큰 순, sky 계열은 내 포트폴리오에만', () => {
+  it('비중 큰 순, chart-1은 내 포트폴리오에만', () => {
     const points = buildBubblePoints(assets, { cagr: 0.1035, volatility: 0.12 })
     expect(points.map((p) => p.label)).toEqual(['VTI', 'BND', PORTFOLIO_BUBBLE_LABEL])
-    expect(points[0].color).toBe(twColor('orange-600'))
-    expect(points[2]).toMatchObject({ color: twColor('sky-700'), annualizedReturn: 10.35, isPortfolio: true })
+    expect(points[0].color).toBe(twColor('chart-2'))
+    expect(points[2]).toMatchObject({ color: twColor('chart-1'), annualizedReturn: 10.35, isPortfolio: true })
     expect(points[2].annualizedRisk).toBeCloseTo(12)
   })
 

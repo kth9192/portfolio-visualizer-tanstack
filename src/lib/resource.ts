@@ -15,17 +15,8 @@ const TW_COLORS = {
   "pink-500": "#ec4899",
   "teal-500": "#14b8a6",
   "gray-500": "#6b7280",
-  "sky-600": "#0284c7",
-  "orange-600": "#ea580c",
-  "purple-700": "#6d28d9",
-  "cyan-700": "#0e7490",
-  "amber-700": "#b45309",
-  "pink-700": "#be185d",
-  // 백테스트 비중 파이의 7~10번째 색(docs/design/backtesting.md M-3)
-  "lime-700": "#4d7c0f",
-  "blue-900": "#1e3a8a",
-  "stone-500": "#78716c",
-  "fuchsia-500": "#d946ef",
+  // 벤치마크 점선(QQQ). VTI는 chart-10
+  "gray-800": "#1f2937",
   // 시장 분석 트리맵 7단계와 라벨 글자색(docs/design/market.md H-2)
   "green-700": "#15803d",
   "green-400": "#4ade80",
@@ -34,9 +25,19 @@ const TW_COLORS = {
   "red-400": "#f87171",
   "red-700": "#b91c1c",
   "gray-900": "#111827",
-  // 리스크-수익률 버블의 「내 포트폴리오」(sky-600 위 흰 글자는 4.5:1 미달, docs/design/portfolio.md)
-  "sky-700": "#0369a1",
   white: "#ffffff",
+  // 차트 팔레트(브랜드 톤, 2026-11-03 사용자 결정). 1번은 앱 기본 파랑(--primary)이고 「내 포트폴리오」 색이다.
+  // 1~6은 Home 프리셋 선에도 쓰므로 등락 의미색(초록·빨강)을 넣지 않고, 7~8에 둔다
+  "chart-1": "#494fdf",
+  "chart-2": "#ec7e00",
+  "chart-3": "#ad5ff8", // #a855f7보다 살짝 밝게: 버블 위 어두운 글자 대비 4.5:1 확보
+  "chart-4": "#0ea5e9",
+  "chart-5": "#f5b400",
+  "chart-6": "#f472b6",
+  "chart-7": "#00a87e",
+  "chart-8": "#e61e49",
+  "chart-9": "#65a30d",
+  "chart-10": "#64748b",
 } as const
 
 export type TwColorKey = keyof typeof TW_COLORS
