@@ -2,7 +2,7 @@
 
 > 기술 제약은 `research.md`, 재발 방지 기록은 `rules.md`, 제품 방향은 `product.md`, 완료 경위는 `done.md`.
 >
-> **불변 제약** — 새 컴포넌트는 `research.md` 「스타일 시스템」을 따른다. `vite.config.ts`에 `nitro` 플러그인을 넣지 않는다.
+> **불변 제약** — 새 컴포넌트는 `research.md` 「스타일 시스템」을 따른다. `nitro` 플러그인은 빌드에서만 켠다(dev 금지).
 
 ## 읽기와 갱신
 

@@ -22,7 +22,8 @@
 ## 개발 환경
 
 - **`server.entry`는 `srcDirectory`(`src/`) 기준 상대경로다.** `./src/entry-server.ts`로 쓰면 `src/src/...`를 찾아 실패하고, Better Auth 인터셉트가 없는 기본 엔트리로 떨어져 `POST /api/auth/sign-in/social`이 404가 된다. 현재 값 `./entry-server.ts`.
-- **`vite.config.ts`에 `nitro/vite` 플러그인을 넣지 않는다.** `src/entry-server.ts`를 자동 감지해 "ssr" 환경을 만들고 TanStack Start dev 미들웨어 설치를 건너뛴다. 관측 당시 TanStack Start v1.168.10은 srvx를 썼다. `package.json`의 `nitro` 의존성은 남아 있으나 플러그인으로는 쓰지 않는다.
+- **`nitro/vite` 플러그인은 빌드(`command === 'build'`)에서만 켠다.** dev에서 켜면 `src/entry-server.ts`를 자동 감지해 "ssr" 환경을 만들고 TanStack Start dev 미들웨어 설치를 건너뛴다(관측 당시 TanStack Start v1.168.10은 srvx를 썼다). 빌드에서 빼면 `dist/client`·`dist/server`(Node 서버)만 나와 Vercel이 SSR을 실행하지 못한다 — Vite 프리셋은 "No Output Directory named dist"로 실패했다(2026-11-04).
+- **배포는 Vercel, nitro `vercel` 프리셋.** Vercel 빌드 환경을 nitro가 감지해 `.vercel/output`(Build Output API)을 만든다. 로컬 재현은 `NITRO_PRESET=vercel pnpm build`. 이 저장소는 Next.js에서 옮겨 왔고, 재배포 때 "Vulnerable version of Next.js" 경고가 떴다. 코드에 `next`는 없으므로 *가설*: Vercel 프로젝트의 Framework Preset이 Next.js로 남아 있었다. Preset은 `Other`로 둔다.
 - 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(풀링)과 `DIRECT_URL`(마이그레이션용 직결)이 분리돼 있다.
 - Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
 - 시드 스크립트는 없다 — 템플릿 잔재(`todo` 모델 참조)라 2026-10-19 삭제했다.
