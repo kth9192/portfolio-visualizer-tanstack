@@ -24,7 +24,8 @@
 - **`server.entry`는 `srcDirectory`(`src/`) 기준 상대경로다.** `./src/entry-server.ts`로 쓰면 `src/src/...`를 찾아 실패하고, Better Auth 인터셉트가 없는 기본 엔트리로 떨어져 `POST /api/auth/sign-in/social`이 404가 된다. 현재 값 `./entry-server.ts`.
 - **`nitro/vite` 플러그인은 빌드(`command === 'build'`)에서만 켠다.** dev에서 켜면 `src/entry-server.ts`를 자동 감지해 "ssr" 환경을 만들고 TanStack Start dev 미들웨어 설치를 건너뛴다(관측 당시 TanStack Start v1.168.10은 srvx를 썼다). 빌드에서 빼면 `dist/client`·`dist/server`(Node 서버)만 나와 Vercel이 SSR을 실행하지 못한다 — Vite 프리셋은 "No Output Directory named dist"로 실패했다(2026-11-04).
 - **배포는 Vercel, nitro `vercel` 프리셋.** Vercel 빌드 환경을 nitro가 감지해 `.vercel/output`(Build Output API)을 만든다. 로컬 재현은 `NITRO_PRESET=vercel pnpm build`. 이 저장소는 Next.js에서 옮겨 왔고, 재배포 때 "Vulnerable version of Next.js" 경고가 떴다. 코드에 `next`는 없으므로 *가설*: Vercel 프로젝트의 Framework Preset이 Next.js로 남아 있었다. Preset은 `Other`로 둔다.
-- 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(풀링)과 `DIRECT_URL`(마이그레이션용 직결)이 분리돼 있다.
+- 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(앱)과 `DIRECT_URL`(마이그레이션용)이 분리돼 있다.
+- **Supabase 직결 호스트 `db.<ref>.supabase.co`는 IPv6 주소(AAAA)만 있다.** IPv6가 없는 네트워크에서는 `ENOTFOUND`로 붙지 못한다(2026-11-06, 포맷 후 로컬). 그때는 두 값 모두 Session pooler(`aws-0-ap-northeast-2.pooler.supabase.com:5432`, 사용자 `postgres.<ref>`)로 둔다 — 같은 날 읽기 쿼리·앱 화면(게스트 로그인·저장·AI 분석)으로 확인했다.
 - Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
 - 시드 스크립트는 없다 — 템플릿 잔재(`todo` 모델 참조)라 2026-10-19 삭제했다.
 - **라우트 컴포넌트 테스트는 `Component.preload()`를 `beforeAll`(제한 30초)에서 부른다.** 라우터 플러그인이 컴포넌트를 지연 로딩으로 바꿔 첫 로딩이 모듈 트리 전체를 불러온다. 부하가 걸리면 vitest 기본 hook 제한 10초를 넘겨 첫 테스트가 간헐적으로 실패했다(2026-10-29, vitest 3개 동시 실행으로 매번 재현).
@@ -52,7 +53,7 @@
 - 모델 `gemini-3.5-flash-lite`(`src/lib/ai/gemini.ts`)는 Stable이고 종료일이 아직 발표되지 않았다(2026-11-03 docs deprecations 확인). 직전 값 `gemini-3.1-flash-lite`는 가장 이른 종료일이 2027-05-07이라 미리 옮겼다. 유료 단가는 1M 토큰당 입력 $0.30·출력 $2.50으로 3.1(입력 $0.25·출력 $1.50)보다 비싸고, 둘 다 무료 등급이 있다(같은 날 pricing).
 - 3.5에서는 `temperature`·`top_p`·`top_k`가 무시되고 이후 세대에서는 400을 낸다고 문서가 밝혀서 넣지 않는다. 생각(thinking)은 기본 `minimal`이다.
 - 화면은 마크다운을 그리지 않는다. 그래서 시스템 프롬프트에서 `#`·`*` 기호를 쓰지 말라고 한다. 프롬프트 입력의 단위(비중 0~1 → %, 기간 `yyyy.MM`, 리밸런싱 한국어)는 `portfolioAgent.test.ts`가 지킨다.
-- 프롬프트에는 저장 지표 외에 종목 이름·분류(`etf_infos`의 `long_name`·`category`), 연도별 수익률, 최대 낙폭 구간(고점·저점·회복 달), 같은 기간 VTI·QQQ 지표를 넣는다. 분석할 때 서버가 상세 화면과 같은 `simulateMonthlyPortfolio`를 다시 돌려 계산한다(2026-11-03 확인: 다시 계산한 낙폭이 저장 MDD와 같았다). `etf_infos.expense_ratio`·`ko_name`은 확인한 ETF 6개(VTI·VXUS·BND·QQQ·TLT·IEF)에서 모두 비어 있어 넣지 않는다. 숫자는 입력 값만 인용하라고 시스템 프롬프트로 지시한다 — 강제는 아니다. 기각(당분간): JSON 구조 답 + 숫자는 화면이 표시(스트리밍을 잃고 저장 형식이 바뀜, 입력 보강 효과를 먼저 본다).
+- 프롬프트에는 저장 지표 외에 종목 이름·분류(`etf_infos`의 `long_name`·`category`), 연도별 수익률, 최대 낙폭 구간(고점·저점·회복 달), 같은 기간 VTI·QQQ 지표를 넣는다. 분석할 때 서버가 상세 화면과 같은 `simulateMonthlyPortfolio`를 다시 돌려 계산한다(2026-11-03 확인: 다시 계산한 낙폭이 저장 MDD와 같았다). `etf_infos.expense_ratio`·`ko_name`은 확인한 ETF 6개(VTI·VXUS·BND·QQQ·TLT·IEF)에서 모두 비어 있어 넣지 않는다. 숫자는 입력 값만 인용하라고 시스템 프롬프트로 지시한다 — 강제는 아니다. 기각(당분간): JSON 구조 답 + 숫자는 화면이 표시(스트리밍을 잃고 저장 형식이 바뀜, 입력 보강 효과를 먼저 본다). 기각(사용자 결정 2026-11-06): 답의 %·$ 숫자를 프롬프트와 대조해 경고하는 사후 검증 — 관측된 숫자 오류가 1건(2026-11-03 VXUS 30%→40%)뿐이고, 2026-11-06 답은 % 숫자 약 20개가 모두 입력과 같았다. 「주식 90%」처럼 비중을 더한 정상 숫자를 따로 허용해야 해 효과 대비 비용이 크다.
 - TanStack Start 서버 함수의 `ReadableStream` 반환은 조각 단위로 전달된다(2026-11-03 관측: 「분석 중」 동안 글자 수가 0 → 1,084 → 1,306으로 늘었다). Gemini가 큰 조각으로 보내서 몇 번에 나눠 보인다.
 
 ## 인증

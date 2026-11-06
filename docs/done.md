@@ -42,7 +42,7 @@
 ## lib 리팩터링 착수분 (2026-06-05 ~ 07)
 
 - 끝낸 것: `lib/utils copy.ts`(복사본) 삭제, 빈 파일 `usePostPortfoiloSave` 삭제, `useDeleteProtfolio` → `useDeletePortfolio`, 저장 훅 중복 제거.
-- `getPerETFMonthlyReturns`의 월 키 인덱싱 버그를 고쳤지만, 그 함수는 호출처가 없다(실사용은 `riskBubbleCard.tsx`의 로컬 사본). 남은 범위는 `plan.md`.
+- `getPerETFMonthlyReturns`의 월 키 인덱싱 버그를 고쳤지만, 그 함수는 호출처가 없다(실사용은 `riskBubbleCard.tsx`의 로컬 사본).
 
 <a id="docs"></a>
 
