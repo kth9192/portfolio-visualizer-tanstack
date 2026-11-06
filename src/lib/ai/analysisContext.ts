@@ -46,8 +46,8 @@ export function yearlyReturns(points: PortfolioSimulationMonthData[]): YearlyRet
   let base = points[0]?.portfolioValue
   points.forEach((point, index) => {
     const year = point.yearMonth.slice(0, 4)
-    const next = points[index + 1]
-    if (next && next.yearMonth.startsWith(year)) return
+    const next = points.at(index + 1)
+    if (next?.yearMonth.startsWith(year)) return
     const months = points.filter((p, i) => i > 0 && p.yearMonth.startsWith(year)).length
     if (base && base > 0 && months > 0) {
       result.push({ year, return: point.portfolioValue / base - 1, months })
