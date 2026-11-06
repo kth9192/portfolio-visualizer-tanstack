@@ -196,6 +196,6 @@ export function buildResultChartSubtitle(
       : ''
   return [
     `${periodText}월별 누적 수익률(수정 종가, 배당 재투자 기준) · 시작 달을 0%로 둡니다`,
-    `실선은 내 포트폴리오, 점선은 시장 벤치마크입니다. ${rebalanceFrequencyToKorean(rebalanceFrequency)} 리밸런싱 · 수수료·세금 미반영`,
+    `실선은 내 포트폴리오, 점선은 시장 벤치마크입니다. ${rebalanceFrequencyToKorean(rebalanceFrequency)} 리밸런싱 · 운용보수는 가격에 반영, 매매 수수료·세금 미반영`,
   ]
 }
