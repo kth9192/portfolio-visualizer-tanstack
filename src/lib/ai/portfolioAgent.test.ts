@@ -35,6 +35,11 @@ const context: AnalysisContext = {
   ],
   drawdown: { depth: -0.243, peakMonth: '2021-12', troughMonth: '2022-09', recoveryMonth: null },
   benchmarks: [{ symbol: 'QQQ', totalReturn: 9.1, cagr: 0.18, mdd: -0.35, volatility: 0.2 }],
+  lookThrough: {
+    sectors: [{ sector: '기술', weight: 0.186 }],
+    holdings: [{ name: 'NVIDIA Corp', weight: 0.0428, sources: ['VTI', 'QQQ'] }],
+    uncovered: { symbols: ['BND'], weight: 0.125 },
+  },
 }
 
 describe('buildAnalysisPrompt', () => {
@@ -64,5 +69,16 @@ describe('buildAnalysisPrompt', () => {
     expect(prompt).toContain('- 2012년: 15.67%\n')
     expect(prompt).toContain('2021.12 고점 → 2022.09 저점 (-24.30%), 기간 끝까지 고점을 회복하지 못함')
     expect(prompt).toContain('- QQQ: CAGR 18.00%, MDD -35.00%, 연간 변동성 20.00%, 총 수익률 910.00%')
+  })
+
+  it('섹터 비중·주요 보유 종목을 포트폴리오 전체 대비 퍼센트로 넣는다', () => {
+    expect(prompt).toContain('- 기술: 18.60%')
+    expect(prompt).toContain('- 섹터 자료 없음(채권·현금성 등 BND): 12.50%')
+    expect(prompt).toContain('- NVIDIA Corp: 4.28% (VTI, QQQ)')
+  })
+
+  it('섹터·보유 종목 자료가 없으면 자료 없음으로 쓴다', () => {
+    const empty = buildAnalysisPrompt(portfolio, { ...context, lookThrough: null })
+    expect(empty).toContain('[섹터 비중·주요 보유 종목]\n자료 없음')
   })
 })

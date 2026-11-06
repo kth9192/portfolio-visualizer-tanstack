@@ -3,7 +3,7 @@ import { analyzePortfolioStream } from '#/lib/ai/portfolioAgent'
 import { GEMINI_MODEL } from '#/lib/ai/gemini'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
-import { maxDrawdown, summarizeBenchmarks, yearlyReturns } from '#/lib/ai/analysisContext'
+import { lookThrough, maxDrawdown, summarizeBenchmarks, yearlyReturns } from '#/lib/ai/analysisContext'
 import { buildMonthlyPriceMap, simulateMonthlyPortfolio } from '#/lib/finance/simulation'
 import { BenchmarkService } from './benchmarkService.server'
 import { EtfService } from './etfService.server'
@@ -73,12 +73,20 @@ export class AiAnalysisService {
   private async buildContext(portfolio: PortfolioDTO): Promise<AnalysisContext> {
     const symbols = portfolio.assets.map((asset) => asset.symbol)
     const { startDate, endDate, rebalanceFrequency } = portfolio.setting
-    const [prices, benchmarks, infos] = await Promise.all([
+    const [prices, benchmarks, infos, sectors, holdings] = await Promise.all([
       this.etfs.getEtfHistoryMonth(symbols, startDate, endDate),
       this.benchmarks.getBenchmarkForPeriod(BENCHMARK_SYMBOLS, startDate, endDate),
       prisma.etf_infos.findMany({
         where: { symbol: { in: symbols } },
         select: { symbol: true, long_name: true, short_name: true, category: true },
+      }),
+      prisma.etf_sector_weights.findMany({
+        where: { symbol: { in: symbols } },
+        select: { symbol: true, sector: true, weight: true },
+      }),
+      prisma.etf_holdings.findMany({
+        where: { symbol: { in: symbols } },
+        select: { symbol: true, name: true, weight: true },
       }),
     ])
     const points = simulateMonthlyPortfolio({
@@ -96,6 +104,11 @@ export class AiAnalysisService {
       yearlyReturns: yearlyReturns(points),
       drawdown: maxDrawdown(points),
       benchmarks: summarizeBenchmarks(benchmarks, points),
+      lookThrough: lookThrough(
+        portfolio.assets,
+        sectors.map((row) => ({ ...row, weight: Number(row.weight) })),
+        holdings.map((row) => ({ ...row, weight: Number(row.weight) })),
+      ),
     }
   }
 }

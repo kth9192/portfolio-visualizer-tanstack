@@ -16,6 +16,7 @@ const SYSTEM_PROMPT = `당신은 금융회사에서 금융 전문가로 고객�
 - 포트폴리오 개선 방향을 구체적으로 제시할 것
 - 숫자는 입력에 있는 값만 그대로 인용할 것. 비중·지표를 새로 계산하거나 바꿔 쓰지 말 것
 - 같은 기간 벤치마크와 비교해 어떤 점이 낫고 못한지 말할 것
+- 섹터 비중·보유 종목이 있으면 특정 섹터 쏠림과 여러 ETF에 겹치는 종목을 짚을 것. 이 자료는 현재 구성 기준이라 과거 분석 기간의 구성과 다를 수 있음을 밝힐 것
 - 한국어로 답변할 것
 - 답변은 명확하고 간결하게 유지할 것
 - 화면이 마크다운을 그리지 않으므로 #, *, ** 같은 기호 없이 쓸 것. 목록은 「1.」「-」로 쓴다`
@@ -58,6 +59,7 @@ export function buildAnalysisPrompt(portfolio: PortfolioDTO, context: AnalysisCo
         `연간 변동성 ${percent(b.volatility)}, 총 수익률 ${percent(b.totalReturn)}`,
     )
     .join('\n')
+  const lookThroughText = buildLookThroughText(context.lookThrough)
 
   return `
 다음 포트폴리오 백테스팅 결과를 분석해주세요.
@@ -86,12 +88,33 @@ ${yearly || '자료 없음'}
 [같은 기간 벤치마크]
 ${benchmarks || '자료 없음'}
 
+${lookThroughText}
+
 위 결과에 대해:
 1. 전반적인 포트폴리오 성과 평가(벤치마크 대비)
 2. 리스크 대비 수익률 분석(최대 낙폭 구간과 연도별 흐름 포함)
 3. 개선 방향 제안
 을 제공해주세요.
 `.trim()
+}
+
+// 섹터 비중·주요 보유 종목(포트폴리오 전체 대비). 자료가 없으면 그렇다고만 쓴다
+function buildLookThroughText(lookThrough: AnalysisContext['lookThrough']): string {
+  if (!lookThrough) return '[섹터 비중·주요 보유 종목]\n자료 없음'
+  const sectors = lookThrough.sectors.map((s) => `- ${s.sector}: ${percent(s.weight)}`)
+  if (lookThrough.uncovered.symbols.length > 0) {
+    sectors.push(
+      `- 섹터 자료 없음(채권·현금성 등 ${lookThrough.uncovered.symbols.join(', ')}): ${percent(lookThrough.uncovered.weight)}`,
+    )
+  }
+  const holdings = lookThrough.holdings.map(
+    (h) => `- ${h.name}: ${percent(h.weight)} (${h.sources.join(', ')})`,
+  )
+  return `[섹터 비중 (ETF 현재 구성 기준, 포트폴리오 전체 대비)]
+${sectors.join('\n')}
+
+[주요 보유 종목 (ETF별 상위 10개만 합산한 근사치, 괄호는 그 종목을 가진 ETF)]
+${holdings.join('\n') || '자료 없음'}`
 }
 
 // 분석 글을 조각 단위로 내보낸다
