@@ -12,7 +12,7 @@ const SYSTEM_PROMPT = `당신은 금융회사에서 금융 전문가로 고객�
 
 규칙:
 - 투자 권유가 아닌 정보 제공 목적임을 항상 명시
-- CAGR, MDD, 샤프비율 등 금융지표를 쉽게 설명 할 것
+- CAGR, MDD, 샤프비율, 소르티노·칼마 비율 등 금융지표를 쉽게 설명 할 것
 - 포트폴리오 개선 방향을 구체적으로 제시할 것
 - 숫자는 입력에 있는 값만 그대로 인용할 것. 비중·지표를 새로 계산하거나 바꿔 쓰지 말 것
 - 같은 기간 벤치마크와 비교해 어떤 점이 낫고 못한지 말할 것
@@ -22,6 +22,8 @@ const SYSTEM_PROMPT = `당신은 금융회사에서 금융 전문가로 고객�
 - 화면이 마크다운을 그리지 않으므로 #, *, ** 같은 기호 없이 쓸 것. 목록은 「1.」「-」로 쓴다`
 
 const percent = (ratio: number) => `${(ratio * 100).toFixed(2)}%`
+// 소르티노·칼마는 하락·낙폭이 없으면 null이다
+const ratio = (value: number | null) => (value === null ? '계산 불가(하락 없음)' : value.toFixed(2))
 const month = (yearMonth: string) => yearMonth.replace('-', '.')
 
 // 저장 지표 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수,
@@ -56,7 +58,8 @@ export function buildAnalysisPrompt(portfolio: PortfolioDTO, context: AnalysisCo
     .map(
       (b) =>
         `- ${b.symbol}: CAGR ${percent(b.cagr)}, MDD ${percent(b.mdd)}, ` +
-        `연간 변동성 ${percent(b.volatility)}, 총 수익률 ${percent(b.totalReturn)}`,
+        `연간 변동성 ${percent(b.volatility)}, 총 수익률 ${percent(b.totalReturn)}, ` +
+        `소르티노 ${ratio(b.sortino)}, 칼마 ${ratio(b.calmar)}`,
     )
     .join('\n')
   const lookThroughText = buildLookThroughText(context.lookThrough)
@@ -76,6 +79,8 @@ CAGR(연평균 수익률): ${percent(metrics.cagr)}
 MDD(최대 낙폭): ${percent(metrics.mdd)}
 연간 변동성: ${percent(metrics.volatility)}
 샤프 비율(무위험 수익률 0 기준): ${metrics.sharpRatio.toFixed(2)}
+소르티노 비율(CAGR ÷ 하락 변동성, 무위험 수익률 0 기준): ${ratio(context.riskRatios.sortino)}
+칼마 비율(CAGR ÷ |MDD|): ${ratio(context.riskRatios.calmar)}
 총 수익률: ${metrics.totalReturn.toFixed(2)}%
 최종 금액: $${metrics.finalAmount.toFixed(2)}
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   calculateCAGR,
   calculateMaximumDrawdown,
+  calculateRiskRatios,
+  downsideDeviation,
   annualizedReturnAndRisk,
   calculateMonthlyPortfolioMetrics,
   formatPeriodMonths,
@@ -93,6 +95,32 @@ describe('calculateMonthlyPortfolioMetrics', () => {
       volatility: 0,
       sharpRatio: 0,
     })
+  })
+})
+
+describe('downsideDeviation', () => {
+  it('0 아래 달만 제곱해 전체 개월 수로 나누고 √12로 연환산한다', () => {
+    // sqrt(0.1² / 3) × √12 = 0.2
+    expect(downsideDeviation([0.1, -0.1, 0.2])).toBeCloseTo(0.2)
+  })
+
+  it('하락한 달이 없거나 수익률이 없으면 0', () => {
+    expect(downsideDeviation([0.1, 0.2])).toBe(0)
+    expect(downsideDeviation([])).toBe(0)
+  })
+})
+
+describe('calculateRiskRatios', () => {
+  it('소르티노 = CAGR ÷ 하방 편차, 칼마 = CAGR ÷ |MDD|', () => {
+    // 3개월 수익률 0.1, -0.1, 0.2222 → CAGR = 1.21^4 - 1, 하방 편차 0.2, MDD -0.1
+    const cagr = 1.21 ** 4 - 1
+    const result = calculateRiskRatios([100, 110, 99, 121])
+    expect(result.sortino).toBeCloseTo(cagr / 0.2)
+    expect(result.calmar).toBeCloseTo(cagr / 0.1)
+  })
+
+  it('하락한 달·낙폭이 없으면 둘 다 null', () => {
+    expect(calculateRiskRatios([100, 110, 121])).toEqual({ sortino: null, calmar: null })
   })
 })
 

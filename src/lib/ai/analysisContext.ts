@@ -1,6 +1,7 @@
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import type { BenchmarkData } from '#/interface/dto/benchmark'
-import { calculateMonthlyPortfolioMetrics } from '#/lib/finance/metrics'
+import type { RiskRatios } from '#/lib/finance/metrics'
+import { calculateMonthlyPortfolioMetrics, calculateRiskRatios } from '#/lib/finance/metrics'
 
 // AI 분석 프롬프트에 넣을 보조 자료. 모두 이미 있는 데이터에서 계산한다(비율은 0~1)
 
@@ -25,7 +26,7 @@ export interface Drawdown {
   recoveryMonth: string | null
 }
 
-export interface BenchmarkSummary {
+export interface BenchmarkSummary extends RiskRatios {
   symbol: string
   totalReturn: number
   cagr: number
@@ -61,6 +62,8 @@ export interface AnalysisContext {
   drawdown: Drawdown | null
   benchmarks: BenchmarkSummary[]
   lookThrough: LookThrough | null
+  // 포트폴리오의 소르티노·칼마(월별 시뮬레이션 값으로 계산)
+  riskRatios: RiskRatios
 }
 
 // Yahoo 섹터 키 → 프롬프트용 한국어(목록에 없는 키는 그대로 쓴다)
@@ -188,6 +191,6 @@ export function summarizeBenchmarks(
       .map((row) => row.cumulative_value)
     if (values.length < 2) return []
     const { totalReturn, cagr, mdd, volatility } = calculateMonthlyPortfolioMetrics(values)
-    return [{ symbol, totalReturn, cagr, mdd, volatility }]
+    return [{ symbol, totalReturn, cagr, mdd, volatility, ...calculateRiskRatios(values) }]
   })
 }

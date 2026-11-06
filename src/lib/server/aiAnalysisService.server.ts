@@ -5,6 +5,7 @@ import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
 import { lookThrough, maxDrawdown, summarizeBenchmarks, yearlyReturns } from '#/lib/ai/analysisContext'
 import { buildMonthlyPriceMap, simulateMonthlyPortfolio } from '#/lib/finance/simulation'
+import { calculateRiskRatios } from '#/lib/finance/metrics'
 import { BenchmarkService } from './benchmarkService.server'
 import { EtfService } from './etfService.server'
 import { PortfolioService } from './portfolioService.server'
@@ -104,6 +105,7 @@ export class AiAnalysisService {
       yearlyReturns: yearlyReturns(points),
       drawdown: maxDrawdown(points),
       benchmarks: summarizeBenchmarks(benchmarks, points),
+      riskRatios: calculateRiskRatios(points.map((point) => point.portfolioValue)),
       lookThrough: lookThrough(
         portfolio.assets,
         sectors.map((row) => ({ ...row, weight: Number(row.weight) })),

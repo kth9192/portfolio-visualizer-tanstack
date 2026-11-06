@@ -34,7 +34,10 @@ const context: AnalysisContext = {
     { year: '2012', return: 0.1567, months: 12 },
   ],
   drawdown: { depth: -0.243, peakMonth: '2021-12', troughMonth: '2022-09', recoveryMonth: null },
-  benchmarks: [{ symbol: 'QQQ', totalReturn: 9.1, cagr: 0.18, mdd: -0.35, volatility: 0.2 }],
+  benchmarks: [
+    { symbol: 'QQQ', totalReturn: 9.1, cagr: 0.18, mdd: -0.35, volatility: 0.2, sortino: 1.234, calmar: null },
+  ],
+  riskRatios: { sortino: 1.456, calmar: 0.426 },
   lookThrough: {
     sectors: [{ sector: '기술', weight: 0.186 }],
     holdings: [{ name: 'NVIDIA Corp', weight: 0.0428, sources: ['VTI', 'QQQ'] }],
@@ -68,7 +71,14 @@ describe('buildAnalysisPrompt', () => {
     expect(prompt).toContain('- 2011년: 1.23% (11개월)')
     expect(prompt).toContain('- 2012년: 15.67%\n')
     expect(prompt).toContain('2021.12 고점 → 2022.09 저점 (-24.30%), 기간 끝까지 고점을 회복하지 못함')
-    expect(prompt).toContain('- QQQ: CAGR 18.00%, MDD -35.00%, 연간 변동성 20.00%, 총 수익률 910.00%')
+    expect(prompt).toContain(
+      '- QQQ: CAGR 18.00%, MDD -35.00%, 연간 변동성 20.00%, 총 수익률 910.00%, 소르티노 1.23, 칼마 계산 불가(하락 없음)',
+    )
+  })
+
+  it('소르티노·칼마를 소수 둘째 자리로 넣는다', () => {
+    expect(prompt).toContain('소르티노 비율(CAGR ÷ 하락 변동성, 무위험 수익률 0 기준): 1.46')
+    expect(prompt).toContain('칼마 비율(CAGR ÷ |MDD|): 0.43')
   })
 
   it('섹터 비중·주요 보유 종목을 포트폴리오 전체 대비 퍼센트로 넣는다', () => {
