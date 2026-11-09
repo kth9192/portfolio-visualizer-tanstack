@@ -73,7 +73,7 @@
 
 - 시뮬레이션은 **월간** 데이터(`etf_prices_monthly`) 기준이다. 모든 자산에 가격이 있는 월(`getCommonMonths`)만 쓴다.
 - 리밸런싱 시점: 월간=매월, 분기=3·6·9·12월, 반기=6·12월, 연간=**1월**.
-- Sharpe는 **무위험 수익률 0** 가정(`cagr / volatility`). 같은 기준으로 Sortino = CAGR ÷ 하방 편차(0 아래 월 수익률만 제곱해 **전체** 개월 수로 나눈 제곱근 × √12), Calmar = CAGR ÷ |MDD|다(`calculateRiskRatios`). 하락한 달·낙폭이 없으면 null. 지금은 AI 분석 프롬프트에만 쓰고 저장·화면 지표에는 없다(2026-11-06).
+- Sharpe는 **무위험 수익률 0** 가정(`cagr / volatility`). 같은 기준으로 Sortino = CAGR ÷ 하방 편차(0 아래 월 수익률만 제곱해 **전체** 개월 수로 나눈 제곱근 × √12), Calmar = CAGR ÷ |MDD|다(`calculateRiskRatios`). 하락한 달·낙폭이 없으면 null. 저장하지 않고, AI 분석 프롬프트와 포트폴리오 상세 「성과 지표」 타일이 월별 시뮬레이션으로 계산한다(2026-11-09).
 - `portfolio_assets.weight`는 0~1. 저장 스키마(Zod)가 비중 합 1을 0.0001 오차로 검증한다.
 - 시뮬레이션·지표는 `src/lib/finance/` 한 벌을 백테스트·상세·Home이 함께 쓴다. 규칙은 사용자 결정이다(2026-10-22): 소수 주·현금 0, 변동성은 월 수익률 표본 표준편차 × √12, CAGR은 실제 개월 수 기준. 경위는 `done.md` 「lib 정리·데이터 결함 수정」.
 - 저장 지표 단위: `totalReturn`은 퍼센트, `cagr`·`mdd`·`volatility`는 비율, `sharpRatio`는 배수다.
@@ -110,6 +110,7 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - **상승/하락 색은 미국식**: 상승 `text-green-700`, 하락 `text-red-700`, 보합 `text-muted-foreground`(흰 카드에서 4.5:1 이상, 계산값). `text-green-600`·`text-destructive`는 대비 미달이라 방향 표기에 쓰지 않는다. 새 토큰 없음(`decisions.md` 2026-10-19).
 - **등급 표시는 의미색을 쓰지 않는다**: 위험도 같은 등급에는 green/red/`destructive`를 쓰지 않고, 중립 outline 배지와 모양(점 게이지)으로 단계를 나타낸다(`decisions.md` 2026-10-20).
 - **안내 상자**: 새 Alert 컴포넌트 없이 `div role="note"` + `bg-muted rounded-lg px-4 py-3 text-sm text-foreground` + lucide `Info`(`size-4`, `aria-hidden`)를 쓴다(게스트 안내 `src/components/guestNotice.tsx`).
+- **부가 설명은 제목 옆 ⓘ Popover**(`src/components/sectionTitle.tsx`): 계산 기준·자료 출처·근사치 안내는 본문에 늘어놓지 않는다(사용자 피드백 2026-11-09, 「정보가 과도하게 집약된 느낌」). hover 툴팁이 아니라 Popover인 이유: 2026-10-28 백테스트 지표의 ⓘ 툴팁을 휴대폰 터치에서 볼 수 없어 뺐다(backtesting 결정 10·11). 지표 타일의 설명 한 줄은 그 결정대로 늘 보인다. 지금은 포트폴리오 상세의 성과 지표·낙폭·연·월 수익률·구성 카드에만 있다.
 - **비중 표기**: `60%`·`12.5%`(소수 최대 1자리, 부호 없음). 정본은 `src/components/home/portfolioPresetsModel.ts`의 `formatWeightPercent`와 그 테스트다.
 - **금액·퍼센트 표기**: `$1,234.50` / `+$7.82` / `-$0.01` / `$0.00` / `+1.21%`. 반올림해 0이면 부호 없음. 시가총액처럼 큰 금액은 `$4.85T`·`$419.89B`로 줄인다. 규칙의 정본은 `src/lib/utils.ts`의 `formatUsd`·`formatSignedUsd`·`formatSignedPercent`·`formatUsdCompact`와 그 테스트다.
 - **인라인 스타일 금지**(`style={{}}`). 예외는 JS 런타임 값(ApexCharts 옵션 등) — 가능하면 `getComputedStyle()`로 CSS 변수와 연동.
@@ -125,7 +126,7 @@ Revolut 디자인을 기조로 2026-05~06에 적용했다(경위는 `done.md`). 
 - 어두운 영역(사이드바) 포커스는 `focus-visible:ring-2 ring-sidebar-foreground`(흰색)를 쓴다. 로딩 표시는 `role="status"` + sr-only + `animate-pulse motion-reduce:animate-none`, 스피너는 회전을 유지한다(`decisions.md` 2026-10-21 L-1).
 - 차트: light 유지. 툴팁 `bg-card border border-border rounded-lg`(shadow 없음), grid `#e2e2e7`.
   - 차트 팔레트: `src/lib/resource.ts`의 `chart-1`~`chart-10`(브랜드 톤, 2026-11-03). `chart-1`은 앱 기본 파랑(`--primary` #494fdf)이며 「내 포트폴리오」 전용이라 종목 버블에는 쓰지 않는다. 비중 파이는 1번부터 순서대로, 종목 버블은 2번부터 쓴다. 초록·빨강(`chart-7`·`chart-8`)은 종목이 7개 이상일 때만 나온다. `styles.css`의 `--chart-1`~`--chart-10`(Tailwind `bg-chart-N`·`fill-chart-N`)이 같은 값이다. 차트 라이브러리는 `twColor`, 클래스를 쓸 수 있는 곳(추천 포트폴리오 비중 막대·칩 색점)은 토큰을 쓴다. 두 값이 같은지는 `portfolioPresetsModel.test.ts`가 확인한다. 색은 종목이 아니라 비중 순서로 정한다(파이와 같음). 그래서 같은 종목도 포트폴리오마다 색이 다를 수 있고, 프리셋 데이터는 비중 큰 순으로 적는다.
-  - 비교 차트 계열: 벤치마크는 무채색 점선(VTI `chart-10` 슬레이트 대시, QQQ `gray-800` 점; 2026-11-03 남색·자홍에서 변경), 포트폴리오·프리셋은 `chart-1`~`chart-6` 실선. red/green 계열 금지(의미색). 색·선 모양은 시리즈 순서가 아니라 키로 매핑한다(정본: `src/components/home/benchmarkChartModel.ts`). 툴팁 값 글자는 `text-foreground`이고 시리즈 색은 선·견본에만 쓴다.
+  - 비교 차트 계열: 벤치마크는 무채색 점선(VTI `chart-10` 슬레이트 대시, QQQ `gray-800` 점; 2026-11-03 남색·자홍에서 변경), 포트폴리오·프리셋은 `chart-1`~`chart-6` 실선. red/green 계열 금지(의미색). 색·선 모양은 시리즈 순서가 아니라 키로 매핑한다(정본: `src/components/home/benchmarkChartModel.ts`). 툴팁 값 글자는 `text-foreground`이고 시리즈 색은 선·견본에만 쓴다. 차트 아래 「표로 보기」 표는 수익률 열만 방향색(상승 green-700·하락 red-700)을 쓴다 — 누적 수익률 표의 최종 누적 수익률, 리스크-수익률 표의 연환산 수익률. 성과 지표 타일(누적 수익률·CAGR)과 같은 규칙이고, 변동성은 위험 크기라 색을 쓰지 않으며, 툴팁은 그대로 둔다(사용자 결정 2026-11-09). 두 표의 테두리 상자·흐린 머리글은 `src/components/tableStyles.ts`.
   - 접근성은 `role="img"` 래퍼 대신 `chart.accessibility.description`을 쓴다(ApexCharts 5가 SVG에 `role="application"`·범례 버튼·키보드 이동을 넣는데 `role="img"`가 이를 가린다).
   - ApexCharts 5.11의 `series[].hidden`은 범례만 흐리게 하고 선은 그렸다(2026-10-20 관측). 기본 숨김은 `chart.events.mounted`에서 `hideSeries`로 한다.
   - `tooltip.custom` HTML은 Apex 기본 툴팁 상자(`.apexcharts-tooltip`, 각진 배경) 안에 들어간다. 그대로 두면 `rounded-lg` 모서리 밖으로 검은 배경이 비친다(2026-10-29 백테스트 파이에서 관측). 차트를 감싼 요소에 그 상자의 배경·테두리·그림자를 지우는 클래스를 붙인다. 정본은 `src/components/backtesting/backtestingChartModel.ts`의 `APEX_TOOLTIP_RESET_CLASS`이고, Home `benchmarkCharts`의 `CHART_AREA_CLASS`도 같은 처리를 한다.

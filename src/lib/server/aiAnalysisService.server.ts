@@ -3,7 +3,8 @@ import { analyzePortfolioStream } from '#/lib/ai/portfolioAgent'
 import { GEMINI_MODEL } from '#/lib/ai/gemini'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
-import { lookThrough, maxDrawdown, summarizeBenchmarks, yearlyReturns } from '#/lib/ai/analysisContext'
+import { summarizeBenchmarks } from '#/lib/ai/analysisContext'
+import { lookThrough, maxDrawdown, yearlyReturns } from '#/lib/finance/analysis'
 import { buildMonthlyPriceMap, simulateMonthlyPortfolio } from '#/lib/finance/simulation'
 import { calculateRiskRatios } from '#/lib/finance/metrics'
 import { BenchmarkService } from './benchmarkService.server'
@@ -135,21 +136,14 @@ export class AiAnalysisService {
   private async buildContext(portfolio: PortfolioDTO): Promise<AnalysisContext> {
     const symbols = portfolio.assets.map((asset) => asset.symbol)
     const { startDate, endDate, rebalanceFrequency } = portfolio.setting
-    const [prices, benchmarks, infos, sectors, holdings] = await Promise.all([
+    const [prices, benchmarks, infos, composition] = await Promise.all([
       this.etfs.getEtfHistoryMonth(symbols, startDate, endDate),
       this.benchmarks.getBenchmarkForPeriod(BENCHMARK_SYMBOLS, startDate, endDate),
       prisma.etf_infos.findMany({
         where: { symbol: { in: symbols } },
         select: { symbol: true, long_name: true, short_name: true, category: true },
       }),
-      prisma.etf_sector_weights.findMany({
-        where: { symbol: { in: symbols } },
-        select: { symbol: true, sector: true, weight: true },
-      }),
-      prisma.etf_holdings.findMany({
-        where: { symbol: { in: symbols } },
-        select: { symbol: true, name: true, weight: true },
-      }),
+      this.etfs.getComposition(symbols),
     ])
     const points = simulateMonthlyPortfolio({
       priceMap: buildMonthlyPriceMap(prices),
@@ -167,11 +161,7 @@ export class AiAnalysisService {
       drawdown: maxDrawdown(points),
       benchmarks: summarizeBenchmarks(benchmarks, points),
       riskRatios: calculateRiskRatios(points.map((point) => point.portfolioValue)),
-      lookThrough: lookThrough(
-        portfolio.assets,
-        sectors.map((row) => ({ ...row, weight: Number(row.weight) })),
-        holdings.map((row) => ({ ...row, weight: Number(row.weight) })),
-      ),
+      lookThrough: lookThrough(portfolio.assets, composition.sectors, composition.holdings),
     }
   }
 }

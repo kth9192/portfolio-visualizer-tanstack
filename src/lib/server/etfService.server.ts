@@ -14,6 +14,7 @@ import {
   createEtfSector,
 } from '#/interface/dto/etf'
 import { prisma } from '#/lib/prisma'
+import type { HoldingRow, SectorRow } from '#/lib/finance/analysis'
 
 export class EtfService {
   private prisma: PrismaClient
@@ -167,6 +168,26 @@ export class EtfService {
     } catch (error) {
       console.error('ETF 히스토리 조회 실패:', error)
       throw error
+    }
+  }
+
+  // 지정한 종목의 섹터 비중·상위 보유 종목(현재 구성). 상세 화면과 AI 분석이 같이 쓴다
+  async getComposition(
+    symbols: string[],
+  ): Promise<{ sectors: SectorRow[]; holdings: HoldingRow[] }> {
+    const [sectors, holdings] = await Promise.all([
+      this.prisma.etf_sector_weights.findMany({
+        where: { symbol: { in: symbols } },
+        select: { symbol: true, sector: true, weight: true },
+      }),
+      this.prisma.etf_holdings.findMany({
+        where: { symbol: { in: symbols } },
+        select: { symbol: true, name: true, weight: true },
+      }),
+    ])
+    return {
+      sectors: sectors.map((row) => ({ ...row, weight: Number(row.weight) })),
+      holdings: holdings.map((row) => ({ ...row, weight: Number(row.weight) })),
     }
   }
 }

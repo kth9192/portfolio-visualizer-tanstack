@@ -195,7 +195,11 @@ const SWATCH_CLASS: Record<SwatchShape, string> = {
   solid: 'border-solid',
 }
 
-export const buildTooltipHtml = (monthMs: number, rows: TooltipRow[]) => {
+export const buildTooltipHtml = (
+  monthMs: number,
+  rows: TooltipRow[],
+  caption = '누적 수익률 · 각 선의 첫 달 대비',
+) => {
   const items = rows
     .map((row) => {
       const name =
@@ -206,7 +210,7 @@ export const buildTooltipHtml = (monthMs: number, rows: TooltipRow[]) => {
     })
     .join('')
 
-  return `<div class="font-sans min-w-48 max-w-72 rounded-lg border border-border bg-card p-3 text-sm text-foreground"><div class="font-semibold">${formatUtcMonth(monthMs)}</div><div class="mb-2 text-xs text-muted-foreground">누적 수익률 · 각 선의 첫 달 대비</div><ul class="flex flex-col gap-1">${items}</ul></div>`
+  return `<div class="font-sans min-w-48 max-w-72 rounded-lg border border-border bg-card p-3 text-sm text-foreground"><div class="font-semibold">${formatUtcMonth(monthMs)}</div><div class="mb-2 text-xs text-muted-foreground">${escapeHtml(caption)}</div><ul class="flex flex-col gap-1">${items}</ul></div>`
 }
 
 // chart.accessibility.description. 계열이 없으면 설정하지 않는다

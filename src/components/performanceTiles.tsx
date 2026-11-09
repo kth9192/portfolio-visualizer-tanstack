@@ -1,4 +1,5 @@
 import { DIRECTION_TEXT_CLASS, directionOf } from '#/lib/utils'
+import type { RiskRatios } from '#/lib/finance/metrics'
 import { twMerge } from 'tailwind-merge'
 
 // 성과 지표 6타일. 백테스트 결과와 포트폴리오 상세가 같은 이름·순서·설명을 쓴다
@@ -20,7 +21,7 @@ export interface PerformanceTexts {
   sharpe: string
 }
 
-function MetricTile({
+export function MetricTile({
   name,
   description,
   value,
@@ -42,10 +43,25 @@ function MetricTile({
   )
 }
 
-function PerformanceTiles({ texts }: { texts: PerformanceTexts }) {
+const formatRatio = (value: number | null) =>
+  value === null ? '—' : formatSharpe(value)
+
+// riskRatios를 주면(포트폴리오 상세) Sortino·Calmar를 더해 8개(4열×2행)로 보인다.
+// null은 아직 계산 전이거나 계산할 수 없음(docs/design/portfolio-analysis.md A-1)
+function PerformanceTiles({
+  texts,
+  riskRatios,
+}: {
+  texts: PerformanceTexts
+  riskRatios?: RiskRatios | null
+}) {
+  const withRatios = riskRatios !== undefined
   return (
     // 6개(3열×2행). 시작 금액은 최종 금액의 부제(결정 11)
-    <dl className="grid grid-cols-2 md:grid-cols-3 gap-4">
+    // 8개는 카드 폭으로 나눈다(사이드바가 펼쳐진 768~1024px에서 4열은 좁다). 좁으면 2열×4행, 넓으면 4열×2행
+    <dl
+      className={`grid grid-cols-2 gap-4 ${withRatios ? '@3xl:grid-cols-4' : 'md:grid-cols-3'}`}
+    >
       <MetricTile
         name="누적 수익률"
         description="시작 금액 대비 마지막 달까지의 수익률"
@@ -80,6 +96,20 @@ function PerformanceTiles({ texts }: { texts: PerformanceTexts }) {
         description="CAGR ÷ 변동성 (무위험 수익률 0 기준)"
         value={texts.sharpe}
       />
+      {withRatios && (
+        <>
+          <MetricTile
+            name="Sortino 비율"
+            description="하락한 달의 흔들림만 위험으로 본 수익률"
+            value={formatRatio(riskRatios?.sortino ?? null)}
+          />
+          <MetricTile
+            name="Calmar 비율"
+            description="CAGR ÷ 최대 낙폭"
+            value={formatRatio(riskRatios?.calmar ?? null)}
+          />
+        </>
+      )}
     </dl>
   )
 }

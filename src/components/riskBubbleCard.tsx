@@ -6,7 +6,7 @@ import { readCssColor } from '#/components/home/benchmarkChartModel'
 import { APEX_TOOLTIP_RESET_CLASS } from '#/components/backtesting/backtestingChartModel'
 import { assetMonthlyReturns, buildMonthlyPriceMap } from '#/lib/finance/simulation'
 import { twColor } from '#/lib/resource'
-import { formatSignedPercent } from '#/lib/utils'
+import { DIRECTION_TEXT_CLASS, directionOf, formatSignedPercent } from '#/lib/utils'
 import { useMemo } from 'react'
 import type { ApexOptions } from 'apexcharts'
 import { ChevronDown } from 'lucide-react'
@@ -14,6 +14,7 @@ import BubbleChart from './chart/bubbleChart'
 import { Button } from './ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
+import { CHART_TABLE_BOX_CLASS, CHART_TABLE_HEAD_CLASS } from './tableStyles'
 import {
   buildAxisRange,
   buildBubbleDescription,
@@ -171,13 +172,15 @@ function RiskBubbleCard({
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <Table>
+            <Table containerProps={{ className: CHART_TABLE_BOX_CLASS }}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>종목</TableHead>
-                  <TableHead className="text-right">비중</TableHead>
-                  <TableHead className="text-right">연환산 수익률</TableHead>
-                  <TableHead className="text-right">변동성</TableHead>
+                  <TableHead className={CHART_TABLE_HEAD_CLASS}>종목</TableHead>
+                  <TableHead className={`text-right ${CHART_TABLE_HEAD_CLASS}`}>비중</TableHead>
+                  <TableHead className={`text-right ${CHART_TABLE_HEAD_CLASS}`}>
+                    연환산 수익률
+                  </TableHead>
+                  <TableHead className={`text-right ${CHART_TABLE_HEAD_CLASS}`}>변동성</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -189,7 +192,10 @@ function RiskBubbleCard({
                     <TableCell className="text-right tabular-nums">
                       {point.isPortfolio ? '-' : formatWeightPercent(point.weight)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    {/* 수익률만 방향색. 변동성은 위험 크기라 MDD·샤프처럼 색을 쓰지 않는다 */}
+                    <TableCell
+                      className={`text-right tabular-nums ${DIRECTION_TEXT_CLASS[directionOf(formatSignedPercent(point.annualizedReturn))]}`}
+                    >
                       {formatSignedPercent(point.annualizedReturn)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">

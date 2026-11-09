@@ -16,10 +16,15 @@ import {
   portfolioDisplayName,
 } from '#/components/home/portfolioListModel'
 import PerformanceTiles from '#/components/performanceTiles'
+import SectionTitle from '#/components/sectionTitle'
+import { calculateRiskRatios } from '#/lib/finance/metrics'
 import PortfolioAssetChips from '#/components/portfolio/portfolioAssetChips'
 import { savedMetricsDisplay } from '#/components/portfolio/portfolioDetailModel'
 import RiskBubbleCard from '#/components/riskBubbleCard'
 import AiAnalysisSection from '#/components/portfolio/aiAnalysisSection'
+import DrawdownCard from '#/components/portfolio/drawdownCard'
+import LookThroughCard from '#/components/portfolio/lookThroughCard'
+import ReturnsTable from '#/components/portfolio/returnsTable'
 import { Button } from '#/components/ui/button'
 import {
   RebalanceFrequency,
@@ -157,6 +162,14 @@ function RouteComponent() {
     ].filter((item) => item.data.length > 0)
   }, [benchmarks, portfolioData, simulation])
   const options = useMemo(() => buildResultChartOptions(series), [series])
+  // 저장하지 않는 지표라 차트와 같은 시뮬레이션으로 계산한다. 계산 전·불가면 null
+  const riskRatios = useMemo(
+    () =>
+      simulation.length >= 2
+        ? calculateRiskRatios(simulation.map((point) => point.portfolioValue))
+        : null,
+    [simulation],
+  )
   const apexSeries = useMemo(
     () => series.map((item) => ({ name: item.name, data: item.data })),
     [series],
@@ -285,14 +298,26 @@ function RouteComponent() {
         </div>
 
         <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-medium tracking-tight">성과 지표</h2>
+          <SectionTitle
+            title="성과 지표"
+            info={
+              <>
+                <p>저장할 때 계산한 값입니다.</p>
+                <p className="text-muted-foreground">
+                  Sortino·Calmar 비율은 저장하지 않아서, 아래 차트와 같은 가격 데이터로 그때그때 계산합니다.
+                </p>
+              </>
+            }
+          />
           {saved.notComputed && (
             <p role="note" className="text-sm text-muted-foreground">
               이 포트폴리오는 지표 일부가 저장되지 않았습니다. 수정에서 다시 실행해
               저장하면 채워집니다.
             </p>
           )}
-          <PerformanceTiles texts={metricTexts} />
+          <div className="@container">
+            <PerformanceTiles texts={metricTexts} riskRatios={riskRatios} />
+          </div>
         </section>
 
         <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
@@ -351,6 +376,10 @@ function RouteComponent() {
           )}
         </section>
 
+        <DrawdownCard points={simulation} series={series} status={chartStatus} />
+
+        <ReturnsTable points={simulation} status={chartStatus} />
+
         <RiskBubbleCard
           portfolioData={portfolioData}
           monthlyPortfolioData={monthlyPortfolioData ?? []}
@@ -366,6 +395,8 @@ function RouteComponent() {
           status={chartStatus}
           onRetry={() => refetchMonthly()}
         />
+
+        <LookThroughCard assets={portfolioData.assets} />
 
         <AiAnalysisSection portfolioId={id} />
       </div>
