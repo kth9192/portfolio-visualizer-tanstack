@@ -106,7 +106,7 @@
 2. **데이터**: 종목 목록 → 섹터·보유 종목을 돌려주는 서버 함수와 query 훅을 만든다(`etfService`, `functions/etf.ts`, `hooks/query`).
 3. **컴포넌트**: `src/components/portfolio/drawdownCard.tsx`, `returnsTable.tsx`, `lookThroughCard.tsx`(필요하면 각 `*Model.ts`).
 4. **연결**: `src/routes/_authenticated/portfolio/$id.tsx`에서 순서대로 배치한다.
-5. (결정 3이 (a)일 때) 쓰지 않는 `src/components/chart/heatMapChart.tsx`는 그대로 둔다. 지울지는 따로 정한다.
+5. (결정 3이 (a)일 때) 쓰지 않는 `heatMapChart.tsx`는 이후 삭제했다(2026-11-09).
 
 ## 4. 사용자 결정이 필요한 지점
 

@@ -11,6 +11,7 @@ import { useMemo } from 'react'
 import type { ApexOptions } from 'apexcharts'
 import { ChevronDown } from 'lucide-react'
 import BubbleChart from './chart/bubbleChart'
+import SectionTitle from './sectionTitle'
 import { Button } from './ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
@@ -116,13 +117,17 @@ function RiskBubbleCard({
 
   return (
     <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium tracking-tight">리스크-수익률</h2>
-        <p className="text-sm text-muted-foreground">
-          {periodText ? `${periodText} 월별 수익률 기준 · ` : ''}가로: 변동성(연간), 세로:
-          연환산 수익률(CAGR) · 버블 크기: 비중이 클수록 큼
-        </p>
-      </div>
+      <SectionTitle
+        title="리스크-수익률"
+        info={
+          <>
+            <p>가로는 변동성(연간), 세로는 연환산 수익률(CAGR)입니다. 버블이 클수록 비중이 큽니다.</p>
+            {periodText && (
+              <p className="text-muted-foreground">{periodText} 월별 수익률 기준입니다.</p>
+            )}
+          </>
+        }
+      />
 
       <div className={`${AREA_CLASS} ${APEX_TOOLTIP_RESET_CLASS}`}>
         {status === 'loading' ? (
