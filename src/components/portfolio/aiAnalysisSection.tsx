@@ -8,7 +8,8 @@ import { useState } from 'react'
 
 type RunStatus = 'idle' | 'streaming' | 'error'
 
-// 상세 화면의 AI 분석. 버튼을 눌렀을 때만 실행하고, 서버가 끝까지 받은 결과를 저장해 다음에 다시 보여 준다
+// 상세 화면의 AI 분석. 버튼을 눌렀을 때만 실행하고, 서버가 끝까지 받은 결과를 저장해 다음에 다시 보여 준다.
+// 포트폴리오당 한 번만 분석한다(서버가 막는다). 수정하면 분석이 지워져 다시 받을 수 있다
 function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
   const queryClient = useQueryClient()
   const queryKey = queryKeys.portfolios.analysis(portfolioId)
@@ -38,7 +39,9 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
       setStatus('idle')
     } catch (error) {
       console.error(error)
-      setStatus('error')
+      // 다른 탭에서 이미 분석을 마쳐 거절됐을 수 있다. 저장본이 있으면 그것을 보여 준다
+      await queryClient.invalidateQueries({ queryKey })
+      setStatus(queryClient.getQueryData(queryKey) ? 'idle' : 'error')
     }
   }
 
@@ -58,16 +61,17 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
             {saved.data && !streaming && ` ${format(saved.data.updatedAt, 'yyyy.MM.dd')} 분석`}
           </p>
         </div>
-        <Button
-          type="button"
-          variant={saved.data ? 'outline' : 'default'}
-          size="sm"
-          className="shrink-0"
-          disabled={streaming || saved.isLoading}
-          onClick={run}
-        >
-          {streaming ? '분석 중…' : saved.data ? '다시 분석' : 'AI 분석 받기'}
-        </Button>
+        {!saved.data && (
+          <Button
+            type="button"
+            size="sm"
+            className="shrink-0"
+            disabled={streaming || saved.isLoading}
+            onClick={run}
+          >
+            {streaming ? '분석 중…' : 'AI 분석 받기'}
+          </Button>
+        )}
       </div>
 
       {saved.isLoading ? (
@@ -123,6 +127,7 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
       >
         <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         투자 권유가 아닌 참고용 정보입니다. AI는 틀린 내용을 말할 수 있습니다.
+        {saved.data && !streaming && ' 분석은 포트폴리오를 수정하면 다시 받을 수 있습니다.'}
       </p>
     </section>
   )
