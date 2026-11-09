@@ -27,6 +27,8 @@ function SectionTitle({ title, info }: { title: string; info?: ReactNode }) {
           </PopoverTrigger>
           <PopoverContent
             align="start"
+            // 기본값 0이면 375px 화면에서 팝오버가 오른쪽 끝에 붙는다
+            collisionPadding={16}
             className="flex flex-col gap-2 rounded-lg text-sm text-foreground shadow-none"
           >
             {info}
