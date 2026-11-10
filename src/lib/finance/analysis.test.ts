@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import {
+  dividendIncome,
   drawdownSeries,
   lookThrough,
   maxDrawdown,
   monthlyReturnRows,
+  rollingStats,
   yearlyReturns,
 } from './analysis'
 
@@ -169,5 +171,97 @@ describe('monthlyReturnRows', () => {
 
   it('빈 입력은 빈 표', () => {
     expect(monthlyReturnRows([])).toEqual([])
+  })
+})
+
+describe('rollingStats', () => {
+  it('창이 찬 달부터 연환산 수익률과 변동성을 낸다', () => {
+    // 매달 1%씩 오르면 12개월 수익률 1.01^12-1, 변동성 0
+    const values = Array.from({ length: 14 }, (_, i) => 100 * 1.01 ** i)
+    const rolling = rollingStats(values, 12)
+    expect(rolling.map((point) => point.index)).toEqual([12, 13])
+    expect(rolling[0].return).toBeCloseTo(1.01 ** 12 - 1, 10)
+    expect(rolling[0].volatility).toBeCloseTo(0, 10)
+  })
+
+  it('36개월 창은 3년으로 나눠 연환산한다', () => {
+    const values = Array.from({ length: 37 }, (_, i) =>
+      i === 36 ? 133.1 : 100,
+    )
+    expect(rollingStats(values, 36)[0].return).toBeCloseTo(0.1, 10)
+  })
+
+  it('값이 창보다 적으면 비어 있다', () => {
+    expect(rollingStats([1, 2, 3], 12)).toEqual([])
+  })
+})
+
+describe('dividendIncome', () => {
+  const point = (
+    yearMonth: string,
+    portfolioValue: number,
+    holdingValues: Record<string, number>,
+  ) =>
+    ({
+      yearMonth,
+      portfolioValue,
+      holdingValues,
+    }) as PortfolioSimulationMonthData
+  const row = (symbol: string, ym: string, close: number, dividend = 0) => ({
+    symbol,
+    year_month: ym,
+    close,
+    dividend,
+  })
+
+  it('전달 보유 금액 × 주당 배당 ÷ 전달 종가를 더하고, 첫 달은 세지 않는다', () => {
+    const sims = [
+      point('2023-12', 1000, { A: 600, B: 400 }),
+      point('2024-01', 1000, { A: 600, B: 400 }),
+      point('2024-02', 1100, { A: 700, B: 400 }),
+    ]
+    const rows = [
+      row('A', '2023-12', 100, 5), // 매수 달 배당은 세지 않는다
+      row('B', '2023-12', 50),
+      row('A', '2024-01', 100, 1), // 600 × 1/100 = 6
+      row('B', '2024-01', 40, 0.5), // 400 × 0.5/50 = 4
+      row('A', '2024-02', 100),
+      row('B', '2024-02', 40, 0.4), // 400 × 0.4/40 = 4
+    ]
+    expect(dividendIncome(sims, rows)).toEqual({
+      years: [{ year: '2024', amount: 14, yield: 0.014, months: 2 }],
+      trailing: null,
+    })
+  })
+
+  it('연도별 기준 가치는 직전 해 마지막 달 가치, 최근 12개월은 마지막 달 가치로 나눈다', () => {
+    const months = [
+      '2023-12',
+      ...Array.from(
+        { length: 12 },
+        (_, i) => `2024-${String(i + 1).padStart(2, '0')}`,
+      ),
+      '2025-01',
+    ]
+    const sims = months.map((ym, i) =>
+      point(ym, i < 13 ? 1000 : 2000, { A: 1000 }),
+    )
+    // 매달 주당 1, 종가 100 → 달마다 1000 × 1/100 = 10
+    const rows = months.map((ym) => row('A', ym, 100, 1))
+    const result = dividendIncome(sims, rows)
+    expect(result.years).toEqual([
+      { year: '2024', amount: 120, yield: 0.12, months: 12 },
+      // 2025 기준 가치는 2024-12 가치 1000
+      { year: '2025', amount: 10, yield: 0.01, months: 1 },
+    ])
+    // 마지막 12개월(2024-02~2025-01) 120 ÷ 마지막 가치 2000
+    expect(result.trailing).toEqual({ amount: 120, yield: 0.06 })
+  })
+
+  it('보유 금액이 없으면 0', () => {
+    const sims = [point('2024-01', 1000, {}), point('2024-02', 1000, {})]
+    expect(dividendIncome(sims, []).years).toEqual([
+      { year: '2024', amount: 0, yield: 0, months: 1 },
+    ])
   })
 })

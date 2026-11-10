@@ -8,8 +8,8 @@ interface LineChartProps {
   options: ApexOptions
   series: ApexOptions['series']
   containerClass?: string
-  // 낙폭 차트는 영역(area)을 쓴다
-  type?: 'line' | 'area'
+  // 낙폭 차트는 영역(area), 연도별 배당률은 막대(bar)를 쓴다
+  type?: 'line' | 'area' | 'bar'
 }
 
 function LineChart({

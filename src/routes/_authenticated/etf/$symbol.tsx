@@ -20,7 +20,9 @@ import {
 } from '#/components/etf/etfDetailModel'
 import { formatPeriod } from '#/components/home/benchmarkChartModel'
 import PerformanceTiles from '#/components/performanceTiles'
+import DividendCard from '#/components/portfolio/dividendCard'
 import LookThroughCard from '#/components/portfolio/lookThroughCard'
+import RollingCard from '#/components/portfolio/rollingCard'
 import SectionTitle from '#/components/sectionTitle'
 import { Button } from '#/components/ui/button'
 import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
@@ -336,6 +338,18 @@ function RouteComponent() {
             />
           )}
         </section>
+
+        <RollingCard
+          series={series}
+          months={Math.max(simulation.length - 1, 0)}
+          status={chartStatus}
+        />
+
+        <DividendCard
+          points={simulation}
+          prices={monthly.data ?? []}
+          status={chartStatus}
+        />
 
         <LookThroughCard
           assets={assets}

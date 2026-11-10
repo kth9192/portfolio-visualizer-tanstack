@@ -22,7 +22,9 @@ import PortfolioAssetChips from '#/components/portfolio/portfolioAssetChips'
 import { savedMetricsDisplay } from '#/components/portfolio/portfolioDetailModel'
 import RiskBubbleCard from '#/components/riskBubbleCard'
 import AiAnalysisSection from '#/components/portfolio/aiAnalysisSection'
+import DividendCard from '#/components/portfolio/dividendCard'
 import DrawdownCard from '#/components/portfolio/drawdownCard'
+import RollingCard from '#/components/portfolio/rollingCard'
 import LookThroughCard from '#/components/portfolio/lookThroughCard'
 import ReturnsTable from '#/components/portfolio/returnsTable'
 import { Button } from '#/components/ui/button'
@@ -380,6 +382,12 @@ function RouteComponent() {
 
         <ReturnsTable points={simulation} status={chartStatus} />
 
+        <RollingCard
+          series={series}
+          months={Math.max(simulation.length - 1, 0)}
+          status={chartStatus}
+        />
+
         <RiskBubbleCard
           portfolioData={portfolioData}
           monthlyPortfolioData={monthlyPortfolioData ?? []}
@@ -394,6 +402,12 @@ function RouteComponent() {
           periodText={period}
           status={chartStatus}
           onRetry={() => refetchMonthly()}
+        />
+
+        <DividendCard
+          points={simulation}
+          prices={monthlyPortfolioData ?? []}
+          status={chartStatus}
         />
 
         <LookThroughCard assets={portfolioData.assets} />

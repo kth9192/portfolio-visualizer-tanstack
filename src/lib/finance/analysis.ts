@@ -1,4 +1,5 @@
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
+import { MONTHS_PER_YEAR, periodReturns, sampleStdDev } from './metrics'
 
 // 월별 시뮬레이션 결과에서 뽑는 분석 자료(포트폴리오 상세 화면·AI 분석 프롬프트가 같이 쓴다). 비율은 0~1
 
@@ -193,4 +194,108 @@ export function monthlyReturnRows(
     rows.set(year, row)
   })
   return [...rows.values()].sort((a, b) => b.year.localeCompare(a.year))
+}
+
+export interface RollingPoint {
+  // values의 위치(창이 끝나는 달)
+  index: number
+  // 창 안의 연환산 수익률
+  return: number
+  // 창 안의 월 수익률 표본 표준편차 × √12
+  volatility: number
+}
+
+// 직전 window개월 롤링 지표. values는 월말 가치(첫 값 = 시작 달)라 창 하나에 값 window+1개가 든다.
+// 창이 차기 전 달은 내지 않는다. 수익률은 지표 타일의 CAGR·변동성과 같은 규칙(실제 개월 수로 연환산)
+export function rollingStats(values: number[], window: number): RollingPoint[] {
+  const result: RollingPoint[] = []
+  for (let end = window; end < values.length; end++) {
+    const start = values[end - window]
+    if (!(start > 0)) continue
+    const slice = values.slice(end - window, end + 1)
+    result.push({
+      index: end,
+      return: (values[end] / start) ** (MONTHS_PER_YEAR / window) - 1,
+      volatility:
+        sampleStdDev(periodReturns(slice)) * Math.sqrt(MONTHS_PER_YEAR),
+    })
+  }
+  return result
+}
+
+export interface DividendPriceRow {
+  symbol: string
+  year_month: string
+  // 종가(수정 종가 아님). 주당 배당을 배당률로 바꾸는 기준
+  close: number
+  // 주당 배당. 배당이 없는 달은 0(DB에 NULL은 없다, 2026-11-10 조회). 없으면 0으로 본다
+  dividend?: number
+}
+
+export interface DividendYear {
+  year: string
+  // 그해 받은 배당($)
+  amount: number
+  // amount ÷ 그해 시작 가치(직전 해 마지막 달 포트폴리오 가치, 첫 해는 시작 금액)
+  yield: number
+  // 그해 센 달 수(첫 해·마지막 해는 12보다 적을 수 있다)
+  months: number
+}
+
+export interface DividendIncome {
+  years: DividendYear[]
+  // 마지막 12개월 배당($)과 그것 ÷ 마지막 달 가치. 센 달이 12개월 미만이면 null
+  trailing: { amount: number; yield: number } | null
+}
+
+// 시뮬레이션 안에서 받은 배당 금액. 달 m의 배당 = 종목마다 (전달 말 보유 금액 × 그달 주당 배당 ÷ 전달 종가).
+// 보유 금액은 리밸런싱 뒤 값이라 비중 변화가 반영된다. 첫 달은 매수한 달이라 세지 않는다(연·월 수익률 표와 같다).
+// 가격이 수정 종가(배당 재투자)라 이 금액은 「받아서 다시 투자한 배당」이다. 지급 월 기준이라 배당락일과 몇 주 어긋날 수 있다
+export function dividendIncome(
+  points: PortfolioSimulationMonthData[],
+  rows: DividendPriceRow[],
+): DividendIncome {
+  const byKey = new Map(
+    rows.map((row) => [`${row.symbol}|${row.year_month}`, row]),
+  )
+  const monthly = points.slice(1).map((point, i) => {
+    const prev = points[i]
+    let amount = 0
+    for (const [symbol, value] of Object.entries(prev.holdingValues ?? {})) {
+      const close = byKey.get(`${symbol}|${prev.yearMonth}`)?.close ?? 0
+      const dividend = byKey.get(`${symbol}|${point.yearMonth}`)?.dividend ?? 0
+      if (close > 0) amount += (value * dividend) / close
+    }
+    return { yearMonth: point.yearMonth, amount }
+  })
+
+  const years: DividendYear[] = []
+  let base = points[0]?.portfolioValue ?? 0
+  monthly.forEach((month, i) => {
+    const year = month.yearMonth.slice(0, 4)
+    let entry = years.at(-1)
+    if (entry?.year !== year) {
+      entry = { year, amount: 0, yield: 0, months: 0 }
+      years.push(entry)
+    }
+    entry.amount += month.amount
+    entry.months += 1
+    entry.yield = base > 0 ? entry.amount / base : 0
+    // 그해 마지막 달이면 다음 해의 기준 가치로 넘긴다(points는 monthly보다 하나 앞선다)
+    if (monthly[i + 1]?.yearMonth.slice(0, 4) !== year)
+      base = points[i + 1].portfolioValue
+  })
+
+  const last = points.at(-1)
+  const trailing =
+    monthly.length >= MONTHS_PER_YEAR && last && last.portfolioValue > 0
+      ? (() => {
+          const amount = monthly
+            .slice(-MONTHS_PER_YEAR)
+            .reduce((sum, month) => sum + month.amount, 0)
+          return { amount, yield: amount / last.portfolioValue }
+        })()
+      : null
+
+  return { years, trailing }
 }
