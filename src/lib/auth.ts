@@ -34,6 +34,15 @@ export const auth = betterAuth({
   trustedOrigins: process.env.BETTER_AUTH_URL
     ? [process.env.BETTER_AUTH_URL]
     : ['http://localhost:3000'],
+  // 세션에 IP를 저장하지 않는다(쓰는 곳이 없다). disableIpTracking은 쓰지 않는다 —
+  // 그러면 rate limiter가 IP를 몰라 로그인·가입 시도 제한을 통째로 건너뛴다(better-auth 1.6 rate-limiter)
+  databaseHooks: {
+    session: {
+      create: {
+        before: async () => ({ data: { ipAddress: '' } }),
+      },
+    },
+  },
   plugins: [tanstackStartCookies()],
   user: {
     additionalFields: {
