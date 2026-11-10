@@ -23,6 +23,6 @@
 방향은 `product.md` 「확장 방향」. 아래는 기존 설계에서 남길 의존 관계와 결정만이다.
 
 - **3차**: 상관관계 매트릭스(자산 10개 이상이면 O(N²) → 서버 계산 검토) → Beta/Alpha(`benchmark_data.monthly_return`, 기간 정렬 필요).
-- UI: 1·2차는 카드로 길게 늘어놓았다(`docs/design/portfolio-analysis.md` 결정 1, 2차까지 포트폴리오 상세 카드 9개). 3차로 더 늘면 탭·아코디언을 다시 판단한다. ApexCharts는 `lazy` + `Suspense`.
+- UI: 포트폴리오 상세는 탭 「수익·위험·구성·AI」로 묶었다(`docs/design/portfolio-analysis.md` 결정 7). 3차(상관·베타)는 「위험」 탭에 둔다. ApexCharts는 `lazy` + `Suspense`.
 - 새 DB 테이블은 필요 없다.
 - 게스트 생성 제한(IP별)은 일일 상한 뒤 필요할 때.
