@@ -1,6 +1,7 @@
 import { prisma } from '#/lib/prisma'
 import { analyzePortfolioStream } from '#/lib/ai/portfolioAgent'
 import { GEMINI_MODEL } from '#/lib/ai/gemini'
+import { AI_DAILY_LIMIT_REACHED, parseDailyLimit } from '#/lib/aiDailyLimit'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
 import { summarizeBenchmarks } from '#/lib/ai/analysisContext'
@@ -64,6 +65,21 @@ export async function releaseSlot(slotId: string): Promise<void> {
   await prisma.portfolio_ai_analyses.deleteMany({ where: { id: slotId, content: '' } })
 }
 
+// 오늘(태평양 시간 — Gemini 일일 할당량이 이 자정에 초기화된다) 시도 횟수를 1 올린다. 상한에 걸리면 false.
+// 조건부 UPDATE는 충돌한 행에만 걸리므로 0은 여기서 막는다(오늘 행이 없으면 INSERT가 그대로 통과한다).
+// 한 문장 UPSERT라 동시에 와도 상한을 넘지 않는다
+export async function takeDailyQuota(limit: number): Promise<boolean> {
+  if (limit <= 0) return false
+  const rows = await prisma.$queryRaw<{ count: number }[]>`
+    INSERT INTO ai_daily_usage (day, count, updated_at)
+    VALUES ((now() AT TIME ZONE 'America/Los_Angeles')::date, 1, now())
+    ON CONFLICT (day) DO UPDATE
+      SET count = ai_daily_usage.count + 1, updated_at = now()
+      WHERE ai_daily_usage.count < ${limit}
+    RETURNING count`
+  return rows.length === 1
+}
+
 export interface SavedAnalysis {
   content: string
   model: string
@@ -97,7 +113,17 @@ export class AiAnalysisService {
 
     let chunks: AsyncGenerator<string>
     try {
-      chunks = analyzePortfolioStream(portfolio, await this.buildContext(portfolio))
+      const context = await this.buildContext(portfolio)
+      // 자료 준비가 끝난 뒤, Gemini를 부르기 직전에 센다(자료 조회 실패는 횟수를 쓰지 않는다).
+      // 센 뒤 실패·취소해도 돌려주지 않는다 — 실제 할당량을 썼는지 확정할 수 없어 시도를 보수적으로 센다
+      const limit = parseDailyLimit(process.env.AI_DAILY_LIMIT)
+      if (limit === null) {
+        console.error('AI_DAILY_LIMIT 설정이 잘못되어 AI 분석을 막았습니다')
+        throw new Error('AI 분석 설정 오류입니다')
+      }
+      if (!(await takeDailyQuota(limit))) throw new Error(AI_DAILY_LIMIT_REACHED)
+      // async generator라 Gemini 요청은 첫 next()(스트림 pull)에서 나간다
+      chunks = analyzePortfolioStream(portfolio, context)
     } catch (error) {
       await releaseSlot(slotId)
       throw error
