@@ -5,7 +5,7 @@ import {
   createSeriesItem,
   formatAxisPercent,
   formatPeriod,
-  legendFormatter,
+  getSeriesLabel,
   readCssColor,
 } from '#/components/home/benchmarkChartModel'
 import type { ChartSeriesItem } from '#/components/home/benchmarkChartModel'
@@ -146,7 +146,10 @@ export function buildResultChartOptions(series: ChartSeriesItem[]): ApexOptions 
       horizontalAlign: 'left',
       fontSize: '13px',
       itemMargin: { horizontal: 12, vertical: 4 },
-      formatter: legendFormatter,
+      // 이름이 아니라 계열 종류로 꼬리표를 붙인다. ETF 상세의 VTI·QQQ 자신이나 이름이 VTI인 포트폴리오가
+      // 벤치마크로 표시되지 않도록(툴팁·표와 같은 기준)
+      formatter: (seriesName: string, opts?: { seriesIndex: number }) =>
+        getSeriesLabel(seriesName, series[opts?.seriesIndex ?? -1]?.kind),
     },
     responsive: [
       {

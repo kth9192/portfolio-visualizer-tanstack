@@ -118,8 +118,13 @@ export const createEtfSector = (data: EtfSector): EtfSector => {
   }
 }
 
+// ETF 상세 화면의 기본 정보. 섹터·보유 종목은 getComposition, 가격은 월별 히스토리로 따로 읽는다.
+// 상장일은 시간대 변환을 피하려고 yyyy-MM-dd 문자열로 준다
 export interface EtfDetailDTO {
   symbol: string
-  holdings: EtfHolding[]
-  sector: EtfSector[]
+  longName: string | null
+  category: string | null
+  fundFamily: string | null
+  totalAssets: number | null
+  inceptionDate: string | null
 }

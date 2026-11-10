@@ -4,6 +4,7 @@ import { Button } from '#/components/ui/button'
 import { lookThrough } from '#/lib/finance/analysis'
 import useEtfComposition from '#/lib/hooks/query/useEtfComposition'
 import { useMemo } from 'react'
+import type { ReactNode } from 'react'
 
 const SKELETON_CLASS =
   'rounded-lg bg-muted animate-pulse motion-reduce:animate-none'
@@ -66,11 +67,18 @@ function WeightBar({
   )
 }
 
-// 구성 들여다보기(docs/design/portfolio-analysis.md A-3). ETF 현재 구성 기준
+// 구성 들여다보기(docs/design/portfolio-analysis.md A-3). ETF 현재 구성 기준.
+// ETF 상세는 종목 하나(비중 1)로 같은 카드를 쓰고 제목·설명·빈 문구만 바꾼다
 function LookThroughCard({
   assets,
+  title = '구성 들여다보기',
+  info,
+  emptyText = '이 포트폴리오의 ETF에는 구성 자료가 없습니다.',
 }: {
   assets: readonly { symbol: string; weight: number }[]
+  title?: string
+  info?: ReactNode
+  emptyText?: string
 }) {
   const symbols = useMemo(() => assets.map((asset) => asset.symbol), [assets])
   const { data, isLoading, isError, refetch } = useEtfComposition(symbols)
@@ -87,19 +95,21 @@ function LookThroughCard({
   return (
     <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
       <SectionTitle
-        title="구성 들여다보기"
+        title={title}
         info={
-          <>
-            <p>
-              ETF가 실제로 담고 있는 섹터와 종목을 포트폴리오 비중으로
-              합산했습니다.
-            </p>
-            <p className="text-muted-foreground">
-              ETF의 현재 구성 기준이라 백테스트 기간의 구성과 다를 수 있습니다.
-              보유 종목은 ETF별 상위 10개만 합산한 근사치라 실제 비중은 더 클 수
-              있습니다.
-            </p>
-          </>
+          info ?? (
+            <>
+              <p>
+                ETF가 실제로 담고 있는 섹터와 종목을 포트폴리오 비중으로
+                합산했습니다.
+              </p>
+              <p className="text-muted-foreground">
+                ETF의 현재 구성 기준이라 백테스트 기간의 구성과 다를 수
+                있습니다. 보유 종목은 ETF별 상위 10개만 합산한 근사치라 실제
+                비중은 더 클 수 있습니다.
+              </p>
+            </>
+          )
         }
       />
 
@@ -126,7 +136,7 @@ function LookThroughCard({
         </div>
       ) : !result ? (
         <p role="status" className="text-sm text-muted-foreground">
-          이 포트폴리오의 ETF에는 구성 자료가 없습니다.
+          {emptyText}
         </p>
       ) : (
         <>
@@ -174,14 +184,16 @@ function LookThroughCard({
                           <span className="truncate text-foreground">
                             {row.name}
                           </span>
-                          {row.sources.map((source) => (
-                            <span
-                              key={source}
-                              className="rounded-full border border-border bg-card px-2 py-0.5 text-xs text-muted-foreground"
-                            >
-                              {source}
-                            </span>
-                          ))}
+                          {/* 출처 ETF가 하나뿐이면 모든 줄이 같아 숨긴다 */}
+                          {assets.length > 1 &&
+                            row.sources.map((source) => (
+                              <span
+                                key={source}
+                                className="rounded-full border border-border bg-card px-2 py-0.5 text-xs text-muted-foreground"
+                              >
+                                {source}
+                              </span>
+                            ))}
                         </span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">
                           {formatWeightPercent(row.weight)}

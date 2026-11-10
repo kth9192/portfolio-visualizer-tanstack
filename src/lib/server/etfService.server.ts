@@ -2,6 +2,7 @@ import { DEFAULT_TICKERS } from '#/lib/resource'
 import { utcYearMonth } from '#/lib/calendarDate'
 import type { PrismaClient } from '#/generated/prisma/client'
 import type {
+  EtfDetailDTO,
   EtfInfoDTO,
   EtfPriceDTO,
   EtfPriceMonthlyDTO,
@@ -168,6 +169,31 @@ export class EtfService {
     } catch (error) {
       console.error('ETF 히스토리 조회 실패:', error)
       throw error
+    }
+  }
+
+  // 한 종목의 기본 정보. 없는 심볼이면 null(getEtfList는 전체 테이블을 읽어 재사용하지 않는다)
+  async getEtfDetail(symbol: string): Promise<EtfDetailDTO | null> {
+    const row = await this.prisma.etf_infos.findUnique({
+      where: { symbol },
+      select: {
+        symbol: true,
+        long_name: true,
+        category: true,
+        fund_family: true,
+        total_assets: true,
+        inception_date: true,
+      },
+    })
+    if (!row) return null
+    return {
+      symbol: row.symbol,
+      longName: row.long_name,
+      category: row.category,
+      fundFamily: row.fund_family,
+      totalAssets: row.total_assets === null ? null : Number(row.total_assets),
+      // @db.Date는 UTC 자정으로 온다
+      inceptionDate: row.inception_date?.toISOString().slice(0, 10) ?? null,
     }
   }
 

@@ -20,3 +20,8 @@ export const getEtfTrend = createServerFn({ method: 'GET' }).handler(
 export const getEtfComposition = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ symbols: z.array(z.string().max(20)).max(50) }))
   .handler(async ({ data }) => createEtfService().getComposition(data.symbols))
+
+// ETF 상세의 기본 정보(없는 심볼이면 null)
+export const getEtfDetail = createServerFn({ method: 'GET' })
+  .inputValidator(z.object({ symbol: z.string().min(1).max(20) }))
+  .handler(async ({ data }) => createEtfService().getEtfDetail(data.symbol))

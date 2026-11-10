@@ -16,6 +16,7 @@ import { Route as AuthenticatedPortfolioIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market/index'
 import { Route as AuthenticatedBacktestingIndexRouteImport } from './routes/_authenticated/backtesting/index'
 import { Route as AuthenticatedPortfolioIdRouteImport } from './routes/_authenticated/portfolio/$id'
+import { Route as AuthenticatedEtfSymbolRouteImport } from './routes/_authenticated/etf/$symbol'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -55,10 +56,16 @@ const AuthenticatedPortfolioIdRoute =
     path: '/portfolio/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedEtfSymbolRoute = AuthenticatedEtfSymbolRouteImport.update({
+  id: '/etf/$symbol',
+  path: '/etf/$symbol',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
+  '/etf/$symbol': typeof AuthenticatedEtfSymbolRoute
   '/portfolio/$id': typeof AuthenticatedPortfolioIdRoute
   '/backtesting/': typeof AuthenticatedBacktestingIndexRoute
   '/market/': typeof AuthenticatedMarketIndexRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/': typeof AuthenticatedIndexRoute
+  '/etf/$symbol': typeof AuthenticatedEtfSymbolRoute
   '/portfolio/$id': typeof AuthenticatedPortfolioIdRoute
   '/backtesting': typeof AuthenticatedBacktestingIndexRoute
   '/market': typeof AuthenticatedMarketIndexRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/etf/$symbol': typeof AuthenticatedEtfSymbolRoute
   '/_authenticated/portfolio/$id': typeof AuthenticatedPortfolioIdRoute
   '/_authenticated/backtesting/': typeof AuthenticatedBacktestingIndexRoute
   '/_authenticated/market/': typeof AuthenticatedMarketIndexRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/etf/$symbol'
     | '/portfolio/$id'
     | '/backtesting/'
     | '/market/'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/'
+    | '/etf/$symbol'
     | '/portfolio/$id'
     | '/backtesting'
     | '/market'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/login'
     | '/_authenticated/'
+    | '/_authenticated/etf/$symbol'
     | '/_authenticated/portfolio/$id'
     | '/_authenticated/backtesting/'
     | '/_authenticated/market/'
@@ -166,11 +178,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPortfolioIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/etf/$symbol': {
+      id: '/_authenticated/etf/$symbol'
+      path: '/etf/$symbol'
+      fullPath: '/etf/$symbol'
+      preLoaderRoute: typeof AuthenticatedEtfSymbolRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedEtfSymbolRoute: typeof AuthenticatedEtfSymbolRoute
   AuthenticatedPortfolioIdRoute: typeof AuthenticatedPortfolioIdRoute
   AuthenticatedBacktestingIndexRoute: typeof AuthenticatedBacktestingIndexRoute
   AuthenticatedMarketIndexRoute: typeof AuthenticatedMarketIndexRoute
@@ -179,6 +199,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedEtfSymbolRoute: AuthenticatedEtfSymbolRoute,
   AuthenticatedPortfolioIdRoute: AuthenticatedPortfolioIdRoute,
   AuthenticatedBacktestingIndexRoute: AuthenticatedBacktestingIndexRoute,
   AuthenticatedMarketIndexRoute: AuthenticatedMarketIndexRoute,

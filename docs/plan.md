@@ -22,7 +22,6 @@
 
 방향은 `product.md` 「확장 방향」. 아래는 기존 설계에서 남길 의존 관계와 결정만이다.
 
-- **ETF 상세 `/etf/$symbol`**: 섹터 막대(`lookThroughCard.tsx`) 재활용. 단건 조회 `getEtfDetail(symbol)`을 새로 만든다 — `getEtfList`는 매 호출 전체 테이블을 적재하므로 재사용하지 않는다.
 - **2차**: 롤링 수익률/변동성 · 배당 분석(NULL은 「데이터 없음」 처리).
 - **3차**: 상관관계 매트릭스(자산 10개 이상이면 O(N²) → 서버 계산 검토) → Beta/Alpha(`benchmark_data.monthly_return`, 기간 정렬 필요).
 - UI: 1차 3개는 카드로 길게 늘어놓았다(`docs/design/portfolio-analysis.md` 결정 1). 2·3차로 더 늘면 탭·아코디언을 다시 판단한다. ApexCharts는 `lazy` + `Suspense`.

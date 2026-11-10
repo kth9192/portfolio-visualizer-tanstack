@@ -294,7 +294,7 @@ function RouteComponent() {
             <span>초기 {formatUsd(portfolioData.initialAmount)}</span>
             <span>생성 {format(portfolioData.created, 'yyyy.MM.dd')}</span>
           </p>
-          <PortfolioAssetChips assets={portfolioData.assets} />
+          <PortfolioAssetChips assets={portfolioData.assets} linkToEtf />
         </div>
 
         <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
