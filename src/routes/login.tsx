@@ -4,7 +4,12 @@ import { showToast } from '#/components/toast/customToast'
 import { Button } from '#/components/ui/button'
 import { useGuestLogin } from '#/lib/hooks/mutation/useGuestLogin'
 import { getSessionFn } from '#/lib/server/functions/session'
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  Link,
+  redirect,
+  useNavigate,
+} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/login')({
   head: () => ({ meta: [{ title: '로그인 | Portfolio Visualizer' }] }),
@@ -35,7 +40,10 @@ function LoginPage() {
       <div className="flex flex-col w-full max-w-sm mx-auto px-6">
         {/* 브랜드 */}
         <div className="mb-16">
-          <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-primary mb-8" />
+          <div
+            aria-hidden="true"
+            className="w-8 h-8 rounded-lg bg-primary mb-8"
+          />
           <h1 className="text-4xl font-medium text-foreground tracking-tight leading-tight mb-3">
             Portfolio
             <br />
@@ -75,6 +83,12 @@ function LoginPage() {
           게스트 계정은 만든 지 하루가 지나면 그다음 새벽 3시에 자동 삭제됩니다.
           로그아웃하거나 브라우저 데이터를 지우면 다시 열 수 없습니다.
         </p>
+        <Link
+          to="/privacy"
+          className="mt-4 w-fit rounded-sm text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          개인정보 처리방침
+        </Link>
       </div>
     </section>
   )

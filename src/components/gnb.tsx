@@ -97,9 +97,9 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
       size="icon-sm"
       aria-label="로그아웃"
       className={twMerge(
-        'mt-auto text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent',
+        'text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent',
         FOCUS_RING,
-        isOpen ? 'ml-auto mr-2' : 'mx-auto',
+        isOpen ? 'ml-auto' : 'mx-auto',
       )}
       disabled={isSigningOut}
       onClick={onClick}
@@ -178,35 +178,54 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
         })}
       </nav>
 
-      {/* 로그아웃 */}
-      {isGuest ? (
-        <Dialog>
-          <DialogTrigger asChild>{logoutButton(undefined)}</DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>게스트 계정에서 로그아웃할까요?</DialogTitle>
-              <DialogDescription>
-                로그아웃하면 이 게스트 계정과 저장한 포트폴리오를 다시 열 수 없습니다.
-                계속 쓰려면 로그아웃하지 말고 창을 닫아 주세요.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">취소</Button>
-              </DialogClose>
-              <Button
-                variant="destructive"
-                disabled={isSigningOut}
-                onClick={handleSignOut}
-              >
-                로그아웃
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : (
-        logoutButton(handleSignOut)
-      )}
+      {/* 하단: 처리방침 링크(펼쳤을 때만) + 로그아웃 */}
+      <div
+        className={twMerge(
+          'mt-auto flex items-center gap-2',
+          isOpen ? 'px-4 pr-2' : 'justify-center',
+        )}
+      >
+        {isOpen && (
+          <Link
+            to="/privacy"
+            onClick={onNavigate}
+            className={twMerge(
+              'rounded-sm text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground',
+              FOCUS_RING,
+            )}
+          >
+            개인정보 처리방침
+          </Link>
+        )}
+        {isGuest ? (
+          <Dialog>
+            <DialogTrigger asChild>{logoutButton(undefined)}</DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>게스트 계정에서 로그아웃할까요?</DialogTitle>
+                <DialogDescription>
+                  로그아웃하면 이 게스트 계정과 저장한 포트폴리오를 다시 열 수
+                  없습니다. 계속 쓰려면 로그아웃하지 말고 창을 닫아 주세요.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">취소</Button>
+                </DialogClose>
+                <Button
+                  variant="destructive"
+                  disabled={isSigningOut}
+                  onClick={handleSignOut}
+                >
+                  로그아웃
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        ) : (
+          logoutButton(handleSignOut)
+        )}
+      </div>
     </>
   )
 }

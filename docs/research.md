@@ -73,6 +73,17 @@
 - 인증 가드는 `_authenticated.tsx`의 `beforeLoad`에서 세션 없으면 `/login`으로 redirect. 반대로 `/login`은 `beforeLoad`에서 세션이 있으면 `/`로 보낸다(로그인 상태에서 게스트를 다시 만들면 기존 게스트 데이터를 잃기 때문, 2026-11-02 `docs/design/login.md` LG-1).
 - **서버 렌더되는 화면에서 세션 값으로 그리는 부분은 `Route.useRouteContext()`의 `session`(위 `beforeLoad`가 넣는다)을 쓴다.** `authClient.useSession()`은 서버에서 세션이 없고 클라이언트에서 나중에 생긴다. 백테스트 화면(지연 로딩)은 클라이언트 첫 렌더 때 이미 세션이 있어 게스트 안내가 서버 HTML과 달라졌고 hydration 오류가 났다(2026-10-29 관측). Home `titleComponent`도 같은 이유로 2026-11-02에 `useRouteContext({ from: '/_authenticated' })`로 바꿨다. 지금 앱에서 `authClient.useSession()`을 쓰는 화면은 없다.
 
+## 개인정보 처리방침
+
+화면은 `/privacy`(`src/routes/privacy.tsx`, 로그인 없이 열림, 로그인 화면·사이드바 아래 링크). 문구가 기대는 사실과 결정만 둔다 — 아래가 바뀌면 화면 문구도 바꾼다.
+
+- 운영자 이름·연락처는 적지 않는다(사용자 결정 2026-11-11). 권리 항목은 직접 삭제와 자동 파기만 쓴다. 한국 개인정보보호법상 보호책임자 연락처 기재 의무는 검토하지 않았다.
+- 서버 지역: Supabase는 서울(DB 풀러 호스트 `aws-0-ap-northeast-2`, 대시보드 Region으로 다시 확인하지 않음). **Vercel 함수 지역은 서울 `icn1`로 정했다**(사용자 결정 2026-11-11, 아직 프로젝트를 만들지 않아 설정 전). 그래서 국외 이전은 Gemini만 적는다.
+- Gemini로 보내는 것은 종목·비중·계산 지표뿐이다 — 포트폴리오 이름·설명은 프롬프트에 없다(2026-11-11 `portfolioAgent.ts` 확인). 프롬프트에 사용자 입력 글을 넣게 되면 처리방침도 고친다.
+- Gemini 무료 등급 약관(`aistudio.google.com/docs/terms`, 2026-03-23 시행, 2026-11-11 읽음): 무료 등급의 입력·응답은 Google 제품 개선에 쓰이고 사람이 검토할 수 있으며, 개인정보를 보내지 말라고 권한다. 유료 등급은 개선에 쓰지 않는다. EEA·스위스·영국 최종 사용자에게는 유료 등급만 쓸 수 있다.
+- 브라우저 저장소(localStorage 등)와 분석 도구는 쓰지 않는다(2026-11-11 `src` 검색). 쿠키는 better-auth 세션 토큰과 세션 캐시뿐이다.
+- 시행일은 첫 배포일로 한다(사용자 결정). 배포 전까지 화면은 「서비스 공개일」로 둔다.
+
 ## 계산 정의
 
 - 시뮬레이션은 **월간** 데이터(`etf_prices_monthly`) 기준이다. 모든 자산에 가격이 있는 월(`getCommonMonths`)만 쓴다.
