@@ -299,3 +299,86 @@ export function dividendIncome(
 
   return { years, trailing }
 }
+
+// 월 → 그달 수익률(비율). 서로 다른 계열을 같은 달끼리 맞춰 비교할 때 쓴다
+export type MonthlyReturns = Map<string, number>
+
+// 월말 수준 값(가치·가격)을 월 수익률로. 첫 달은 기준이라 빠진다
+export function toMonthlyReturns(
+  levels: readonly { yearMonth: string; value: number }[],
+): MonthlyReturns {
+  const result: MonthlyReturns = new Map()
+  for (let i = 1; i < levels.length; i++) {
+    const prev = levels[i - 1].value
+    if (prev > 0) result.set(levels[i].yearMonth, levels[i].value / prev - 1)
+  }
+  return result
+}
+
+// 두 계열에 모두 있는 달만 남겨 같은 순서의 배열로
+export function alignReturns(
+  a: MonthlyReturns,
+  b: MonthlyReturns,
+): [number[], number[]] {
+  const xs: number[] = []
+  const ys: number[] = []
+  for (const [month, value] of a) {
+    const other = b.get(month)
+    if (other !== undefined) {
+      xs.push(value)
+      ys.push(other)
+    }
+  }
+  return [xs, ys]
+}
+
+const mean = (values: number[]) =>
+  values.reduce((sum, v) => sum + v, 0) / values.length
+
+// 표본 공분산(n-1)
+const covariance = (xs: number[], ys: number[]) => {
+  const mx = mean(xs)
+  const my = mean(ys)
+  return (
+    xs.reduce((sum, x, i) => sum + (x - mx) * (ys[i] - my), 0) / (xs.length - 1)
+  )
+}
+
+// 피어슨 상관계수. 달이 3개 미만이거나 한쪽이 변하지 않으면 null
+export function correlation(xs: number[], ys: number[]): number | null {
+  if (xs.length < 3 || xs.length !== ys.length) return null
+  const sx = Math.sqrt(covariance(xs, xs))
+  const sy = Math.sqrt(covariance(ys, ys))
+  if (!(sx > 0) || !(sy > 0)) return null
+  return Math.max(-1, Math.min(1, covariance(xs, ys) / (sx * sy)))
+}
+
+export interface MarketSensitivity {
+  // 벤치마크가 1% 움직일 때 평균 몇 % 움직였는가(월 수익률 회귀 기울기)
+  beta: number
+  // 젠슨 알파(무위험 수익률 0, 샤프와 같은 기준): (평균 월 수익률 - β × 벤치마크 평균) × 12
+  alpha: number
+  // 벤치마크로 설명되는 변동의 비율(상관계수²)
+  r2: number
+  // 계산에 쓴 달 수
+  months: number
+}
+
+// 월 수익률 회귀. 같은 달이 12개월 미만이거나 벤치마크가 변하지 않으면 null
+export function marketSensitivity(
+  portfolio: MonthlyReturns,
+  benchmark: MonthlyReturns,
+): MarketSensitivity | null {
+  const [ps, ms] = alignReturns(portfolio, benchmark)
+  if (ps.length < MONTHS_PER_YEAR) return null
+  const varM = covariance(ms, ms)
+  const r = correlation(ps, ms)
+  if (!(varM > 0) || r === null) return null
+  const beta = covariance(ps, ms) / varM
+  return {
+    beta,
+    alpha: (mean(ps) - beta * mean(ms)) * MONTHS_PER_YEAR,
+    r2: r * r,
+    months: ps.length,
+  }
+}

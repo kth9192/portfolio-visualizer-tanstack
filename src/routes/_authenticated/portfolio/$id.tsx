@@ -22,7 +22,9 @@ import PortfolioAssetChips from '#/components/portfolio/portfolioAssetChips'
 import { savedMetricsDisplay } from '#/components/portfolio/portfolioDetailModel'
 import RiskBubbleCard from '#/components/riskBubbleCard'
 import AiAnalysisSection from '#/components/portfolio/aiAnalysisSection'
+import CorrelationCard from '#/components/portfolio/correlationCard'
 import DividendCard from '#/components/portfolio/dividendCard'
+import MarketSensitivityCard from '#/components/portfolio/marketSensitivityCard'
 import DrawdownCard from '#/components/portfolio/drawdownCard'
 import RollingCard from '#/components/portfolio/rollingCard'
 import LookThroughCard from '#/components/portfolio/lookThroughCard'
@@ -443,6 +445,21 @@ function RouteComponent() {
               periodText={period}
               status={chartStatus}
               onRetry={() => refetchMonthly()}
+            />
+
+            <MarketSensitivityCard
+              points={simulation}
+              series={series}
+              status={chartStatus}
+            />
+
+            <CorrelationCard
+              prices={monthlyPortfolioData ?? []}
+              symbols={portfolioData.assets.map((asset) => asset.symbol)}
+              series={series}
+              firstMonth={simulation[0]?.yearMonth}
+              lastMonth={simulation.at(-1)?.yearMonth}
+              status={chartStatus}
             />
           </TabsContent>
 

@@ -21,6 +21,7 @@ import {
 import { formatPeriod } from '#/components/home/benchmarkChartModel'
 import PerformanceTiles from '#/components/performanceTiles'
 import DividendCard from '#/components/portfolio/dividendCard'
+import MarketSensitivityCard from '#/components/portfolio/marketSensitivityCard'
 import LookThroughCard from '#/components/portfolio/lookThroughCard'
 import RollingCard from '#/components/portfolio/rollingCard'
 import SectionTitle from '#/components/sectionTitle'
@@ -343,6 +344,13 @@ function RouteComponent() {
           series={series}
           months={Math.max(simulation.length - 1, 0)}
           status={chartStatus}
+        />
+
+        <MarketSensitivityCard
+          points={simulation}
+          series={series}
+          status={chartStatus}
+          subject="ETF"
         />
 
         <DividendCard

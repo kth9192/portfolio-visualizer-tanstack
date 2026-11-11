@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import {
+  alignReturns,
+  correlation,
   dividendIncome,
   drawdownSeries,
   lookThrough,
+  marketSensitivity,
   maxDrawdown,
   monthlyReturnRows,
   rollingStats,
+  toMonthlyReturns,
   yearlyReturns,
 } from './analysis'
 
@@ -263,5 +267,58 @@ describe('dividendIncome', () => {
     expect(dividendIncome(sims, []).years).toEqual([
       { year: '2024', amount: 0, yield: 0, months: 1 },
     ])
+  })
+})
+
+describe('toMonthlyReturns / alignReturns', () => {
+  it('첫 달은 기준이라 빠지고, 두 계열에 모두 있는 달만 맞춘다', () => {
+    const a = toMonthlyReturns([
+      { yearMonth: '2024-01', value: 100 },
+      { yearMonth: '2024-02', value: 110 },
+      { yearMonth: '2024-03', value: 99 },
+    ])
+    expect([...a.keys()]).toEqual(['2024-02', '2024-03'])
+    expect(a.get('2024-02')).toBeCloseTo(0.1, 12)
+    expect(a.get('2024-03')).toBeCloseTo(-0.1, 12)
+    const b = new Map([
+      ['2024-03', 0.05],
+      ['2024-04', 0.01],
+    ])
+    const [xs, ys] = alignReturns(a, b)
+    expect(xs).toHaveLength(1)
+    expect(xs[0]).toBeCloseTo(-0.1, 12)
+    expect(ys).toEqual([0.05])
+  })
+})
+
+describe('correlation', () => {
+  it('같은 방향이면 1, 반대면 -1, 변하지 않으면 null', () => {
+    expect(correlation([1, 2, 3], [2, 4, 6])).toBeCloseTo(1, 12)
+    expect(correlation([1, 2, 3], [3, 2, 1])).toBeCloseTo(-1, 12)
+    expect(correlation([1, 2, 3], [5, 5, 5])).toBeNull()
+    expect(correlation([1, 2], [1, 2])).toBeNull()
+  })
+})
+
+describe('marketSensitivity', () => {
+  const months = Array.from(
+    { length: 24 },
+    (_, i) =>
+      `${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
+  )
+  const market = new Map(months.map((m, i) => [m, ((i * 7) % 11) / 100 - 0.05]))
+
+  it('포트폴리오 = 1.5 × 시장 + 월 0.2%면 β 1.5, α 2.4%, R² 1', () => {
+    const portfolio = new Map([...market].map(([m, r]) => [m, 1.5 * r + 0.002]))
+    const result = marketSensitivity(portfolio, market)
+    expect(result?.beta).toBeCloseTo(1.5, 10)
+    expect(result?.alpha).toBeCloseTo(0.024, 10)
+    expect(result?.r2).toBeCloseTo(1, 10)
+    expect(result?.months).toBe(24)
+  })
+
+  it('같은 달이 12개월 미만이면 null', () => {
+    const short = new Map([...market].slice(0, 11))
+    expect(marketSensitivity(short, market)).toBeNull()
   })
 })
