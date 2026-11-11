@@ -31,6 +31,10 @@ export const auth = betterAuth({
     throw: true,
     errorURL: '/api/auth/error',
   },
+  // 정식 가입 화면이 없으니 HTTP 가입을 막는다. disabledPaths는 /api/auth 요청에만 걸려
+  // 게스트 생성의 auth.api.signUpEmail은 그대로 된다. emailAndPassword.disableSignUp은
+  // 엔드포인트 안에서 막아 게스트 생성까지 막힌다(better-auth 1.6 api/index.mjs·sign-up.mjs)
+  disabledPaths: ['/sign-up/email'],
   trustedOrigins: process.env.BETTER_AUTH_URL
     ? [process.env.BETTER_AUTH_URL]
     : ['http://localhost:3000'],
