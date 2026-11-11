@@ -13,7 +13,7 @@ export const getPortfoliosFn = createServerFn({ method: 'GET' }).handler(
 )
 
 export const getPortfolioByIdFn = createServerFn({ method: 'GET' })
-  .inputValidator(z.object({ portfolioId: z.string() }))
+  .validator(z.object({ portfolioId: z.string() }))
   .handler(async ({ data }) => {
     const portfolioService = createPortfolioService()
     return portfolioService.getPortfolioById(data.portfolioId)
@@ -48,14 +48,14 @@ const savePortfolioSchema = z.object({
 })
 
 export const savePortfolioFn = createServerFn({ method: 'POST' })
-  .inputValidator(savePortfolioSchema)
+  .validator(savePortfolioSchema)
   .handler(async ({ data }) => {
     const portfolioService = createPortfolioService()
     return portfolioService.savePortfolio(data)
   })
 
 export const deletePortfolioFn = createServerFn({ method: 'POST' })
-  .inputValidator(z.object({ portfolioId: z.string() }))
+  .validator(z.object({ portfolioId: z.string() }))
   .handler(async ({ data }) => {
     const portfolioService = createPortfolioService()
     return portfolioService.deletePortfolio(data.portfolioId)

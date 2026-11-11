@@ -29,6 +29,10 @@
 - Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
 - 시드 스크립트는 없다 — 템플릿 잔재(`todo` 모델 참조)라 2026-10-19 삭제했다.
 - **라우트 컴포넌트 테스트는 `Component.preload()`를 `beforeAll`(제한 30초)에서 부른다.** 라우터 플러그인이 컴포넌트를 지연 로딩으로 바꿔 첫 로딩이 모듈 트리 전체를 불러온다. 부하가 걸리면 vitest 기본 hook 제한 10초를 넘겨 첫 테스트가 간헐적으로 실패했다(2026-10-29, vitest 3개 동시 실행으로 매번 재현).
+- **의존성은 버전을 고정하고 주기적으로 `pnpm audit --prod`로 본다.** 2026-11-11 점검에서 5~6월에 고정한 TanStack Start 1.168.22·seroval 1.5.4·better-auth 1.6.10·zod 4.4.3에 7~10월 공개된 critical/high가 있었다(서버 함수 응답 XSS, 서버 함수 요청 역직렬화). TanStack Start 1.169.5·Router 1.170.46, better-auth 1.7.19, zod 4.6.7로 올려 해당 공지가 audit에서 사라졌다. 남은 high/critical은 개발·빌드 도구(`shadcn` CLI·router-plugin·vite·prisma CLI·vitest)와 `@google/genai`가 딸고 오는 MCP SDK·ws다 — MCP SDK는 빌드 결과(`.output/server`)에 들어가지 않았고, Gemini Live(웹소켓)는 쓰지 않는다. `shadcn`은 `styles.css`의 `@import "shadcn/tailwind.css"`(빌드 때만 읽음) 때문에 남기되 `devDependencies`로 옮겼다.
+- **TanStack Start 1.169부터 서버 함수 입력 검증은 `.validator()`다**(`.inputValidator()`는 타입에서 사라짐, 2026-11-11 `start-client-core` 1.170.39 타입 확인).
+- **pnpm 12는 하루 안에 배포된 패키지를 막는다**(`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`, 2026-11-11 관측 — 설정 파일에 값이 없어 기본값으로 본다 — *가설*). 최신판을 명시해 설치하면 `pnpm-workspace.yaml`에 `minimumReleaseAgeExclude`가 자동으로 붙으니, 예외를 남기지 말고 하루 지난 버전을 고른다.
+- **`nitro`는 `nitro-nightly`의 정확한 버전으로 고정한다.** `@latest`였을 때 설치할 때마다 그날 nightly가 들어왔다(2026-11-11 6월판 → 11-10판). 올릴 때는 빌드(`NITRO_PRESET=vercel pnpm build`)로 확인한다.
 - **`pnpm check`** = `tsc --noEmit` → `eslint .` → `design-check --all` → `vitest run --passWithNoTests`. 원래 `check`였던 prettier 검사는 `format:check`로 옮겼다(2026-10-19 기준 129개 파일이 미포맷이라 실패한다).
 
 ### 문서 검토 게이트

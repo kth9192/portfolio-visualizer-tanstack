@@ -9,7 +9,7 @@ const benchmarkSchema = z.object({
 })
 
 export const getBenchmark = createServerFn({ method: 'GET' })
-  .inputValidator(benchmarkSchema)
+  .validator(benchmarkSchema)
   .handler(async ({ data }) => {
     const symbols = data.symbols?.split(',') ?? ['VTI', 'QQQ']
 

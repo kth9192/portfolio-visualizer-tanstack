@@ -9,19 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
-import { Route as AuthenticatedPortfolioIndexRouteImport } from './routes/_authenticated/portfolio/index'
-import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market/index'
 import { Route as AuthenticatedBacktestingIndexRouteImport } from './routes/_authenticated/backtesting/index'
-import { Route as AuthenticatedPortfolioIdRouteImport } from './routes/_authenticated/portfolio/$id'
 import { Route as AuthenticatedEtfSymbolRouteImport } from './routes/_authenticated/etf/$symbol'
+import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market/index'
+import { Route as AuthenticatedPortfolioIndexRouteImport } from './routes/_authenticated/portfolio/index'
+import { Route as AuthenticatedPortfolioIdRouteImport } from './routes/_authenticated/portfolio/$id'
 
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -29,8 +28,9 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -38,22 +38,27 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedPortfolioIndexRoute =
-  AuthenticatedPortfolioIndexRouteImport.update({
-    id: '/portfolio/',
-    path: '/portfolio/',
+const AuthenticatedBacktestingIndexRoute =
+  AuthenticatedBacktestingIndexRouteImport.update({
+    id: '/backtesting/',
+    path: '/backtesting/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedEtfSymbolRoute = AuthenticatedEtfSymbolRouteImport.update({
+  id: '/etf/$symbol',
+  path: '/etf/$symbol',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedMarketIndexRoute =
   AuthenticatedMarketIndexRouteImport.update({
     id: '/market/',
     path: '/market/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedBacktestingIndexRoute =
-  AuthenticatedBacktestingIndexRouteImport.update({
-    id: '/backtesting/',
-    path: '/backtesting/',
+const AuthenticatedPortfolioIndexRoute =
+  AuthenticatedPortfolioIndexRouteImport.update({
+    id: '/portfolio/',
+    path: '/portfolio/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedPortfolioIdRoute =
@@ -62,11 +67,6 @@ const AuthenticatedPortfolioIdRoute =
     path: '/portfolio/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedEtfSymbolRoute = AuthenticatedEtfSymbolRouteImport.update({
-  id: '/etf/$symbol',
-  path: '/etf/$symbol',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -142,11 +142,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -156,11 +156,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
@@ -170,11 +170,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/portfolio/': {
-      id: '/_authenticated/portfolio/'
-      path: '/portfolio'
-      fullPath: '/portfolio/'
-      preLoaderRoute: typeof AuthenticatedPortfolioIndexRouteImport
+    '/_authenticated/backtesting/': {
+      id: '/_authenticated/backtesting/'
+      path: '/backtesting'
+      fullPath: '/backtesting/'
+      preLoaderRoute: typeof AuthenticatedBacktestingIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/etf/$symbol': {
+      id: '/_authenticated/etf/$symbol'
+      path: '/etf/$symbol'
+      fullPath: '/etf/$symbol'
+      preLoaderRoute: typeof AuthenticatedEtfSymbolRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/market/': {
@@ -184,11 +191,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMarketIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/backtesting/': {
-      id: '/_authenticated/backtesting/'
-      path: '/backtesting'
-      fullPath: '/backtesting/'
-      preLoaderRoute: typeof AuthenticatedBacktestingIndexRouteImport
+    '/_authenticated/portfolio/': {
+      id: '/_authenticated/portfolio/'
+      path: '/portfolio'
+      fullPath: '/portfolio/'
+      preLoaderRoute: typeof AuthenticatedPortfolioIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/portfolio/$id': {
@@ -196,13 +203,6 @@ declare module '@tanstack/react-router' {
       path: '/portfolio/$id'
       fullPath: '/portfolio/$id'
       preLoaderRoute: typeof AuthenticatedPortfolioIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/etf/$symbol': {
-      id: '/_authenticated/etf/$symbol'
-      path: '/etf/$symbol'
-      fullPath: '/etf/$symbol'
-      preLoaderRoute: typeof AuthenticatedEtfSymbolRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
