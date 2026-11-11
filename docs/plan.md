@@ -14,15 +14,19 @@
 
 ## 열린 작업
 
-없음. 이전 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
+### 첫 운영 배포 전 보안·개인정보 (2026-11-11 점검, 운영 배포 없음)
+
+남은 순서 제안: master 병합 → 배포(2) → 배포 뒤 1·3 확인.
+
+1. **RLS 정리 뒤 배치 확인만 남음**(2026-11-11 실행, 경위 `done.md` 「[RLS 정리](done.md#rls)」) — 다음 예약 실행에서 쓰기가 되는지 본다: 가격 배치 00:00 UTC → `etf_prices` 최신 `created`, cap-tracker 평일 23:30 UTC → `analyze_ranking` 새 `snapshot_date`. 실패하면 GitHub Secrets의 키가 anon이라는 뜻이니 `sb_secret_` 키로 바꾼다(정책을 되살리지 않는다).
+2. **Vercel 환경변수** — `BETTER_AUTH_SECRET`(코드에서 읽지 않지만 better-auth가 환경변수에서 직접 읽는다. 없을 때 운영 동작은 확인하지 않음. 새 무작위 값), `BETTER_AUTH_URL`(운영 도메인, `trustedOrigins`가 된다), `DATABASE_URL`, `GEMINI_API_KEY`, `AI_DAILY_LIMIT=400`(없으면 AI 분석이 설정 오류로 막힌다. 구현·실측은 `done.md` 「[AI 일일 상한](done.md#ai-daily-limit)」). 함께: 함수 지역을 서울 `icn1`로 설정(처리방침이 서울로 적고 있다), 배포한 날짜를 `privacy.tsx` 시행일에 넣기.
+3. **보안 헤더 운영 확인** — 헤더는 붙였다(`research.md` 「TanStack Start 경계」). 첫 배포 뒤 운영 페이지 응답에 헤더가 있는지, HSTS를 Vercel이 붙이는지 본다. 스크립트 출처를 제한하는 CSP(nonce)는 하지 않았다.
+
+이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
 
 ## 📦 보류 (착수 미정)
 
 방향은 `product.md` 「확장 방향」. 아래는 기존 설계에서 남길 의존 관계와 결정만이다.
 
-- **1차 (기존 데이터 재활용, 서로 독립)**: 드로다운 차트 · 연/월 수익률 히트맵(`heatMapChart` 래퍼) · 섹터 비중(pieChart).
-- **ETF 상세 `/etf/$symbol`**: 섹터 차트 재활용. 단건 조회 `getEtfDetail(symbol)`을 새로 만든다 — `getEtfList`는 매 호출 전체 테이블을 적재하므로 재사용하지 않는다.
-- **2차**: 롤링 수익률/변동성 · 배당 분석(NULL은 「데이터 없음」 처리) · Sortino/Calmar.
-- **3차**: 상관관계 매트릭스(자산 10개 이상이면 O(N²) → 서버 계산 검토) → Beta/Alpha(`benchmark_data.monthly_return`, 기간 정렬 필요).
-- UI: 포트폴리오 상세가 차트로 과밀해지므로 탭/아코디언 분리. ApexCharts 다중 인스턴스는 `lazy` + `Suspense`.
-- 새 DB 테이블은 필요 없다.
+- **AI 후속 질문**(사용자 결정 2026-11-10, 보류): 질문은 분석보다 자주 나와 Gemini 무료 등급 하루 한도(RPD 500, 상한 400)를 빨리 써 남의 분석까지 막을 수 있다. 운영 배포 뒤 `ai_daily_usage`로 하루 분석 수를 보거나 유료로 전환할 때 다시 결정한다. 그때 정할 것: 대화 저장(화면만 / DB 테이블), 상한 나누기(분석과 공유 / 질문 몫 따로), 질문 제한(분석당·사용자당). 재료(`buildContext`·저장 분석·스트리밍·카운터)는 이미 있다.
+- 게스트 생성 제한(IP별)은 일일 상한 뒤 필요할 때. 필요하면 앱에 IP를 저장하지 않는 Vercel 방화벽 규칙부터 본다(세션 IP 저장은 2026-11-10에 껐다, `research.md` 「인증」).

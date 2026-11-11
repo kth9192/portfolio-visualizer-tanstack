@@ -63,6 +63,8 @@ export interface PortfolioSimulationMonthData {
   cumulativeReturnsPercent: number
   portfolioValue: number
   monthlyReturn: number
+  // 그달 말 리밸런싱 뒤 종목별 보유 금액(symbol → $). 시뮬레이션이 채운다(배당 금액 계산용)
+  holdingValues?: Record<string, number>
 }
 
 export interface PortfolioDTO {

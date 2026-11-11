@@ -394,6 +394,7 @@ export const ModelName = {
   etf_prices_monthly: 'etf_prices_monthly',
   etf_sector_weights: 'etf_sector_weights',
   market_comments: 'market_comments',
+  ai_daily_usage: 'ai_daily_usage',
   portfolio_ai_analyses: 'portfolio_ai_analyses',
   portfolio_assets: 'portfolio_assets',
   portfolio_metrics: 'portfolio_metrics',
@@ -417,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "account" | "analyze_data" | "analyze_ranking" | "benchmark_data" | "etf_holdings" | "etf_infos" | "etf_prices" | "etf_prices_monthly" | "etf_sector_weights" | "market_comments" | "portfolio_ai_analyses" | "portfolio_assets" | "portfolio_metrics" | "portfolio_settings" | "portfolios" | "session" | "user" | "verification"
+    modelProps: "account" | "analyze_data" | "analyze_ranking" | "benchmark_data" | "etf_holdings" | "etf_infos" | "etf_prices" | "etf_prices_monthly" | "etf_sector_weights" | "market_comments" | "ai_daily_usage" | "portfolio_ai_analyses" | "portfolio_assets" | "portfolio_metrics" | "portfolio_settings" | "portfolios" | "session" | "user" | "verification"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1158,6 +1159,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.market_commentsCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.Market_commentsCountAggregateOutputType> | number
+        }
+      }
+    }
+    ai_daily_usage: {
+      payload: Prisma.$ai_daily_usagePayload<ExtArgs>
+      fields: Prisma.ai_daily_usageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ai_daily_usageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ai_daily_usageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>
+        }
+        findFirst: {
+          args: Prisma.ai_daily_usageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ai_daily_usageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>
+        }
+        findMany: {
+          args: Prisma.ai_daily_usageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>[]
+        }
+        create: {
+          args: Prisma.ai_daily_usageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>
+        }
+        createMany: {
+          args: Prisma.ai_daily_usageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ai_daily_usageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>[]
+        }
+        delete: {
+          args: Prisma.ai_daily_usageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>
+        }
+        update: {
+          args: Prisma.ai_daily_usageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>
+        }
+        deleteMany: {
+          args: Prisma.ai_daily_usageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ai_daily_usageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ai_daily_usageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>[]
+        }
+        upsert: {
+          args: Prisma.ai_daily_usageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ai_daily_usagePayload>
+        }
+        aggregate: {
+          args: Prisma.Ai_daily_usageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAi_daily_usage>
+        }
+        groupBy: {
+          args: Prisma.ai_daily_usageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Ai_daily_usageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ai_daily_usageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Ai_daily_usageCountAggregateOutputType> | number
         }
       }
     }
@@ -1955,6 +2030,15 @@ export const Market_commentsScalarFieldEnum = {
 export type Market_commentsScalarFieldEnum = (typeof Market_commentsScalarFieldEnum)[keyof typeof Market_commentsScalarFieldEnum]
 
 
+export const Ai_daily_usageScalarFieldEnum = {
+  day: 'day',
+  count: 'count',
+  updated_at: 'updated_at'
+} as const
+
+export type Ai_daily_usageScalarFieldEnum = (typeof Ai_daily_usageScalarFieldEnum)[keyof typeof Ai_daily_usageScalarFieldEnum]
+
+
 export const Portfolio_ai_analysesScalarFieldEnum = {
   id: 'id',
   portfolio_id: 'portfolio_id',
@@ -2180,6 +2264,20 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
 
 
 /**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
  * Reference to a field of type 'rebalance_frequency'
  */
 export type Enumrebalance_frequencyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'rebalance_frequency'>
@@ -2197,20 +2295,6 @@ export type ListEnumrebalance_frequencyFieldRefInput<$PrismaModel> = FieldRefInp
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
-    
-
-
-/**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -2347,6 +2431,7 @@ export type GlobalOmitConfig = {
   etf_prices_monthly?: Prisma.etf_prices_monthlyOmit
   etf_sector_weights?: Prisma.etf_sector_weightsOmit
   market_comments?: Prisma.market_commentsOmit
+  ai_daily_usage?: Prisma.ai_daily_usageOmit
   portfolio_ai_analyses?: Prisma.portfolio_ai_analysesOmit
   portfolio_assets?: Prisma.portfolio_assetsOmit
   portfolio_metrics?: Prisma.portfolio_metricsOmit

@@ -5,7 +5,7 @@ import {
   createSeriesItem,
   formatAxisPercent,
   formatPeriod,
-  legendFormatter,
+  getSeriesLabel,
   readCssColor,
 } from '#/components/home/benchmarkChartModel'
 import type { ChartSeriesItem } from '#/components/home/benchmarkChartModel'
@@ -146,7 +146,10 @@ export function buildResultChartOptions(series: ChartSeriesItem[]): ApexOptions 
       horizontalAlign: 'left',
       fontSize: '13px',
       itemMargin: { horizontal: 12, vertical: 4 },
-      formatter: legendFormatter,
+      // 이름이 아니라 계열 종류로 꼬리표를 붙인다. ETF 상세의 VTI·QQQ 자신이나 이름이 VTI인 포트폴리오가
+      // 벤치마크로 표시되지 않도록(툴팁·표와 같은 기준)
+      formatter: (seriesName: string, opts?: { seriesIndex: number }) =>
+        getSeriesLabel(seriesName, series[opts?.seriesIndex ?? -1]?.kind),
     },
     responsive: [
       {
@@ -196,6 +199,6 @@ export function buildResultChartSubtitle(
       : ''
   return [
     `${periodText}월별 누적 수익률(수정 종가, 배당 재투자 기준) · 시작 달을 0%로 둡니다`,
-    `실선은 내 포트폴리오, 점선은 시장 벤치마크입니다. ${rebalanceFrequencyToKorean(rebalanceFrequency)} 리밸런싱 · 수수료·세금 미반영`,
+    `실선은 내 포트폴리오, 점선은 시장 벤치마크입니다. ${rebalanceFrequencyToKorean(rebalanceFrequency)} 리밸런싱 · 운용보수는 가격에 반영, 매매 수수료·세금 미반영`,
   ]
 }

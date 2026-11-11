@@ -108,6 +108,13 @@ export const simulateMonthlyPortfolio = ({
     if (shouldRebalance(yearMonth, index, rebalanceFrequency)) {
       shares = sharesAtTarget(assets, portfolioValue, prices)
     }
+    // 다음 달을 들고 가는 종목별 금액(리밸런싱 뒤). 배당 금액 계산이 쓴다
+    const holdingValues = Object.fromEntries(
+      assets.map((a) => [
+        a.symbol,
+        (shares.get(a.symbol) ?? 0) * prices[a.symbol],
+      ]),
+    )
 
     const cumulativeReturn = portfolioValue / initialAmount - 1
     result.push({
@@ -116,6 +123,7 @@ export const simulateMonthlyPortfolio = ({
       cumulativeReturnsPercent: cumulativeReturn * 100,
       portfolioValue,
       monthlyReturn: index === 0 ? 0 : portfolioValue / prevValue - 1,
+      holdingValues,
     })
     prevValue = portfolioValue
   })

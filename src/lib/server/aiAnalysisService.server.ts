@@ -1,16 +1,84 @@
 import { prisma } from '#/lib/prisma'
 import { analyzePortfolioStream } from '#/lib/ai/portfolioAgent'
 import { GEMINI_MODEL } from '#/lib/ai/gemini'
+import { AI_DAILY_LIMIT_REACHED, parseDailyLimit } from '#/lib/aiDailyLimit'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
-import { maxDrawdown, summarizeBenchmarks, yearlyReturns } from '#/lib/ai/analysisContext'
+import { summarizeBenchmarks } from '#/lib/ai/analysisContext'
+import { lookThrough, maxDrawdown, yearlyReturns } from '#/lib/finance/analysis'
 import { buildMonthlyPriceMap, simulateMonthlyPortfolio } from '#/lib/finance/simulation'
+import { calculateRiskRatios } from '#/lib/finance/metrics'
 import { BenchmarkService } from './benchmarkService.server'
 import { EtfService } from './etfService.server'
 import { PortfolioService } from './portfolioService.server'
 
 // 상세 차트의 기본 벤치마크와 같다(src/lib/server/functions/benchmark.ts)
 const BENCHMARK_SYMBOLS = ['VTI', 'QQQ']
+
+// 서버가 스트림 도중 죽어 비워진 채 남은 자리를 다시 잡을 수 있게 되는 시간.
+// 실측 분석은 출력 약 500토큰이라 이보다 훨씬 짧게 끝난다(portfolioAgent.ts)
+const STALE_SLOT_MS = 5 * 60 * 1000
+
+const isUniqueViolation = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002'
+
+// 분석할 자리를 잡고 그 행 id를 돌려준다. 이미 분석이 있거나 다른 요청이 분석 중이면 null.
+// 저장·반환은 이 id로만 한다 — 도중에 포트폴리오를 수정해 다른 요청이 새 자리를 잡아도 섞이지 않는다
+export async function claimSlot(portfolioId: string): Promise<string | null> {
+  const now = new Date()
+  try {
+    const row = await prisma.portfolio_ai_analyses.create({
+      data: { portfolio_id: portfolioId, content: '', model: GEMINI_MODEL, updated_at: now },
+      select: { id: true },
+    })
+    return row.id
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error
+  }
+  // 조건부 UPDATE라 동시에 와도 한 요청만 count 1을 받는다
+  const { count } = await prisma.portfolio_ai_analyses.updateMany({
+    where: {
+      portfolio_id: portfolioId,
+      content: '',
+      updated_at: { lt: new Date(now.getTime() - STALE_SLOT_MS) },
+    },
+    data: { updated_at: now },
+  })
+  if (count !== 1) return null
+  const row = await prisma.portfolio_ai_analyses.findUnique({
+    where: { portfolio_id: portfolioId },
+    select: { id: true },
+  })
+  return row?.id ?? null
+}
+
+// 글을 채운다. 그사이 포트폴리오를 수정해 자리가 지워졌으면 저장하지 않는다(예전 지표로 쓴 글이다)
+export async function fillSlot(slotId: string, content: string): Promise<void> {
+  await prisma.portfolio_ai_analyses.updateMany({
+    where: { id: slotId, content: '' },
+    data: { content, model: GEMINI_MODEL, updated_at: new Date() },
+  })
+}
+
+// 비어 있는 자리만 지운다(저장이 끝난 분석은 건드리지 않는다)
+export async function releaseSlot(slotId: string): Promise<void> {
+  await prisma.portfolio_ai_analyses.deleteMany({ where: { id: slotId, content: '' } })
+}
+
+// 오늘(태평양 시간 — Gemini 일일 할당량이 이 자정에 초기화된다) 시도 횟수를 1 올린다. 상한에 걸리면 false.
+// 조건부 UPDATE는 충돌한 행에만 걸리므로 0은 여기서 막는다(오늘 행이 없으면 INSERT가 그대로 통과한다).
+// 한 문장 UPSERT라 동시에 와도 상한을 넘지 않는다
+export async function takeDailyQuota(limit: number): Promise<boolean> {
+  if (limit <= 0) return false
+  const rows = await prisma.$queryRaw<{ count: number }[]>`
+    INSERT INTO ai_daily_usage (day, count, updated_at)
+    VALUES ((now() AT TIME ZONE 'America/Los_Angeles')::date, 1, now())
+    ON CONFLICT (day) DO UPDATE
+      SET count = ai_daily_usage.count + 1, updated_at = now()
+      WHERE ai_daily_usage.count < ${limit}
+    RETURNING count`
+  return rows.length === 1
+}
 
 export interface SavedAnalysis {
   content: string
@@ -30,15 +98,36 @@ export class AiAnalysisService {
     const row = await prisma.portfolio_ai_analyses.findUnique({
       where: { portfolio_id: portfolio.id },
     })
-    return row ? { content: row.content, model: row.model, updatedAt: row.updated_at } : null
+    // 빈 글은 분석 중인 자리다
+    return row?.content ? { content: row.content, model: row.model, updatedAt: row.updated_at } : null
   }
 
-  // 글을 조각으로 흘려보내고, 끝까지 받으면 저장한다(다시 분석하면 덮어쓴다). 중간에 실패하면 저장하지 않는다
+  // 포트폴리오당 분석은 한 번이다. 수정하면 분석이 지워지므로(PortfolioService) 그때 다시 할 수 있다.
+  // 시작할 때 빈 행으로 자리를 잡아 동시 요청도 하나만 통과시킨다.
+  // 끝까지 받으면 그 행에 글을 채우고, 중간에 실패·취소하면 자리를 돌려준다(끊긴 글은 저장하지 않는다)
   async streamAnalysis(portfolioId: string): Promise<ReadableStream<string>> {
     const portfolio = await this.portfolios.getPortfolioById(portfolioId)
     if (!portfolio) throw new Error('포트폴리오를 찾을 수 없습니다')
+    const slotId = await claimSlot(portfolio.id)
+    if (!slotId) throw new Error('이미 분석했거나 분석 중인 포트폴리오입니다')
 
-    const chunks = analyzePortfolioStream(portfolio, await this.buildContext(portfolio))
+    let chunks: AsyncGenerator<string>
+    try {
+      const context = await this.buildContext(portfolio)
+      // 자료 준비가 끝난 뒤, Gemini를 부르기 직전에 센다(자료 조회 실패는 횟수를 쓰지 않는다).
+      // 센 뒤 실패·취소해도 돌려주지 않는다 — 실제 할당량을 썼는지 확정할 수 없어 시도를 보수적으로 센다
+      const limit = parseDailyLimit(process.env.AI_DAILY_LIMIT)
+      if (limit === null) {
+        console.error('AI_DAILY_LIMIT 설정이 잘못되어 AI 분석을 막았습니다')
+        throw new Error('AI 분석 설정 오류입니다')
+      }
+      if (!(await takeDailyQuota(limit))) throw new Error(AI_DAILY_LIMIT_REACHED)
+      // async generator라 Gemini 요청은 첫 next()(스트림 pull)에서 나간다
+      chunks = analyzePortfolioStream(portfolio, context)
+    } catch (error) {
+      await releaseSlot(slotId)
+      throw error
+    }
     let content = ''
 
     return new ReadableStream<string>({
@@ -51,20 +140,20 @@ export class AiAnalysisService {
             return
           }
           if (content.trim()) {
-            await prisma.portfolio_ai_analyses.upsert({
-              where: { portfolio_id: portfolio.id },
-              create: { portfolio_id: portfolio.id, content, model: GEMINI_MODEL },
-              update: { content, model: GEMINI_MODEL, updated_at: new Date() },
-            })
+            await fillSlot(slotId, content)
+          } else {
+            await releaseSlot(slotId)
           }
           controller.close()
         } catch (error) {
           console.error('ai analysis stream error', error)
+          await releaseSlot(slotId).catch(() => {})
           controller.error(error)
         }
       },
       async cancel() {
         await chunks.return(undefined)
+        await releaseSlot(slotId)
       },
     })
   }
@@ -73,13 +162,14 @@ export class AiAnalysisService {
   private async buildContext(portfolio: PortfolioDTO): Promise<AnalysisContext> {
     const symbols = portfolio.assets.map((asset) => asset.symbol)
     const { startDate, endDate, rebalanceFrequency } = portfolio.setting
-    const [prices, benchmarks, infos] = await Promise.all([
+    const [prices, benchmarks, infos, composition] = await Promise.all([
       this.etfs.getEtfHistoryMonth(symbols, startDate, endDate),
       this.benchmarks.getBenchmarkForPeriod(BENCHMARK_SYMBOLS, startDate, endDate),
       prisma.etf_infos.findMany({
         where: { symbol: { in: symbols } },
         select: { symbol: true, long_name: true, short_name: true, category: true },
       }),
+      this.etfs.getComposition(symbols),
     ])
     const points = simulateMonthlyPortfolio({
       priceMap: buildMonthlyPriceMap(prices),
@@ -96,6 +186,8 @@ export class AiAnalysisService {
       yearlyReturns: yearlyReturns(points),
       drawdown: maxDrawdown(points),
       benchmarks: summarizeBenchmarks(benchmarks, points),
+      riskRatios: calculateRiskRatios(points.map((point) => point.portfolioValue)),
+      lookThrough: lookThrough(portfolio.assets, composition.sectors, composition.holdings),
     }
   }
 }

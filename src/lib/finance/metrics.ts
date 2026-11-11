@@ -66,6 +66,33 @@ export const annualizedReturnAndRisk = (monthlyReturns: number[]) => {
   return { annualizedReturn, annualizedRisk }
 }
 
+/**
+ * 연환산 하방 편차. 목표 수익률 0 아래인 달만 제곱하고 전체 개월 수로 나눈 제곱근 × √12.
+ * 수익률이 없으면 0
+ */
+export const downsideDeviation = (monthlyReturns: number[]): number => {
+  if (monthlyReturns.length === 0) return 0
+  const squared = monthlyReturns.reduce((sum, r) => sum + Math.min(r, 0) ** 2, 0)
+  return Math.sqrt(squared / monthlyReturns.length) * Math.sqrt(MONTHS_PER_YEAR)
+}
+
+export interface RiskRatios {
+  // CAGR ÷ 하방 편차(무위험 수익률 0, 샤프 비율과 같은 기준). 하락한 달이 없으면 null
+  sortino: number | null
+  // CAGR ÷ |MDD|. 낙폭이 없으면 null
+  calmar: number | null
+}
+
+/** 월말 가치 배열로 소르티노·칼마 비율을 계산한다. 화면 지표(calculateMonthlyPortfolioMetrics)와 같은 CAGR·MDD를 쓴다 */
+export const calculateRiskRatios = (values: number[]): RiskRatios => {
+  const { cagr, mdd } = calculateMonthlyPortfolioMetrics(values)
+  const downside = downsideDeviation(periodReturns(values))
+  return {
+    sortino: downside > VOLATILITY_EPSILON ? cagr / downside : null,
+    calmar: mdd < 0 ? cagr / Math.abs(mdd) : null,
+  }
+}
+
 /** 분석 기간 표기. 35 → '2년 11개월', 24 → '2년', 5 → '5개월', 0 → '-' */
 export const formatPeriodMonths = (months: number): string => {
   if (!Number.isFinite(months) || months <= 0) return '-'

@@ -1,14 +1,17 @@
 import { Button } from '#/components/ui/button'
 import { queryKeys } from '#/lib/hooks/query/keys'
+import { AI_DAILY_LIMIT_REACHED } from '#/lib/aiDailyLimit'
 import { analyzePortfolioFn, getPortfolioAnalysisFn } from '#/lib/server/functions/ai'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { Info, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 
-type RunStatus = 'idle' | 'streaming' | 'error'
+// limit: 서비스 전체 일일 상한에 걸림(재시도해도 같은 결과라 오류와 나눈다)
+type RunStatus = 'idle' | 'streaming' | 'error' | 'limit'
 
-// 상세 화면의 AI 분석. 버튼을 눌렀을 때만 실행하고, 서버가 끝까지 받은 결과를 저장해 다음에 다시 보여 준다
+// 상세 화면의 AI 분석. 버튼을 눌렀을 때만 실행하고, 서버가 끝까지 받은 결과를 저장해 다음에 다시 보여 준다.
+// 포트폴리오당 한 번만 분석한다(서버가 막는다). 수정하면 분석이 지워져 다시 받을 수 있다
 function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
   const queryClient = useQueryClient()
   const queryKey = queryKeys.portfolios.analysis(portfolioId)
@@ -38,7 +41,10 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
       setStatus('idle')
     } catch (error) {
       console.error(error)
-      setStatus('error')
+      // 다른 탭에서 이미 분석을 마쳐 거절됐을 수 있다. 저장본이 있으면 그것을 보여 준다
+      await queryClient.invalidateQueries({ queryKey })
+      const limited = error instanceof Error && error.message === AI_DAILY_LIMIT_REACHED
+      setStatus(queryClient.getQueryData(queryKey) ? 'idle' : limited ? 'limit' : 'error')
     }
   }
 
@@ -58,16 +64,17 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
             {saved.data && !streaming && ` ${format(saved.data.updatedAt, 'yyyy.MM.dd')} 분석`}
           </p>
         </div>
-        <Button
-          type="button"
-          variant={saved.data ? 'outline' : 'default'}
-          size="sm"
-          className="shrink-0"
-          disabled={streaming || saved.isLoading}
-          onClick={run}
-        >
-          {streaming ? '분석 중…' : saved.data ? '다시 분석' : 'AI 분석 받기'}
-        </Button>
+        {!saved.data && (
+          <Button
+            type="button"
+            size="sm"
+            className="shrink-0"
+            disabled={streaming || saved.isLoading}
+            onClick={run}
+          >
+            {streaming ? '분석 중…' : 'AI 분석 받기'}
+          </Button>
+        )}
       </div>
 
       {saved.isLoading ? (
@@ -76,6 +83,13 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
           className="h-24 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"
         >
           <span className="sr-only">저장된 분석을 불러오는 중입니다</span>
+        </div>
+      ) : status === 'limit' && !saved.isError ? (
+        <div role="alert" className="flex flex-col gap-1 rounded-lg bg-muted p-4 text-sm">
+          <p className="font-medium text-foreground">오늘 AI 분석 한도에 도달했습니다</p>
+          <p className="text-muted-foreground">
+            서비스 전체 하루 한도입니다. 매일 오후 4~5시(한국 시간)에 초기화됩니다.
+          </p>
         </div>
       ) : status === 'error' || saved.isError ? (
         <div
@@ -123,6 +137,7 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
       >
         <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         투자 권유가 아닌 참고용 정보입니다. AI는 틀린 내용을 말할 수 있습니다.
+        {saved.data && !streaming && ' 분석은 포트폴리오를 수정하면 다시 받을 수 있습니다.'}
       </p>
     </section>
   )

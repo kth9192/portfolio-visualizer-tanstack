@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
@@ -16,7 +17,13 @@ import { Route as AuthenticatedPortfolioIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market/index'
 import { Route as AuthenticatedBacktestingIndexRouteImport } from './routes/_authenticated/backtesting/index'
 import { Route as AuthenticatedPortfolioIdRouteImport } from './routes/_authenticated/portfolio/$id'
+import { Route as AuthenticatedEtfSymbolRouteImport } from './routes/_authenticated/etf/$symbol'
 
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -55,10 +62,17 @@ const AuthenticatedPortfolioIdRoute =
     path: '/portfolio/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedEtfSymbolRoute = AuthenticatedEtfSymbolRouteImport.update({
+  id: '/etf/$symbol',
+  path: '/etf/$symbol',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
+  '/etf/$symbol': typeof AuthenticatedEtfSymbolRoute
   '/portfolio/$id': typeof AuthenticatedPortfolioIdRoute
   '/backtesting/': typeof AuthenticatedBacktestingIndexRoute
   '/market/': typeof AuthenticatedMarketIndexRoute
@@ -66,7 +80,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/': typeof AuthenticatedIndexRoute
+  '/etf/$symbol': typeof AuthenticatedEtfSymbolRoute
   '/portfolio/$id': typeof AuthenticatedPortfolioIdRoute
   '/backtesting': typeof AuthenticatedBacktestingIndexRoute
   '/market': typeof AuthenticatedMarketIndexRoute
@@ -76,7 +92,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/etf/$symbol': typeof AuthenticatedEtfSymbolRoute
   '/_authenticated/portfolio/$id': typeof AuthenticatedPortfolioIdRoute
   '/_authenticated/backtesting/': typeof AuthenticatedBacktestingIndexRoute
   '/_authenticated/market/': typeof AuthenticatedMarketIndexRoute
@@ -87,6 +105,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/privacy'
+    | '/etf/$symbol'
     | '/portfolio/$id'
     | '/backtesting/'
     | '/market/'
@@ -94,7 +114,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/privacy'
     | '/'
+    | '/etf/$symbol'
     | '/portfolio/$id'
     | '/backtesting'
     | '/market'
@@ -103,7 +125,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/login'
+    | '/privacy'
     | '/_authenticated/'
+    | '/_authenticated/etf/$symbol'
     | '/_authenticated/portfolio/$id'
     | '/_authenticated/backtesting/'
     | '/_authenticated/market/'
@@ -113,10 +137,18 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -166,11 +198,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPortfolioIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/etf/$symbol': {
+      id: '/_authenticated/etf/$symbol'
+      path: '/etf/$symbol'
+      fullPath: '/etf/$symbol'
+      preLoaderRoute: typeof AuthenticatedEtfSymbolRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedEtfSymbolRoute: typeof AuthenticatedEtfSymbolRoute
   AuthenticatedPortfolioIdRoute: typeof AuthenticatedPortfolioIdRoute
   AuthenticatedBacktestingIndexRoute: typeof AuthenticatedBacktestingIndexRoute
   AuthenticatedMarketIndexRoute: typeof AuthenticatedMarketIndexRoute
@@ -179,6 +219,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedEtfSymbolRoute: AuthenticatedEtfSymbolRoute,
   AuthenticatedPortfolioIdRoute: AuthenticatedPortfolioIdRoute,
   AuthenticatedBacktestingIndexRoute: AuthenticatedBacktestingIndexRoute,
   AuthenticatedMarketIndexRoute: AuthenticatedMarketIndexRoute,
@@ -192,6 +233,7 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,6 +3,10 @@
 export const queryKeys = {
   etfInfos: {
     all: ['etf-infos'] as const,
+    composition: (symbols: string[]) =>
+      [...queryKeys.etfInfos.all, 'composition', ...symbols] as const,
+    detail: (symbol: string) =>
+      [...queryKeys.etfInfos.all, 'detail', symbol] as const,
   },
   portfolios: {
     all: ['portfolios'] as const,

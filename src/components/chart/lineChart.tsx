@@ -8,13 +8,20 @@ interface LineChartProps {
   options: ApexOptions
   series: ApexOptions['series']
   containerClass?: string
+  // 낙폭 차트는 영역(area), 연도별 배당률은 막대(bar)를 쓴다
+  type?: 'line' | 'area' | 'bar'
 }
 
-function LineChart({ options, series, containerClass }: LineChartProps) {
+function LineChart({
+  options,
+  series,
+  containerClass,
+  type = 'line',
+}: LineChartProps) {
   const chartOptions = useMemo(() => {
     const baseOptions: ApexOptions = {
       chart: {
-        type: 'line',
+        type,
         height: '100%',
         toolbar: { show: true },
         fontFamily: "'Pretendard', sans-serif",
@@ -40,7 +47,7 @@ function LineChart({ options, series, containerClass }: LineChartProps) {
       },
     }
     return deepMerge(baseOptions, options)
-  }, [options])
+  }, [options, type])
 
   return (
     <Suspense
@@ -57,7 +64,7 @@ function LineChart({ options, series, containerClass }: LineChartProps) {
         options={chartOptions}
         series={series}
         className={containerClass}
-        type="line"
+        type={type}
         height="100%"
         width="100%"
       />

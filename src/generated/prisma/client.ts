@@ -93,9 +93,14 @@ export type etf_sector_weights = Prisma.etf_sector_weightsModel
  */
 export type market_comments = Prisma.market_commentsModel
 /**
- * Model portfolio_ai_analyses
+ * Model ai_daily_usage
  * This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
  * This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+ */
+export type ai_daily_usage = Prisma.ai_daily_usageModel
+/**
+ * Model portfolio_ai_analyses
+ * 
  */
 export type portfolio_ai_analyses = Prisma.portfolio_ai_analysesModel
 /**

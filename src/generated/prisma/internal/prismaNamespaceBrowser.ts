@@ -61,6 +61,7 @@ export const ModelName = {
   etf_prices_monthly: 'etf_prices_monthly',
   etf_sector_weights: 'etf_sector_weights',
   market_comments: 'market_comments',
+  ai_daily_usage: 'ai_daily_usage',
   portfolio_ai_analyses: 'portfolio_ai_analyses',
   portfolio_assets: 'portfolio_assets',
   portfolio_metrics: 'portfolio_metrics',
@@ -248,6 +249,15 @@ export const Market_commentsScalarFieldEnum = {
 } as const
 
 export type Market_commentsScalarFieldEnum = (typeof Market_commentsScalarFieldEnum)[keyof typeof Market_commentsScalarFieldEnum]
+
+
+export const Ai_daily_usageScalarFieldEnum = {
+  day: 'day',
+  count: 'count',
+  updated_at: 'updated_at'
+} as const
+
+export type Ai_daily_usageScalarFieldEnum = (typeof Ai_daily_usageScalarFieldEnum)[keyof typeof Ai_daily_usageScalarFieldEnum]
 
 
 export const Portfolio_ai_analysesScalarFieldEnum = {
