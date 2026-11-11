@@ -14,13 +14,10 @@
 
 ## 열린 작업
 
-### 첫 운영 배포 전 보안·개인정보 (2026-11-11 점검, 운영 배포 없음)
-
-남은 순서 제안: master 병합 → 배포(2) → 배포 뒤 1·3 확인.
+### 첫 운영 배포 뒤 확인 (2026-11-11 배포)
 
 1. **RLS 정리 뒤 배치 확인만 남음**(2026-11-11 실행, 경위 `done.md` 「[RLS 정리](done.md#rls)」) — 다음 예약 실행에서 쓰기가 되는지 본다: 가격 배치 00:00 UTC → `etf_prices` 최신 `created`, cap-tracker 평일 23:30 UTC → `analyze_ranking` 새 `snapshot_date`. 실패하면 GitHub Secrets의 키가 anon이라는 뜻이니 `sb_secret_` 키로 바꾼다(정책을 되살리지 않는다).
-2. **Vercel 환경변수** — `BETTER_AUTH_SECRET`(코드에서 읽지 않지만 better-auth가 환경변수에서 직접 읽는다. 없을 때 운영 동작은 확인하지 않음. 새 무작위 값), `BETTER_AUTH_URL`(운영 도메인, `trustedOrigins`가 된다), `DATABASE_URL`, `GEMINI_API_KEY`, `AI_DAILY_LIMIT=400`(없으면 AI 분석이 설정 오류로 막힌다. 구현·실측은 `done.md` 「[AI 일일 상한](done.md#ai-daily-limit)」). 함께: 함수 지역을 서울 `icn1`로 설정(처리방침이 서울로 적고 있다), 배포한 날짜를 `privacy.tsx` 시행일에 넣기.
-3. **보안 헤더 운영 확인** — 헤더는 붙였다(`research.md` 「TanStack Start 경계」). 첫 배포 뒤 운영 페이지 응답에 헤더가 있는지, HSTS를 Vercel이 붙이는지 본다. 스크립트 출처를 제한하는 CSP(nonce)는 하지 않았다.
+2. **Vercel 함수 지역을 서울 `icn1`로**(사용자) — 첫 배포의 응답 `X-Vercel-Id`가 `icn1::iad1::…`였다. 두 번째 값이 함수 지역이라면(*가설*) 함수는 미국 동부에서 돈다. 처리방침은 Vercel을 서울로 적고 있으니 Project Settings → Functions → Function Region을 `icn1`로 바꾸고 재배포한 뒤 `X-Vercel-Id`의 두 번째 값을 다시 본다. 환경변수·AI 분석은 운영에서 확인했다(게스트 생성·저장·AI 분석 스트리밍과 저장, 2026-11-11).
 
 이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
 

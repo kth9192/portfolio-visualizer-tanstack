@@ -48,7 +48,7 @@
 - 계층: `routes → hooks/query → server/functions(createServerFn, 얇은 어댑터) → server/*.server.ts(서비스) → prisma`. 서버 전용 파일은 `*.server.ts` 접미사로 구분한다.
 - **QueryClient는 서버에서 요청마다 새로 만든다**(`queryProvider.tsx` `getQueryClient`, `__root.tsx` shellComponent에서 호출). 서버·클라이언트가 캐시를 공유하지 않으므로 SSR 프리페치는 loader의 `ensureQueryData`로 하고, 클라이언트 `useQuery`에 `staleTime`을 줘 즉시 재요청을 막는다. 현재 모든 쿼리가 **5분**(`1000 * 60 * 5`)이다.
 - `createServerFn` 핸들러는 서비스 오류를 잡지 않고 그대로 전파한다. 서비스는 실패를 로그 후 다시 던지고, 「없음」(없는 포트폴리오, uuid가 아닌 id)만 `null`로 돌려준다(2026-10-21). 화면은 쿼리 오류 상태로 받는다. loader의 프리페치는 실패를 삼켜 라우트 오류 화면으로 보내지 않는다(예: `/portfolio`). 실제 DB 장애에서 던지는 경로는 브라우저로 재현하지 않았다.
-- **보안 헤더는 `entry-server.ts`가 서버 응답마다 붙인다**(2026-11-11, `src/lib/securityHeaders.ts`) — 로컬 dev에서도 확인할 수 있어 `vercel.json` 대신 골랐다. CSP는 `frame-ancestors`·`base-uri`·`object-src`·`form-action`만 두고 스크립트 출처는 제한하지 않는다: SSR이 인라인 스크립트를 넣어 nonce 없이 `script-src`를 걸면 화면이 깨진다. 확인(로컬): `/login`·`/api/auth/get-session`·307 리다이렉트에 헤더가 붙고, 시장·ETF 상세 화면이 콘솔 오류 없이 그려진다. 운영에서 Vercel이 정적 파일을 함수를 거치지 않고 내보내면 그 응답에는 붙지 않는다(*가설*).
+- **보안 헤더는 `entry-server.ts`가 서버 응답마다 붙인다**(2026-11-11, `src/lib/securityHeaders.ts`) — 로컬 dev에서도 확인할 수 있어 `vercel.json` 대신 골랐다. CSP는 `frame-ancestors`·`base-uri`·`object-src`·`form-action`만 두고 스크립트 출처는 제한하지 않는다: SSR이 인라인 스크립트를 넣어 nonce 없이 `script-src`를 걸면 화면이 깨진다. 확인(로컬): `/login`·`/api/auth/get-session`·307 리다이렉트에 헤더가 붙고, 시장·ETF 상세 화면이 콘솔 오류 없이 그려진다. 운영(2026-11-11 첫 배포, `curl`): 페이지·`/api/auth`·307 응답에 다섯 헤더가 모두 붙고, Vercel이 `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`를 붙인다. 정적 파일(`/assets/*.js`)은 함수를 거치지 않아 HSTS만 붙는다.
 
 ## AI 분석
 
@@ -83,11 +83,11 @@
 화면은 `/privacy`(`src/routes/privacy.tsx`, 로그인 없이 열림, 로그인 화면·사이드바 아래 링크). 문구가 기대는 사실과 결정만 둔다 — 아래가 바뀌면 화면 문구도 바꾼다.
 
 - 운영자 이름·연락처는 적지 않는다(사용자 결정 2026-11-11). 권리 항목은 직접 삭제와 자동 파기만 쓴다. 한국 개인정보보호법상 보호책임자 연락처 기재 의무는 검토하지 않았다.
-- 서버 지역: Supabase는 서울(DB 풀러 호스트 `aws-0-ap-northeast-2`, 대시보드 Region으로 다시 확인하지 않음). **Vercel 함수 지역은 서울 `icn1`로 정했다**(사용자 결정 2026-11-11, 아직 프로젝트를 만들지 않아 설정 전). 그래서 국외 이전은 Gemini만 적는다.
+- 서버 지역: Supabase는 서울(DB 풀러 호스트 `aws-0-ap-northeast-2`, 대시보드 Region으로 다시 확인하지 않음). **Vercel 함수 지역은 서울 `icn1`로 정했다**(사용자 결정 2026-11-11). 첫 배포 응답의 `X-Vercel-Id`는 `icn1::iad1::…`이라 아직 서울이 아닐 수 있다(`plan.md` 열린 작업 2번). 그래서 국외 이전은 Gemini만 적는다.
 - Gemini로 보내는 것은 종목·비중·계산 지표뿐이다 — 포트폴리오 이름·설명은 프롬프트에 없다(2026-11-11 `portfolioAgent.ts` 확인). 프롬프트에 사용자 입력 글을 넣게 되면 처리방침도 고친다.
 - Gemini 무료 등급 약관(`aistudio.google.com/docs/terms`, 2026-03-23 시행, 2026-11-11 읽음): 무료 등급의 입력·응답은 Google 제품 개선에 쓰이고 사람이 검토할 수 있으며, 개인정보를 보내지 말라고 권한다. 유료 등급은 개선에 쓰지 않는다. EEA·스위스·영국 최종 사용자에게는 유료 등급만 쓸 수 있다.
 - 브라우저 저장소(localStorage 등)와 분석 도구는 쓰지 않는다(2026-11-11 `src` 검색). 쿠키는 better-auth 세션 토큰과 세션 캐시뿐이다.
-- 시행일은 첫 배포일로 한다(사용자 결정). 배포 전까지 화면은 「서비스 공개일」로 둔다.
+- 시행일은 첫 배포일 2026-11-11이다(사용자 결정). 문구를 바꾸면 시행일도 고친다.
 
 ## 계산 정의
 

@@ -160,7 +160,7 @@ function PrivacyPage() {
 
         <Section title="8. 방침의 변경">
           <p>내용이 바뀌면 이 페이지에 바로 반영하고 아래 시행일을 고칩니다.</p>
-          <p className="text-muted-foreground">시행일: 서비스 공개일</p>
+          <p className="text-muted-foreground">시행일: 2026년 11월 11일</p>
         </Section>
       </article>
     </main>
