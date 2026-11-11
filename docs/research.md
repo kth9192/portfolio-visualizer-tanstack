@@ -44,6 +44,7 @@
 - 계층: `routes → hooks/query → server/functions(createServerFn, 얇은 어댑터) → server/*.server.ts(서비스) → prisma`. 서버 전용 파일은 `*.server.ts` 접미사로 구분한다.
 - **QueryClient는 서버에서 요청마다 새로 만든다**(`queryProvider.tsx` `getQueryClient`, `__root.tsx` shellComponent에서 호출). 서버·클라이언트가 캐시를 공유하지 않으므로 SSR 프리페치는 loader의 `ensureQueryData`로 하고, 클라이언트 `useQuery`에 `staleTime`을 줘 즉시 재요청을 막는다. 현재 모든 쿼리가 **5분**(`1000 * 60 * 5`)이다.
 - `createServerFn` 핸들러는 서비스 오류를 잡지 않고 그대로 전파한다. 서비스는 실패를 로그 후 다시 던지고, 「없음」(없는 포트폴리오, uuid가 아닌 id)만 `null`로 돌려준다(2026-10-21). 화면은 쿼리 오류 상태로 받는다. loader의 프리페치는 실패를 삼켜 라우트 오류 화면으로 보내지 않는다(예: `/portfolio`). 실제 DB 장애에서 던지는 경로는 브라우저로 재현하지 않았다.
+- **보안 헤더는 `entry-server.ts`가 서버 응답마다 붙인다**(2026-11-11, `src/lib/securityHeaders.ts`) — 로컬 dev에서도 확인할 수 있어 `vercel.json` 대신 골랐다. CSP는 `frame-ancestors`·`base-uri`·`object-src`·`form-action`만 두고 스크립트 출처는 제한하지 않는다: SSR이 인라인 스크립트를 넣어 nonce 없이 `script-src`를 걸면 화면이 깨진다. 확인(로컬): `/login`·`/api/auth/get-session`·307 리다이렉트에 헤더가 붙고, 시장·ETF 상세 화면이 콘솔 오류 없이 그려진다. 운영에서 Vercel이 정적 파일을 함수를 거치지 않고 내보내면 그 응답에는 붙지 않는다(*가설*).
 
 ## AI 분석
 

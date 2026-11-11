@@ -1,4 +1,5 @@
 import { auth } from '#/lib/auth'
+import { withSecurityHeaders } from '#/lib/securityHeaders'
 import {
   createStartHandler,
   defaultStreamHandler,
@@ -22,10 +23,10 @@ async function fetch(request: Request): Promise<Response> {
   const url = new URL(request.url)
 
   if (url.pathname.startsWith('/api/auth/')) {
-    return auth.handler(request)
+    return withSecurityHeaders(await auth.handler(request))
   }
 
-  return startFetch(request)
+  return withSecurityHeaders(await startFetch(request))
 }
 
 export default createServerEntry({ fetch })

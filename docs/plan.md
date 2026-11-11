@@ -22,7 +22,7 @@
 2. **Vercel 환경변수** — `BETTER_AUTH_SECRET`(코드에서 읽지 않지만 better-auth가 환경변수에서 직접 읽는다. 없을 때 운영 동작은 확인하지 않음. 새 무작위 값), `BETTER_AUTH_URL`(운영 도메인, `trustedOrigins`가 된다), `DATABASE_URL`, `GEMINI_API_KEY`, `AI_DAILY_LIMIT=400`(없으면 AI 분석이 설정 오류로 막힌다. 구현·실측은 `done.md` 「[AI 일일 상한](done.md#ai-daily-limit)」).
 3. **게스트 생성 중간 실패** — HTTP 가입은 막았다(`research.md` 「인증」). 남은 틈: 게스트 생성이 가입 → `isGuest` 기록 → 로그인 순서라 `isGuest` 기록 전에 실패하면 삭제 대상이 아닌 일반 계정이 남는다. 실제로 생긴 적은 확인하지 않았다.
 4. **호출 제한** — better-auth rate limit 저장소가 메모리라 Vercel 여러 인스턴스에서는 효과가 약할 것으로 본다(*가설*). ETF·시장·백테스트 서버 함수는 세션 검사가 없다(공개 데이터, DB 부하만 해당). 받아들일지 사용자가 정한다.
-5. **보안 헤더** — CSP·`X-Frame-Options`·`Referrer-Policy`를 붙이는 곳이 없다(`vite.config.ts`·`entry-server.ts`·`__root.tsx` 확인).
+5. **보안 헤더 운영 확인** — 헤더는 붙였다(`research.md` 「TanStack Start 경계」). 첫 배포 뒤 운영 페이지 응답에 헤더가 있는지, HSTS를 Vercel이 붙이는지 본다. 스크립트 출처를 제한하는 CSP(nonce)는 하지 않았다.
 6. **개인정보 처리방침 페이지** — 담을 것: 수집 항목(세션 쿠키, `session.userAgent`, 포트폴리오, AI 분석 결과), 보관(게스트 24~48시간 뒤 삭제), 제3자 전송(Gemini — 무료 등급의 입력 활용 조건은 약관 원문 미확인, Vercel·Supabase와 서버 지역), 쿠키(로그인 유지용 필수만), 연락처·삭제 요청. 법적 공개 의무 여부는 확인하지 않았다.
 
 이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
