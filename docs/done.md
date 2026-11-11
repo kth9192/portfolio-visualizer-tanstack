@@ -216,3 +216,11 @@ H-4에서 화면이 약속한 「24시간 후 삭제」를 앱 코드가 하지 
 
 - **결정(사용자)**: 베타·알파는 VTI·QQQ 둘 다, 알파는 젠슨 알파(무위험 0)와 R², 상관 행렬은 종목 + VTI·QQQ, ETF 상세에는 시장 민감도만. 포트폴리오 상세는 「위험」 탭(낙폭·리스크-수익률 뒤).
 - **검증(로컬 3000·게스트 「탭 확인용」 VTI 60%·BND 40%·월간·2007.04~2026.10)**: 화면 VTI 베타 0.63·알파 +0.86%·R² 0.97, QQQ 0.48·+0.04%·0.80, 상관 VTI–BND 0.25·VTI–QQQ 0.91. DB 행으로 따로 계산한 값(월간 리밸런싱이라 포트폴리오 월 수익률 = 0.6×VTI + 0.4×BND, 벤치마크는 `benchmark_data.cumulative_value`, 234개월)과 소수 둘째 자리까지 같았다. `/etf/QQQ`는 VTI 대비 베타 1.18·알파 +1.26%·R² 0.78(자기 자신 QQQ 행은 빠짐). 콘솔 오류 없음.
+
+<a id="rls"></a>
+## RLS 정리 (2026-11-11)
+
+- **발견**: 배포 전 점검에서 운영 DB를 조회하니 포트폴리오 4개·ETF·시장 9개 테이블에 정책 `admin`(`ALL`, 역할 `public`, `using true`·`with check true`)이 있었고, anon·authenticated는 이 13개와 `ai_daily_usage`·`portfolio_ai_analyses`에 모든 권한(SELECT~TRUNCATE)이 있었다(인증 테이블·`_prisma_migrations`에는 없음). Supabase URL + anon 키만으로 PostgREST에서 모든 포트폴리오를 읽고·고치고·지울 수 있는 상태였다. 정책을 누가 언제 만들었는지는 모른다. `account`·`verification`·`_prisma_migrations`는 RLS 꺼짐(anon 권한은 없었음).
+- **실행(사용자 승인)**: 한 트랜잭션에서 13개 `admin` 정책 삭제 + 위 3개 테이블 RLS 켜기. 되돌리려면 같은 이름 정책을 `for all to public using (true) with check (true)`로 다시 만든다(되돌릴 일이 없어야 한다 — 배치가 막히면 키를 바꾼다).
+- **검증**: RLS 꺼진 테이블·정책 있는 테이블 0개. `set local role anon`/`authenticated`로 `portfolios`·`etf_prices`가 0행, `etf_infos` 삭제는 0행 영향(롤백). 로컬 3000에서 새 게스트 생성(`user`·`account`·`session` 쓰기) → 3펀드 백테스트 저장 → 목록 표시까지 정상(게스트는 cron이 지운다). 배치 워크플로는 `gh`가 없어 수동 실행하지 못했고, cap-tracker는 장중에 수동 실행하면 그날 스냅샷이 미완성 값으로 먼저 들어가 예약 실행이 건너뛰므로 예약 실행을 기다린다.
+- **기각**: anon·authenticated 권한 `REVOKE` — Supabase 기본 설정은 새 테이블에 anon 권한을 다시 준다고 알고 있어(*가설*, 이 DB의 default privileges는 조회하지 않음) 단독으로는 못 미덥고, RLS 기본 거부로 이미 막힌다.

@@ -18,7 +18,7 @@
 
 순서 제안: 1 → 2 → 3·4·5 → 6 → master 병합·배포. 아래 항목 중 사용자가 정한 것은 아직 없다.
 
-1. **RLS 정리(가장 급함)** — 운영 DB 조회(2026-11-11 `pg_policies`·`has_table_privilege`): `portfolios`·`portfolio_settings`·`portfolio_assets`·`portfolio_metrics`와 ETF·시장 테이블 9개에 정책 `admin`(`ALL`, 역할 `public`, 조건 `true`)이 있고 `anon`이 SELECT 권한을 가진다. Supabase URL과 anon 키만 있으면 PostgREST로 모든 포트폴리오를 읽고·쓰고·지울 수 있다. 앱은 Prisma 직결이라 이 정책이 필요 없다. **막힘**: `portfolio-visualizer-batch`가 `SUPABASE_KEY`(GitHub Secrets)로 쓰는데 anon 키면 정책 삭제 시 배치가 멈춘다 — 키 종류를 사용자가 먼저 확인한다. cap-tracker의 쓰기 경로는 확인하지 못했다. `account`·`verification`은 RLS 꺼짐이지만 `anon` 권한이 없다.
+1. **RLS 정리 뒤 배치 확인만 남음**(2026-11-11 실행, 경위 `done.md` 「[RLS 정리](done.md#rls)」) — 다음 예약 실행에서 쓰기가 되는지 본다: 가격 배치 00:00 UTC → `etf_prices` 최신 `created`, cap-tracker 평일 23:30 UTC → `analyze_ranking` 새 `snapshot_date`. 실패하면 GitHub Secrets의 키가 anon이라는 뜻이니 `sb_secret_` 키로 바꾼다(정책을 되살리지 않는다).
 2. **Vercel 환경변수** — `BETTER_AUTH_SECRET`(코드에서 읽지 않지만 better-auth가 환경변수에서 직접 읽는다. 없을 때 운영 동작은 확인하지 않음. 새 무작위 값), `BETTER_AUTH_URL`(운영 도메인, `trustedOrigins`가 된다), `DATABASE_URL`, `GEMINI_API_KEY`, `AI_DAILY_LIMIT=400`(없으면 AI 분석이 설정 오류로 막힌다. 구현·실측은 `done.md` 「[AI 일일 상한](done.md#ai-daily-limit)」).
 3. **이메일 가입 막기** — 가입 화면은 없지만 `emailAndPassword.enabled: true`라 `POST /api/auth/sign-up/email`로 게스트가 아닌 계정을 만들 수 있고, pg_cron 삭제 대상(`isGuest`)이 아니어서 남는다. 게스트 생성은 `auth.api` 직접 호출이라 HTTP 경로를 막아도 영향이 없을 것으로 본다(*가설*, 확인 필요). 게스트 생성은 가입 → `isGuest` 기록 → 로그인 순서라 중간 실패 시 일반 계정이 남는 틈도 있다.
 4. **호출 제한** — better-auth rate limit 저장소가 메모리라 Vercel 여러 인스턴스에서는 효과가 약할 것으로 본다(*가설*). ETF·시장·백테스트 서버 함수는 세션 검사가 없다(공개 데이터, DB 부하만 해당). 받아들일지 사용자가 정한다.
