@@ -17,7 +17,6 @@
 ### 첫 운영 배포 뒤 확인 (2026-11-11 배포)
 
 1. **RLS 정리 뒤 배치 확인만 남음**(2026-11-11 실행, 경위 `done.md` 「[RLS 정리](done.md#rls)」) — 다음 예약 실행에서 쓰기가 되는지 본다: 가격 배치 00:00 UTC → `etf_prices` 최신 `created`, cap-tracker 평일 23:30 UTC → `analyze_ranking` 새 `snapshot_date`. 실패하면 GitHub Secrets의 키가 anon이라는 뜻이니 `sb_secret_` 키로 바꾼다(정책을 되살리지 않는다).
-2. **Vercel 함수 지역을 서울 `icn1`로**(사용자) — 첫 배포의 응답 `X-Vercel-Id`가 `icn1::iad1::…`였다. 두 번째 값이 함수 지역이라면(*가설*) 함수는 미국 동부에서 돈다. 처리방침은 Vercel을 서울로 적고 있으니 Project Settings → Functions → Function Region을 `icn1`로 바꾸고 재배포한 뒤 `X-Vercel-Id`의 두 번째 값을 다시 본다. 환경변수·AI 분석은 운영에서 확인했다(게스트 생성·저장·AI 분석 스트리밍과 저장, 2026-11-11).
 
 이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
 
