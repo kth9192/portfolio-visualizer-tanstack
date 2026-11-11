@@ -9,7 +9,7 @@ const backtestingMonthlySchema = z.object({
 })
 
 export const getBacktestingMonthly = createServerFn({ method: 'GET' })
-  .inputValidator(backtestingMonthlySchema)
+  .validator(backtestingMonthlySchema)
   .handler(async ({ data }) => {
     const etfService = createEtfService()
     const etfHistories = await etfService.getEtfHistoryMonth(
