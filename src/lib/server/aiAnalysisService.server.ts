@@ -1,7 +1,9 @@
 import { prisma } from '#/lib/prisma'
-import { analyzePortfolioStream } from '#/lib/ai/portfolioAgent'
+import { analyzePortfolioStream, askFollowupStream } from '#/lib/ai/portfolioAgent'
 import { GEMINI_MODEL } from '#/lib/ai/gemini'
 import { AI_DAILY_LIMIT_REACHED, parseDailyLimit } from '#/lib/aiDailyLimit'
+import type { Followup } from '#/lib/aiFollowup'
+import { FOLLOWUP_LIMIT, FOLLOWUP_UNAVAILABLE, parseFollowups } from '#/lib/aiFollowup'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
 import { summarizeBenchmarks } from '#/lib/ai/analysisContext'
@@ -80,10 +82,52 @@ export async function takeDailyQuota(limit: number): Promise<boolean> {
   return rows.length === 1
 }
 
+interface ClaimedFollowup {
+  analysisId: string
+  startedAt: Date
+  analysis: string
+  history: Followup[]
+}
+
+// 질문할 자리(잠금)를 잡는다. 분석이 끝나 있고, 질문이 FOLLOWUP_LIMIT개 미만이고, 다른 질문에 답하는 중이 아니어야 한다.
+// 한 문장 조건부 UPDATE라 동시에 와도 하나만 통과한다. 잠금은 STALE_SLOT_MS가 지나면 다시 잡을 수 있다(서버가 도중에 죽은 경우)
+export async function claimFollowup(portfolioId: string): Promise<ClaimedFollowup | null> {
+  const startedAt = new Date()
+  const staleBefore = new Date(startedAt.getTime() - STALE_SLOT_MS)
+  const rows = await prisma.$queryRaw<{ id: string; content: string; followups: unknown }[]>`
+    UPDATE portfolio_ai_analyses
+    SET followup_started_at = ${startedAt}
+    WHERE portfolio_id = ${portfolioId}::uuid
+      AND content <> ''
+      AND jsonb_array_length(followups) < ${FOLLOWUP_LIMIT}
+      AND (followup_started_at IS NULL OR followup_started_at < ${staleBefore})
+    RETURNING id, content, followups`
+  const row = rows.at(0)
+  if (!row) return null
+  return { analysisId: row.id, startedAt, analysis: row.content, history: parseFollowups(row.followups) }
+}
+
+// 답을 목록 끝에 붙이고 잠금을 푼다. 그사이 잠금이 바뀌었거나(다시 잡힘) 분석이 지워졌으면 붙이지 않는다
+export async function appendFollowup(analysisId: string, startedAt: Date, item: Followup): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE portfolio_ai_analyses
+    SET followups = followups || ${JSON.stringify([item])}::jsonb, followup_started_at = NULL
+    WHERE id = ${analysisId}::uuid AND followup_started_at = ${startedAt}`
+}
+
+// 실패·취소한 질문의 잠금만 푼다(목록은 그대로 — 끊긴 답은 질문 수에 세지 않는다)
+export async function releaseFollowup(analysisId: string, startedAt: Date): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE portfolio_ai_analyses
+    SET followup_started_at = NULL
+    WHERE id = ${analysisId}::uuid AND followup_started_at = ${startedAt}`
+}
+
 export interface SavedAnalysis {
   content: string
   model: string
   updatedAt: Date
+  followups: Followup[]
 }
 
 // 포트폴리오별 AI 분석. 소유자 확인은 PortfolioService.getPortfolioById(세션 사용자의 것만 돌려준다)에 맡긴다
@@ -99,7 +143,76 @@ export class AiAnalysisService {
       where: { portfolio_id: portfolio.id },
     })
     // 빈 글은 분석 중인 자리다
-    return row?.content ? { content: row.content, model: row.model, updatedAt: row.updated_at } : null
+    return row?.content
+      ? {
+          content: row.content,
+          model: row.model,
+          updatedAt: row.updated_at,
+          followups: parseFollowups(row.followups),
+        }
+      : null
+  }
+
+  // 하루 상한을 센다(분석과 같은 카운터). 설정이 잘못됐거나 상한에 걸리면 던진다
+  private async takeQuotaOrThrow(): Promise<void> {
+    const limit = parseDailyLimit(process.env.AI_DAILY_LIMIT)
+    if (limit === null) {
+      console.error('AI_DAILY_LIMIT 설정이 잘못되어 AI 분석을 막았습니다')
+      throw new Error('AI 분석 설정 오류입니다')
+    }
+    if (!(await takeDailyQuota(limit))) throw new Error(AI_DAILY_LIMIT_REACHED)
+  }
+
+  // 후속 질문. 분석과 같은 순서다: 잠금 → 자료 → 하루 상한 → 스트림.
+  // 끝까지 받으면 목록에 붙이고, 실패·취소하면 잠금만 푼다(질문 수에 세지 않는다)
+  async streamFollowup(portfolioId: string, question: string): Promise<ReadableStream<string>> {
+    const portfolio = await this.portfolios.getPortfolioById(portfolioId)
+    if (!portfolio) throw new Error('포트폴리오를 찾을 수 없습니다')
+    const claim = await claimFollowup(portfolio.id)
+    if (!claim) throw new Error(FOLLOWUP_UNAVAILABLE)
+    const release = () => releaseFollowup(claim.analysisId, claim.startedAt)
+
+    let chunks: AsyncGenerator<string>
+    try {
+      const context = await this.buildContext(portfolio)
+      await this.takeQuotaOrThrow()
+      chunks = askFollowupStream(portfolio, context, claim.analysis, claim.history, question)
+    } catch (error) {
+      await release()
+      throw error
+    }
+    let answer = ''
+
+    return new ReadableStream<string>({
+      async pull(controller) {
+        try {
+          const { value, done } = await chunks.next()
+          if (!done) {
+            answer += value
+            controller.enqueue(value)
+            return
+          }
+          if (answer.trim()) {
+            await appendFollowup(claim.analysisId, claim.startedAt, {
+              question,
+              answer,
+              at: new Date().toISOString(),
+            })
+          } else {
+            await release()
+          }
+          controller.close()
+        } catch (error) {
+          console.error('ai followup stream error', error)
+          await release().catch(() => {})
+          controller.error(error)
+        }
+      },
+      async cancel() {
+        await chunks.return(undefined)
+        await release()
+      },
+    })
   }
 
   // 포트폴리오당 분석은 한 번이다. 수정하면 분석이 지워지므로(PortfolioService) 그때 다시 할 수 있다.
@@ -116,12 +229,7 @@ export class AiAnalysisService {
       const context = await this.buildContext(portfolio)
       // 자료 준비가 끝난 뒤, Gemini를 부르기 직전에 센다(자료 조회 실패는 횟수를 쓰지 않는다).
       // 센 뒤 실패·취소해도 돌려주지 않는다 — 실제 할당량을 썼는지 확정할 수 없어 시도를 보수적으로 센다
-      const limit = parseDailyLimit(process.env.AI_DAILY_LIMIT)
-      if (limit === null) {
-        console.error('AI_DAILY_LIMIT 설정이 잘못되어 AI 분석을 막았습니다')
-        throw new Error('AI 분석 설정 오류입니다')
-      }
-      if (!(await takeDailyQuota(limit))) throw new Error(AI_DAILY_LIMIT_REACHED)
+      await this.takeQuotaOrThrow()
       // async generator라 Gemini 요청은 첫 next()(스트림 pull)에서 나간다
       chunks = analyzePortfolioStream(portfolio, context)
     } catch (error) {

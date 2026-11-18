@@ -1,7 +1,9 @@
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { rebalanceFrequencyToKorean } from '#/interface/enum/rebalanceFrequency'
 import { utcYearMonth } from '#/lib/calendarDate'
+import type { Content } from '@google/genai'
 import { FinishReason } from '@google/genai'
+import type { Followup } from '#/lib/aiFollowup'
 import type { AnalysisContext } from './analysisContext'
 import { GEMINI_MODEL, getGeminiClient } from './gemini'
 
@@ -20,6 +22,13 @@ const SYSTEM_PROMPT = `당신은 금융회사에서 금융 전문가로 고객�
 - 한국어로 답변할 것
 - 답변은 명확하고 간결하게 유지할 것
 - 화면이 마크다운을 그리지 않으므로 #, *, ** 같은 기호 없이 쓸 것. 목록은 「1.」「-」로 쓴다`
+
+// 후속 질문: 분석 규칙에 질문 범위·길이 규칙을 더한다
+const FOLLOWUP_SYSTEM_PROMPT = `${SYSTEM_PROMPT}
+- 지금은 위 분석을 읽은 고객의 추가 질문에 답한다. 이 포트폴리오·분석·입력 자료와 관련된 질문에만 답하고, 관련 없는 질문이면 이 포트폴리오에 대한 질문만 받을 수 있다고 짧게 답할 것
+- 특정 종목·ETF를 사라, 팔라고 권하지 말 것
+- 입력에 없는 정보가 필요하면 지금 자료로는 알 수 없다고 말할 것
+- 분석을 되풀이하지 말고 질문에만 답할 것. 길이는 5~10문장 안쪽`
 
 const percent = (ratio: number) => `${(ratio * 100).toFixed(2)}%`
 // 소르티노·칼마는 하락·낙폭이 없으면 null이다
@@ -122,16 +131,31 @@ ${sectors.join('\n')}
 ${holdings.join('\n') || '자료 없음'}`
 }
 
-// 분석 글을 조각 단위로 내보낸다
-export async function* analyzePortfolioStream(portfolio: PortfolioDTO, context: AnalysisContext) {
+const userText = (text: string): Content => ({ role: 'user', parts: [{ text }] })
+const modelText = (text: string): Content => ({ role: 'model', parts: [{ text }] })
+
+// 후속 질문 대화: 분석 입력 → 저장 분석 → 앞선 질문·답 → 새 질문 순서로 보낸다
+export function buildFollowupContents(
+  portfolio: PortfolioDTO,
+  context: AnalysisContext,
+  analysis: string,
+  history: Followup[],
+  question: string,
+): Content[] {
+  return [
+    userText(buildAnalysisPrompt(portfolio, context)),
+    modelText(analysis),
+    ...history.flatMap((item) => [userText(item.question), modelText(item.answer)]),
+    userText(question),
+  ]
+}
+
+// Gemini 답을 조각 단위로 내보낸다. 토큰 한도·안전 차단으로 끊긴 글은 실패로 본다(서비스가 저장하지 않는다)
+async function* streamGemini(contents: Content[], systemInstruction: string, maxOutputTokens: number) {
   const stream = await getGeminiClient().models.generateContentStream({
     model: GEMINI_MODEL,
-    contents: [{ role: 'user', parts: [{ text: buildAnalysisPrompt(portfolio, context) }] }],
-    config: {
-      systemInstruction: SYSTEM_PROMPT,
-      // 끊기면 저장하지 않으므로 여유를 둔다(3.5 실측 출력 약 500토큰)
-      maxOutputTokens: 2048,
-    },
+    contents,
+    config: { systemInstruction, maxOutputTokens },
   })
 
   let finishReason: FinishReason | undefined
@@ -140,8 +164,27 @@ export async function* analyzePortfolioStream(portfolio: PortfolioDTO, context: 
     const text = chunk.text
     if (text) yield text
   }
-  // 토큰 한도·안전 차단으로 끊긴 글은 실패로 본다(서비스가 저장하지 않는다)
   if (finishReason !== FinishReason.STOP) {
-    throw new Error(`분석이 끝까지 생성되지 않았습니다: ${finishReason ?? 'unknown'}`)
+    throw new Error(`답이 끝까지 생성되지 않았습니다: ${finishReason ?? 'unknown'}`)
   }
+}
+
+// 분석 글. 끊기면 저장하지 않으므로 여유를 둔다(3.5 실측 출력 약 500토큰)
+export function analyzePortfolioStream(portfolio: PortfolioDTO, context: AnalysisContext) {
+  return streamGemini([userText(buildAnalysisPrompt(portfolio, context))], SYSTEM_PROMPT, 2048)
+}
+
+// 후속 질문의 답. 분석보다 짧게 답하라고 지시하지만 끊김 여유는 분석과 같게 둔다
+export function askFollowupStream(
+  portfolio: PortfolioDTO,
+  context: AnalysisContext,
+  analysis: string,
+  history: Followup[],
+  question: string,
+) {
+  return streamGemini(
+    buildFollowupContents(portfolio, context, analysis, history, question),
+    FOLLOWUP_SYSTEM_PROMPT,
+    2048,
+  )
 }

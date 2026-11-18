@@ -266,7 +266,9 @@ export const Portfolio_ai_analysesScalarFieldEnum = {
   content: 'content',
   model: 'model',
   created_at: 'created_at',
-  updated_at: 'updated_at'
+  updated_at: 'updated_at',
+  followups: 'followups',
+  followup_started_at: 'followup_started_at'
 } as const
 
 export type Portfolio_ai_analysesScalarFieldEnum = (typeof Portfolio_ai_analysesScalarFieldEnum)[keyof typeof Portfolio_ai_analysesScalarFieldEnum]

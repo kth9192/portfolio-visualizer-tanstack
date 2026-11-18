@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { Info, Sparkles } from 'lucide-react'
 import { useState } from 'react'
+import AiFollowupPanel from './aiFollowupPanel'
 
 // limit: 서비스 전체 일일 상한에 걸림(재시도해도 같은 결과라 오류와 나눈다)
 type RunStatus = 'idle' | 'streaming' | 'error' | 'limit'
@@ -129,6 +130,14 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
         <p className="text-sm text-muted-foreground">
           버튼을 누르면 이 포트폴리오의 성과와 위험을 AI가 풀어서 설명합니다.
         </p>
+      )}
+
+      {saved.data && !streaming && (
+        <AiFollowupPanel
+          portfolioId={portfolioId}
+          followups={saved.data.followups}
+          onSettled={() => queryClient.invalidateQueries({ queryKey })}
+        />
       )}
 
       <p

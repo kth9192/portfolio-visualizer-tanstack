@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PortfolioDTO } from '#/interface/dto/portfolio'
 import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import type { AnalysisContext } from './analysisContext'
-import { buildAnalysisPrompt } from './portfolioAgent'
+import { buildAnalysisPrompt, buildFollowupContents } from './portfolioAgent'
 
 const portfolio = {
   id: 'p1',
@@ -90,5 +90,25 @@ describe('buildAnalysisPrompt', () => {
   it('섹터·보유 종목 자료가 없으면 자료 없음으로 쓴다', () => {
     const empty = buildAnalysisPrompt(portfolio, { ...context, lookThrough: null })
     expect(empty).toContain('[섹터 비중·주요 보유 종목]\n자료 없음')
+  })
+})
+
+describe('buildFollowupContents', () => {
+  it('분석 입력 → 저장 분석 → 앞선 질문·답 → 새 질문 순서로 역할을 번갈아 둔다', () => {
+    const contents = buildFollowupContents(
+      portfolio,
+      context,
+      '분석 본문',
+      [{ question: '첫 질문', answer: '첫 답', at: '2026-11-18T00:00:00.000Z' }],
+      '새 질문',
+    )
+    expect(contents.map((c) => c.role)).toEqual(['user', 'model', 'user', 'model', 'user'])
+    expect(contents[0].parts?.[0].text).toBe(buildAnalysisPrompt(portfolio, context))
+    expect(contents.slice(1).map((c) => c.parts?.[0].text)).toEqual([
+      '분석 본문',
+      '첫 질문',
+      '첫 답',
+      '새 질문',
+    ])
   })
 })

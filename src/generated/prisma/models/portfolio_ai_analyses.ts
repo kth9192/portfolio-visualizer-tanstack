@@ -31,6 +31,7 @@ export type Portfolio_ai_analysesMinAggregateOutputType = {
   model: string | null
   created_at: Date | null
   updated_at: Date | null
+  followup_started_at: Date | null
 }
 
 export type Portfolio_ai_analysesMaxAggregateOutputType = {
@@ -40,6 +41,7 @@ export type Portfolio_ai_analysesMaxAggregateOutputType = {
   model: string | null
   created_at: Date | null
   updated_at: Date | null
+  followup_started_at: Date | null
 }
 
 export type Portfolio_ai_analysesCountAggregateOutputType = {
@@ -49,6 +51,8 @@ export type Portfolio_ai_analysesCountAggregateOutputType = {
   model: number
   created_at: number
   updated_at: number
+  followups: number
+  followup_started_at: number
   _all: number
 }
 
@@ -60,6 +64,7 @@ export type Portfolio_ai_analysesMinAggregateInputType = {
   model?: true
   created_at?: true
   updated_at?: true
+  followup_started_at?: true
 }
 
 export type Portfolio_ai_analysesMaxAggregateInputType = {
@@ -69,6 +74,7 @@ export type Portfolio_ai_analysesMaxAggregateInputType = {
   model?: true
   created_at?: true
   updated_at?: true
+  followup_started_at?: true
 }
 
 export type Portfolio_ai_analysesCountAggregateInputType = {
@@ -78,6 +84,8 @@ export type Portfolio_ai_analysesCountAggregateInputType = {
   model?: true
   created_at?: true
   updated_at?: true
+  followups?: true
+  followup_started_at?: true
   _all?: true
 }
 
@@ -160,6 +168,8 @@ export type Portfolio_ai_analysesGroupByOutputType = {
   model: string
   created_at: Date
   updated_at: Date
+  followups: runtime.JsonValue
+  followup_started_at: Date | null
   _count: Portfolio_ai_analysesCountAggregateOutputType | null
   _min: Portfolio_ai_analysesMinAggregateOutputType | null
   _max: Portfolio_ai_analysesMaxAggregateOutputType | null
@@ -190,6 +200,8 @@ export type portfolio_ai_analysesWhereInput = {
   model?: Prisma.StringFilter<"portfolio_ai_analyses"> | string
   created_at?: Prisma.DateTimeFilter<"portfolio_ai_analyses"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"portfolio_ai_analyses"> | Date | string
+  followups?: Prisma.JsonFilter<"portfolio_ai_analyses">
+  followup_started_at?: Prisma.DateTimeNullableFilter<"portfolio_ai_analyses"> | Date | string | null
   portfolios?: Prisma.XOR<Prisma.PortfoliosScalarRelationFilter, Prisma.portfoliosWhereInput>
 }
 
@@ -200,6 +212,8 @@ export type portfolio_ai_analysesOrderByWithRelationInput = {
   model?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
+  followups?: Prisma.SortOrder
+  followup_started_at?: Prisma.SortOrderInput | Prisma.SortOrder
   portfolios?: Prisma.portfoliosOrderByWithRelationInput
 }
 
@@ -213,6 +227,8 @@ export type portfolio_ai_analysesWhereUniqueInput = Prisma.AtLeast<{
   model?: Prisma.StringFilter<"portfolio_ai_analyses"> | string
   created_at?: Prisma.DateTimeFilter<"portfolio_ai_analyses"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"portfolio_ai_analyses"> | Date | string
+  followups?: Prisma.JsonFilter<"portfolio_ai_analyses">
+  followup_started_at?: Prisma.DateTimeNullableFilter<"portfolio_ai_analyses"> | Date | string | null
   portfolios?: Prisma.XOR<Prisma.PortfoliosScalarRelationFilter, Prisma.portfoliosWhereInput>
 }, "id" | "portfolio_id">
 
@@ -223,6 +239,8 @@ export type portfolio_ai_analysesOrderByWithAggregationInput = {
   model?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
+  followups?: Prisma.SortOrder
+  followup_started_at?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.portfolio_ai_analysesCountOrderByAggregateInput
   _max?: Prisma.portfolio_ai_analysesMaxOrderByAggregateInput
   _min?: Prisma.portfolio_ai_analysesMinOrderByAggregateInput
@@ -238,6 +256,8 @@ export type portfolio_ai_analysesScalarWhereWithAggregatesInput = {
   model?: Prisma.StringWithAggregatesFilter<"portfolio_ai_analyses"> | string
   created_at?: Prisma.DateTimeWithAggregatesFilter<"portfolio_ai_analyses"> | Date | string
   updated_at?: Prisma.DateTimeWithAggregatesFilter<"portfolio_ai_analyses"> | Date | string
+  followups?: Prisma.JsonWithAggregatesFilter<"portfolio_ai_analyses">
+  followup_started_at?: Prisma.DateTimeNullableWithAggregatesFilter<"portfolio_ai_analyses"> | Date | string | null
 }
 
 export type portfolio_ai_analysesCreateInput = {
@@ -246,6 +266,8 @@ export type portfolio_ai_analysesCreateInput = {
   model: string
   created_at?: Date | string
   updated_at?: Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Date | string | null
   portfolios: Prisma.portfoliosCreateNestedOneWithoutPortfolio_ai_analysesInput
 }
 
@@ -256,6 +278,8 @@ export type portfolio_ai_analysesUncheckedCreateInput = {
   model: string
   created_at?: Date | string
   updated_at?: Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Date | string | null
 }
 
 export type portfolio_ai_analysesUpdateInput = {
@@ -264,6 +288,8 @@ export type portfolio_ai_analysesUpdateInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   portfolios?: Prisma.portfoliosUpdateOneRequiredWithoutPortfolio_ai_analysesNestedInput
 }
 
@@ -274,6 +300,8 @@ export type portfolio_ai_analysesUncheckedUpdateInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type portfolio_ai_analysesCreateManyInput = {
@@ -283,6 +311,8 @@ export type portfolio_ai_analysesCreateManyInput = {
   model: string
   created_at?: Date | string
   updated_at?: Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Date | string | null
 }
 
 export type portfolio_ai_analysesUpdateManyMutationInput = {
@@ -291,6 +321,8 @@ export type portfolio_ai_analysesUpdateManyMutationInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type portfolio_ai_analysesUncheckedUpdateManyInput = {
@@ -300,6 +332,8 @@ export type portfolio_ai_analysesUncheckedUpdateManyInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type portfolio_ai_analysesCountOrderByAggregateInput = {
@@ -309,6 +343,8 @@ export type portfolio_ai_analysesCountOrderByAggregateInput = {
   model?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
+  followups?: Prisma.SortOrder
+  followup_started_at?: Prisma.SortOrder
 }
 
 export type portfolio_ai_analysesMaxOrderByAggregateInput = {
@@ -318,6 +354,7 @@ export type portfolio_ai_analysesMaxOrderByAggregateInput = {
   model?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
+  followup_started_at?: Prisma.SortOrder
 }
 
 export type portfolio_ai_analysesMinOrderByAggregateInput = {
@@ -327,6 +364,7 @@ export type portfolio_ai_analysesMinOrderByAggregateInput = {
   model?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
+  followup_started_at?: Prisma.SortOrder
 }
 
 export type Portfolio_ai_analysesNullableScalarRelationFilter = {
@@ -372,6 +410,8 @@ export type portfolio_ai_analysesCreateWithoutPortfoliosInput = {
   model: string
   created_at?: Date | string
   updated_at?: Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Date | string | null
 }
 
 export type portfolio_ai_analysesUncheckedCreateWithoutPortfoliosInput = {
@@ -380,6 +420,8 @@ export type portfolio_ai_analysesUncheckedCreateWithoutPortfoliosInput = {
   model: string
   created_at?: Date | string
   updated_at?: Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Date | string | null
 }
 
 export type portfolio_ai_analysesCreateOrConnectWithoutPortfoliosInput = {
@@ -404,6 +446,8 @@ export type portfolio_ai_analysesUpdateWithoutPortfoliosInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type portfolio_ai_analysesUncheckedUpdateWithoutPortfoliosInput = {
@@ -412,6 +456,8 @@ export type portfolio_ai_analysesUncheckedUpdateWithoutPortfoliosInput = {
   model?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followups?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  followup_started_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -423,6 +469,8 @@ export type portfolio_ai_analysesSelect<ExtArgs extends runtime.Types.Extensions
   model?: boolean
   created_at?: boolean
   updated_at?: boolean
+  followups?: boolean
+  followup_started_at?: boolean
   portfolios?: boolean | Prisma.portfoliosDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["portfolio_ai_analyses"]>
 
@@ -433,6 +481,8 @@ export type portfolio_ai_analysesSelectCreateManyAndReturn<ExtArgs extends runti
   model?: boolean
   created_at?: boolean
   updated_at?: boolean
+  followups?: boolean
+  followup_started_at?: boolean
   portfolios?: boolean | Prisma.portfoliosDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["portfolio_ai_analyses"]>
 
@@ -443,6 +493,8 @@ export type portfolio_ai_analysesSelectUpdateManyAndReturn<ExtArgs extends runti
   model?: boolean
   created_at?: boolean
   updated_at?: boolean
+  followups?: boolean
+  followup_started_at?: boolean
   portfolios?: boolean | Prisma.portfoliosDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["portfolio_ai_analyses"]>
 
@@ -453,9 +505,11 @@ export type portfolio_ai_analysesSelectScalar = {
   model?: boolean
   created_at?: boolean
   updated_at?: boolean
+  followups?: boolean
+  followup_started_at?: boolean
 }
 
-export type portfolio_ai_analysesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "portfolio_id" | "content" | "model" | "created_at" | "updated_at", ExtArgs["result"]["portfolio_ai_analyses"]>
+export type portfolio_ai_analysesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "portfolio_id" | "content" | "model" | "created_at" | "updated_at" | "followups" | "followup_started_at", ExtArgs["result"]["portfolio_ai_analyses"]>
 export type portfolio_ai_analysesInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   portfolios?: boolean | Prisma.portfoliosDefaultArgs<ExtArgs>
 }
@@ -478,6 +532,8 @@ export type $portfolio_ai_analysesPayload<ExtArgs extends runtime.Types.Extensio
     model: string
     created_at: Date
     updated_at: Date
+    followups: runtime.JsonValue
+    followup_started_at: Date | null
   }, ExtArgs["result"]["portfolio_ai_analyses"]>
   composites: {}
 }
@@ -908,6 +964,8 @@ export interface portfolio_ai_analysesFieldRefs {
   readonly model: Prisma.FieldRef<"portfolio_ai_analyses", 'String'>
   readonly created_at: Prisma.FieldRef<"portfolio_ai_analyses", 'DateTime'>
   readonly updated_at: Prisma.FieldRef<"portfolio_ai_analyses", 'DateTime'>
+  readonly followups: Prisma.FieldRef<"portfolio_ai_analyses", 'Json'>
+  readonly followup_started_at: Prisma.FieldRef<"portfolio_ai_analyses", 'DateTime'>
 }
     
 
