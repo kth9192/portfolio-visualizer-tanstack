@@ -50,18 +50,14 @@ function DateSelect({
         triggerClass={triggerClass}
         ariaLabel={label && `${label} 연도`}
         maxYear={maxYear}
-        onSelectYear={(year: number) => {
-          handleYearChange(year)
-        }}
+        onSelectYear={handleYearChange}
       />
       <MonthSelect
         value={month}
         triggerClass={triggerClass}
         ariaLabel={label && `${label} 월`}
         maxMonth={year === maxYear ? maxMonth : undefined}
-        onSelectMonth={(month: number) => {
-          handleMonthChange(month)
-        }}
+        onSelectMonth={handleMonthChange}
       />
     </div>
   )

@@ -45,8 +45,8 @@ function YearSelect({
       triggerClass={cn("bg-background text-foreground", triggerClass)}
       ariaLabel={ariaLabel}
       contentClass="h-100"
-      onSelect={(value) => {
-        onSelectYear(value);
+      onSelect={(selected) => {
+        onSelectYear(selected);
       }}
     />
   );

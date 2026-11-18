@@ -33,6 +33,10 @@
 - **TanStack Start 1.169부터 서버 함수 입력 검증은 `.validator()`다**(`.inputValidator()`는 타입에서 사라짐, 2026-11-11 `start-client-core` 1.170.39 타입 확인).
 - **pnpm 12는 하루 안에 배포된 패키지를 막는다**(`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`, 2026-11-11 관측 — 설정 파일에 값이 없어 기본값으로 본다 — *가설*). 최신판을 명시해 설치하면 `pnpm-workspace.yaml`에 `minimumReleaseAgeExclude`가 자동으로 붙으니, 예외를 남기지 말고 하루 지난 버전을 고른다.
 - **`nitro`는 `nitro-nightly`의 정확한 버전으로 고정한다.** `@latest`였을 때 설치할 때마다 그날 nightly가 들어왔다(2026-11-11 6월판 → 11-10판). 올릴 때는 빌드(`NITRO_PRESET=vercel pnpm build`)로 확인한다.
+- **Codex 위임(codex-cli 0.167.1, 2026-11-18 관측)**: `codex exec --full-auto`는 없는 옵션이라 실패한다 — 쓰기는 `--sandbox workspace-write`. 샌드박스 셸(PowerShell)에서 `node`·`pnpm`은 PATH에 있어도 찾지 못했고, `C:
+vm4w
+odejs
+ode.exe` 전체 경로는 「액세스 거부」였다. 파일 쓰기(UTF-8, BOM 없음)는 됐다. 표준 입력이 열려 있으면 「Reading additional input from stdin...」에서 끝없이 멈춘다 — 에이전트 Bash에서 부를 때는 `< /dev/null`을 붙인다. 그래서 Codex는 코드만 쓰고 검증은 Claude가 한다(`AGENTS.md` 「작업 분담」). 규칙 파일은 `AGENTS.md` 하나다 — Codex가 이 이름을 자동으로 읽고, Claude는 `.claude/CLAUDE.md`의 `@AGENTS.md`로 불러온다(2026-11-18 `AGENT.md`에서 이름을 바꿔 통일). 샌드박스를 끄는 옵션(`--dangerously-bypass-approvals-and-sandbox`)은 쓰지 않는다 — 명령 제한이 사라진다.
 - **`pnpm check`** = `tsc --noEmit` → `eslint .` → `design-check --all` → `vitest run --passWithNoTests`. 원래 `check`였던 prettier 검사는 `format:check`로 옮겼다(2026-10-19 기준 129개 파일이 미포맷이라 실패한다).
 
 ### 문서 검토 게이트

@@ -5,7 +5,7 @@ description: Review repository documentation and code-comment changes against ev
 
 # 문서 변경 검토
 
-저장소 루트에서 실행한다. 현재 요청의 승인 범위는 AGENT.md와 사용자 대화로 확인한다.
+저장소 루트에서 실행한다. 현재 요청의 승인 범위는 AGENTS.md와 사용자 대화로 확인한다.
 
 1. `node scripts/doc-review-check.mjs --snapshot`으로 fingerprint와 changed 목록을 얻는다. `git diff --stat`으로 범위를 보고 관련 경로의 staged·unstaged diff와 새 파일을 읽는다. 남의 기존 변경도 검토 범위에 포함되지만 임의로 수정하지 않는다.
 

@@ -166,7 +166,7 @@
 ### M-4. 문서 메타·개발 도구 — 우선순위 중간
 
 - 위치: `src/routes/__root.tsx`
-- 문제: 탭 제목이 `TanStack Start Starter`(관찰 6, 코드 확인), `<html lang="en">`(한국어 콘텐츠인데 `en`이라 스크린리더 발음·번역 제안에 영향). `TanStackDevtools`가 조건 없이 렌더된다(관찰 7). 프로덕션 번들에서 자동 제외되는지는 `@tanstack/react-devtools` 동작이라 **확인 필요**(AGENT.md: 외부 시스템은 추측 금지) — 확인 사항 13(해결).
+- 문제: 탭 제목이 `TanStack Start Starter`(관찰 6, 코드 확인), `<html lang="en">`(한국어 콘텐츠인데 `en`이라 스크린리더 발음·번역 제안에 영향). `TanStackDevtools`가 조건 없이 렌더된다(관찰 7). 프로덕션 번들에서 자동 제외되는지는 `@tanstack/react-devtools` 동작이라 **확인 필요**(AGENTS.md: 외부 시스템은 추측 금지) — 확인 사항 13(해결).
 - 개선안: (해결: decisions.md 2026-10-21 M-4) 루트 title `Portfolio Visualizer`, 라우트별 `<화면명> | Portfolio Visualizer`, `lang="ko"`. 개발 도구는 코드를 바꾸지 않고 devtools-vite의 빌드 시 자동 제거에 맡긴다.
 - 구현 난이도: 스타일만 변경 수준(메타) / 데이터·로직 변경(개발 도구 분기).
 

@@ -60,8 +60,8 @@ snipcut 저장소의 문서 체계를 가져왔다. 기준은 「저장소에서
 - `.claude/docs/` → `docs/`로 이동. 에이전트 설정과 프로젝트 문서를 분리했다.
 - **`task.md` 폐지** — plan의 「열린 작업」 표가 진행 상태를 맡는다. 한 작업이 plan·task 두 곳에 걸치는 것을 없앴다.
 - **`DESIGN.md`(Revolut 원본 분석 636줄) 삭제** — 외부 자료라 다시 구할 수 있고, 구현 서체도 아니었다. 이 프로젝트가 고른 것만 research 「스타일 시스템」으로 옮겼다.
-- **`product.md` 신설** — AGENT.md의 개요·플로우와 plan의 확장 방향을 모았다.
-- research의 폴더 트리·함수·DTO·Query key 목록, AGENT.md의 기술 스택 목록은 삭제(코드·`package.json`이 정본).
+- **`product.md` 신설** — AGENT.md(현 AGENTS.md)의 개요·플로우와 plan의 확장 방향을 모았다.
+- research의 폴더 트리·함수·DTO·Query key 목록, AGENT.md(현 AGENTS.md)의 기술 스택 목록은 삭제(코드·`package.json`이 정본).
 - plan 게이트를 「`src/**` 수정이면 무조건」에서 **위험 기준**으로 바꿨다.
 - **기각**: rules를 snipcut처럼 `rules/*.md`로 나누는 것 — R항목이 3개뿐이라 YAGNI. snipcut의 페어 방식(구현 코드는 사용자가 침)도 이번에는 넣지 않았다 — 사용자가 직접 정할 사항으로 남겼다.
 - 개편 중 코드 읽기로 계산 결함 2건(변동성 `√252`, 정수 연도 CAGR)을 새로 찾아 plan 「계산 버그」에 넣었다.

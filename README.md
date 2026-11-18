@@ -88,7 +88,7 @@ flowchart LR
 
 - 처음 프로토타입은 직접 개발하고, 이후 기능 확장·개선에 AI 에이전트(Claude Code)를 활용함
 - 문서로 작업 방향 관리
-  - AGENT.md: 기본 작업 규칙
+  - AGENTS.md: 기본 작업 규칙(Claude·Codex 공용)
   - product.md: 제품 방향·범위
   - plan.md: 진행 중인 작업만
   - research.md: 현재 기준이 되는 값·근거·제약
@@ -174,4 +174,4 @@ pnpm build
 - [제품 정의](docs/product.md): 제품 범위와 핵심 흐름
 - [기술 기준과 확인된 제약](docs/research.md): 계산 정의·DB·AI 분석 등 「설계에서 고민한 점」의 상세 근거
 - [결정 기록](docs/decisions.md): 무엇을 왜 정했고 어떤 안을 기각했는지
-- [작업 규칙](AGENT.md): AI 에이전트에게 준 규칙 원문
+- [작업 규칙](AGENTS.md): AI 에이전트에게 준 규칙 원문

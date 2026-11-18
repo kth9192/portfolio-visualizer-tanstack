@@ -35,8 +35,8 @@ function MonthSelect({
       ariaLabel={ariaLabel}
       contentClass="h-100"
       mode="single"
-      onSelect={(value) => {
-        onSelectMonth(value);
+      onSelect={(selected) => {
+        onSelectMonth(selected);
       }}
     />
   );
