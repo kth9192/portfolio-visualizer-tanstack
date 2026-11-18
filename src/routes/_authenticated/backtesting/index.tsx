@@ -5,6 +5,7 @@ import {
   portfolioSaveSchema,
 } from '#/interface/schema/portfolio'
 import { INITIAL_AMOUNT, PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
+import { parsePeriodParams, parseWeightsParam } from '#/lib/altBacktest'
 import useSavePortfolio from '#/lib/hooks/mutation/useSavePortfolio'
 import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
 import usePortfolio from '#/lib/hooks/query/usePortfolio'
@@ -43,7 +44,17 @@ import type { BacktestingRunInput } from '#/components/backtesting/backtestingRu
 const searchSchema = z.object({
   id: z.string().optional(),
   presetId: z.string().optional(),
+  // AI 후속 질문의 대안 비중(「VTI:40,BND:60」, 퍼센트). 틀린 값은 무시한다(src/lib/altBacktest.ts)
+  weights: z.string().optional(),
+  // 대안 비교표 링크의 기간(yyyy-MM)·리밸런싱. weights와 함께 올 때만 쓰고, 셋 중 하나라도 틀리면 기본 기간으로 연다
+  start: z.string().optional(),
+  end: z.string().optional(),
+  rebalance: z.string().optional(),
 })
+
+// 비중 검색 인자 → 폼 종목. 저장된 포트폴리오·프리셋이 있으면 그쪽이 우선한다
+const weightsToAssets = (weights: string) =>
+  parseWeightsParam(weights)?.map((asset) => ({ ...asset, shares: 0 })) ?? null
 
 export const Route = createFileRoute('/_authenticated/backtesting/')({
   head: () => ({ meta: [{ title: '백테스팅 | Portfolio Visualizer' }] }),
@@ -53,7 +64,19 @@ export const Route = createFileRoute('/_authenticated/backtesting/')({
 
 function RouteComponent() {
   const navigate = useNavigate()
-  const { id: portfolioId = '', presetId = '' } = Route.useSearch()
+  const {
+    id: portfolioId = '',
+    presetId = '',
+    weights = '',
+    start,
+    end,
+    rebalance,
+  } = Route.useSearch()
+  // 비중 링크로 열 때만 그 기간을 쓴다(저장된 포트폴리오·프리셋은 각자의 값을 쓴다)
+  const linkedPeriod =
+    !portfolioId && !presetId && parseWeightsParam(weights)
+      ? parsePeriodParams({ start, end, rebalance })
+      : null
 
   const savePortfolioMutation = useSavePortfolio()
   // 저장 요청이 끝나기 전에 다시 누르면 같은 포트폴리오가 두 번 저장된다.
@@ -72,16 +95,18 @@ function RouteComponent() {
     return {
       name: preset?.name ?? '',
       initialAmount: INITIAL_AMOUNT,
-      assets: preset?.assets ?? [],
+      assets:
+        preset?.assets ?? (portfolioId ? null : weightsToAssets(weights)) ?? [],
       // 열자마자 실행할 수 있게 기본 기간 프리셋(3년)으로 시작한다
-      setting: {
+      setting: linkedPeriod ?? {
         ...getPeriodPresetRange(DEFAULT_PERIOD_PRESET),
         rebalanceFrequency:
           preset?.rebalanceFrequency ?? RebalanceFrequency.MONTHLY,
       },
       description: preset?.description ?? '',
     }
-  }, [presetId])
+    // linkedPeriod는 렌더마다 새 객체라 그 재료(검색 인자)를 의존성으로 둔다
+  }, [presetId, portfolioId, weights, start, end, rebalance])
 
   const method = useForm<PortfolioCreateSchemaType>({
     mode: 'onChange',
@@ -201,8 +226,17 @@ function RouteComponent() {
       })
       setValue('initialAmount', INITIAL_AMOUNT)
       void trigger()
+      return
     }
-  }, [portfolioId, portfolioData, presetId, setValue, trigger])
+
+    const weightAssets = portfolioId ? null : weightsToAssets(weights)
+    if (weightAssets) {
+      setValue('assets', weightAssets)
+      const period = parsePeriodParams({ start, end, rebalance })
+      if (period) setValue('setting', period)
+      void trigger()
+    }
+  }, [portfolioId, portfolioData, presetId, weights, start, end, rebalance, setValue, trigger])
 
   useEffect(() => {
     if (portfolioLoadError) {

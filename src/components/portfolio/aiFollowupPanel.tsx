@@ -2,8 +2,10 @@ import { Button } from '#/components/ui/button'
 import { Textarea } from '#/components/ui/textarea'
 import { AI_DAILY_LIMIT_REACHED } from '#/lib/aiDailyLimit'
 import type { Followup } from '#/lib/aiFollowup'
+import type { BacktestPeriod } from '#/lib/altBacktest'
 import { FOLLOWUP_LIMIT, FOLLOWUP_UNAVAILABLE, QUESTION_MAX_LENGTH } from '#/lib/aiFollowup'
 import { askFollowupFn } from '#/lib/server/functions/ai'
+import AiBacktestTable from './aiBacktestTable'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 
@@ -19,6 +21,8 @@ const ERROR_TEXT: Record<Exclude<AskStatus, 'idle' | 'streaming'>, string> = {
 interface Props {
   portfolioId: string
   followups: Followup[]
+  currentAssets: { symbol: string; weight: number }[]
+  period: BacktestPeriod
   // 서버가 답을 붙였거나 거절했을 때 저장본을 다시 읽는다
   onSettled: () => Promise<void>
 }
@@ -35,7 +39,7 @@ const answerClass =
   'rounded-lg bg-muted p-4 text-sm leading-relaxed text-foreground whitespace-pre-wrap break-keep'
 
 // 분석 아래의 후속 질문. 분석 하나당 FOLLOWUP_LIMIT개, 한 번에 하나씩 묻는다(서버가 막는다)
-function AiFollowupPanel({ portfolioId, followups, onSettled }: Props) {
+function AiFollowupPanel({ portfolioId, followups, currentAssets, period, onSettled }: Props) {
   const inputId = useId()
   const [question, setQuestion] = useState('')
   const [pending, setPending] = useState<string | null>(null)
@@ -97,6 +101,13 @@ function AiFollowupPanel({ portfolioId, followups, onSettled }: Props) {
         <div key={item.at} className="flex flex-col gap-2">
           <QuestionBubble text={item.question} />
           <div className={answerClass}>{item.answer}</div>
+          {item.backtests && (
+            <AiBacktestTable
+              backtests={item.backtests}
+              currentAssets={currentAssets}
+              period={period}
+            />
+          )}
         </div>
       ))}
 

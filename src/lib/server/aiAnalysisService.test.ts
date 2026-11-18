@@ -105,8 +105,8 @@ const readAll = async (stream: ReadableStream<string>) => {
 
 const makeService = () => {
   const service = new AiAnalysisService()
-  // buildContext는 DB 여러 곳을 읽는다. 자리 잡기만 보려고 비운다
-  ;(service as unknown as { buildContext: () => Promise<object> }).buildContext = async () => ({})
+  // loadContext는 DB 여러 곳을 읽는다. 자리 잡기만 보려고 비운다
+  ;(service as unknown as { loadContext: () => Promise<object> }).loadContext = async () => ({ context: {}, points: [] })
   return service
 }
 
@@ -226,7 +226,7 @@ describe('일일 상한', () => {
 
   it('자료 준비가 실패하면 횟수를 쓰지 않는다', async () => {
     const service = makeService()
-    ;(service as unknown as { buildContext: () => Promise<object> }).buildContext = async () => {
+    ;(service as unknown as { loadContext: () => Promise<object> }).loadContext = async () => {
       throw new Error('context failed')
     }
     await expect(service.streamAnalysis(PID)).rejects.toThrow('context failed')

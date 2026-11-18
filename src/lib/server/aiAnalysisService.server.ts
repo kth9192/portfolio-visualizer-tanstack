@@ -4,7 +4,15 @@ import { GEMINI_MODEL } from '#/lib/ai/gemini'
 import { AI_DAILY_LIMIT_REACHED, parseDailyLimit } from '#/lib/aiDailyLimit'
 import type { Followup } from '#/lib/aiFollowup'
 import { FOLLOWUP_LIMIT, FOLLOWUP_UNAVAILABLE, parseFollowups } from '#/lib/aiFollowup'
-import type { PortfolioDTO } from '#/interface/dto/portfolio'
+import type { PortfolioDTO, PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
+import type { FollowupBacktests } from '#/lib/altBacktest'
+import {
+  metricsFromValues,
+  parseToolArgs,
+  runAlternative,
+  toToolResponse,
+  validateAlternative,
+} from '#/lib/altBacktest'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
 import { summarizeBenchmarks } from '#/lib/ai/analysisContext'
 import { lookThrough, maxDrawdown, yearlyReturns } from '#/lib/finance/analysis'
@@ -164,7 +172,8 @@ export class AiAnalysisService {
   }
 
   // 후속 질문. 분석과 같은 순서다: 잠금 → 자료 → 하루 상한 → 스트림.
-  // 끝까지 받으면 목록에 붙이고, 실패·취소하면 잠금만 푼다(질문 수에 세지 않는다)
+  // AI가 대안 백테스트 도구를 부르면 두 번째 Gemini 호출 몫으로 하루 상한을 1 더 센다(못 세면 질문 전체가 상한 초과로 끝난다).
+  // 끝까지 받으면 목록에 붙이고(계산 결과 포함), 실패·취소하면 잠금만 푼다(질문 수에 세지 않는다)
   async streamFollowup(portfolioId: string, question: string): Promise<ReadableStream<string>> {
     const portfolio = await this.portfolios.getPortfolioById(portfolioId)
     if (!portfolio) throw new Error('포트폴리오를 찾을 수 없습니다')
@@ -172,11 +181,26 @@ export class AiAnalysisService {
     if (!claim) throw new Error(FOLLOWUP_UNAVAILABLE)
     const release = () => releaseFollowup(claim.analysisId, claim.startedAt)
 
+    let backtests: FollowupBacktests | undefined
     let chunks: AsyncGenerator<string>
     try {
-      const context = await this.buildContext(portfolio)
+      const [{ context, points }, etfs] = await Promise.all([
+        this.loadContext(portfolio),
+        prisma.etf_infos.findMany({
+          select: { symbol: true, long_name: true, short_name: true },
+          orderBy: { symbol: 'asc' },
+        }),
+      ])
       await this.takeQuotaOrThrow()
-      chunks = askFollowupStream(portfolio, context, claim.analysis, claim.history, question)
+      chunks = askFollowupStream(portfolio, context, claim.analysis, claim.history, question, {
+        etfs: etfs.map((etf) => ({ symbol: etf.symbol, name: etf.long_name ?? etf.short_name })),
+        runBacktest: async (args) => {
+          await this.takeQuotaOrThrow()
+          const known = new Set(etfs.map((etf) => etf.symbol))
+          backtests = await this.runAlternatives(portfolio, points, args, known)
+          return backtests ? toToolResponse(backtests) : { error: '도구 인자 형식이 틀렸습니다' }
+        },
+      })
     } catch (error) {
       await release()
       throw error
@@ -197,6 +221,7 @@ export class AiAnalysisService {
               question,
               answer,
               at: new Date().toISOString(),
+              ...(backtests ? { backtests } : {}),
             })
           } else {
             await release()
@@ -226,7 +251,7 @@ export class AiAnalysisService {
 
     let chunks: AsyncGenerator<string>
     try {
-      const context = await this.buildContext(portfolio)
+      const { context } = await this.loadContext(portfolio)
       // 자료 준비가 끝난 뒤, Gemini를 부르기 직전에 센다(자료 조회 실패는 횟수를 쓰지 않는다).
       // 센 뒤 실패·취소해도 돌려주지 않는다 — 실제 할당량을 썼는지 확정할 수 없어 시도를 보수적으로 센다
       await this.takeQuotaOrThrow()
@@ -266,8 +291,50 @@ export class AiAnalysisService {
     })
   }
 
-  // 프롬프트 보조 자료. 월별 시뮬레이션은 상세 화면과 같은 함수로 다시 돌린다
-  private async buildContext(portfolio: PortfolioDTO): Promise<AnalysisContext> {
+  // 대안 백테스트(도구 호출). 원래 포트폴리오가 계산된 달 범위로만 돌린다. 인자 형식이 틀리면 undefined
+  private async runAlternatives(
+    portfolio: PortfolioDTO,
+    points: PortfolioSimulationMonthData[],
+    args: unknown,
+    knownSymbols: ReadonlySet<string>,
+  ): Promise<FollowupBacktests | undefined> {
+    const requested = parseToolArgs(args)
+    if (!requested) return undefined
+    const validated = requested.map((alt) => ({ alt, result: validateAlternative(alt.assets, knownSymbols) }))
+    const symbols = [
+      ...new Set(validated.flatMap(({ result }) => (result.ok ? result.assets.map((a) => a.symbol) : []))),
+    ]
+    const { startDate, endDate, rebalanceFrequency } = portfolio.setting
+    const priceMap = buildMonthlyPriceMap(
+      symbols.length > 0 ? await this.etfs.getEtfHistoryMonth(symbols, startDate, endDate) : [],
+    )
+    const months = points.map((point) => point.yearMonth)
+    return {
+      original: metricsFromValues(points.map((point) => point.portfolioValue)),
+      alternatives: validated.map(({ alt, result }) => {
+        if (!result.ok) {
+          // 거절한 대안은 AI가 보낸 비중(퍼센트)을 0~1로만 바꿔 남긴다
+          const assets = alt.assets.map((a) => ({ symbol: a.symbol, weight: a.weight / 100 }))
+          return { assets, metrics: null, error: result.error }
+        }
+        const run = runAlternative({
+          priceMap,
+          assets: result.assets,
+          initialAmount: portfolio.initialAmount,
+          rebalanceFrequency,
+          months,
+        })
+        return 'metrics' in run
+          ? { assets: result.assets, metrics: run.metrics, error: null }
+          : { assets: result.assets, metrics: null, error: run.error }
+      }),
+    }
+  }
+
+  // 프롬프트 보조 자료와 그 바탕인 월별 시뮬레이션. 시뮬레이션은 상세 화면과 같은 함수로 다시 돌린다
+  private async loadContext(
+    portfolio: PortfolioDTO,
+  ): Promise<{ context: AnalysisContext; points: PortfolioSimulationMonthData[] }> {
     const symbols = portfolio.assets.map((asset) => asset.symbol)
     const { startDate, endDate, rebalanceFrequency } = portfolio.setting
     const [prices, benchmarks, infos, composition] = await Promise.all([
@@ -285,7 +352,7 @@ export class AiAnalysisService {
       initialAmount: portfolio.initialAmount,
       rebalanceFrequency,
     })
-    return {
+    const context: AnalysisContext = {
       assets: infos.map((info) => ({
         symbol: info.symbol,
         name: info.long_name ?? info.short_name,
@@ -297,5 +364,6 @@ export class AiAnalysisService {
       riskRatios: calculateRiskRatios(points.map((point) => point.portfolioValue)),
       lookThrough: lookThrough(portfolio.assets, composition.sectors, composition.holdings),
     }
+    return { context, points }
   }
 }

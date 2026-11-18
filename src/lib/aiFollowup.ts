@@ -1,4 +1,5 @@
 import z from 'zod'
+import { backtestsSchema } from '#/lib/altBacktest'
 
 // AI 분석 후속 질문 규칙. 화면과 서버가 함께 쓴다
 
@@ -18,6 +19,8 @@ const followupSchema = z.object({
   answer: z.string(),
   // ISO 시각
   at: z.string(),
+  // 대안 백테스트 결과(도구를 부른 질문만). 예전 항목엔 없고, 형식이 어긋나도 질문·답은 그대로 보인다
+  backtests: backtestsSchema.optional().catch(undefined),
 })
 
 export type Followup = z.infer<typeof followupSchema>

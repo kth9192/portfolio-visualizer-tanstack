@@ -1,3 +1,4 @@
+import type { BacktestPeriod } from '#/lib/altBacktest'
 import { Button } from '#/components/ui/button'
 import { queryKeys } from '#/lib/hooks/query/keys'
 import { AI_DAILY_LIMIT_REACHED } from '#/lib/aiDailyLimit'
@@ -13,7 +14,16 @@ type RunStatus = 'idle' | 'streaming' | 'error' | 'limit'
 
 // 상세 화면의 AI 분석. 버튼을 눌렀을 때만 실행하고, 서버가 끝까지 받은 결과를 저장해 다음에 다시 보여 준다.
 // 포트폴리오당 한 번만 분석한다(서버가 막는다). 수정하면 분석이 지워져 다시 받을 수 있다
-function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
+// assets·setting: 현재 구성·기간(후속 질문의 대안 비교표 첫 줄과 링크). 수정하면 분석이 지워지므로 분석 당시와 같다
+function AiAnalysisSection({
+  portfolioId,
+  assets,
+  setting,
+}: {
+  portfolioId: string
+  assets: { symbol: string; weight: number }[]
+  setting: BacktestPeriod
+}) {
   const queryClient = useQueryClient()
   const queryKey = queryKeys.portfolios.analysis(portfolioId)
   const saved = useQuery({
@@ -136,6 +146,8 @@ function AiAnalysisSection({ portfolioId }: { portfolioId: string }) {
         <AiFollowupPanel
           portfolioId={portfolioId}
           followups={saved.data.followups}
+          currentAssets={assets}
+          period={setting}
           onSettled={() => queryClient.invalidateQueries({ queryKey })}
         />
       )}

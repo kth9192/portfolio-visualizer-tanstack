@@ -472,7 +472,11 @@ function RouteComponent() {
               status={chartStatus}
             />
 
-            <AiAnalysisSection portfolioId={id} />
+            <AiAnalysisSection
+              portfolioId={id}
+              assets={portfolioData.assets}
+              setting={portfolioData.setting}
+            />
           </TabsContent>
         </Tabs>
       </div>
