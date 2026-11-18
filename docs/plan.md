@@ -14,11 +14,7 @@
 
 ## 열린 작업
 
-### 첫 운영 배포 뒤 확인 (2026-11-11 배포)
-
-1. **RLS 정리 뒤 배치 확인만 남음**(2026-11-11 실행, 경위 `done.md` 「[RLS 정리](done.md#rls)」) — 다음 예약 실행에서 쓰기가 되는지 본다: 가격 배치 00:00 UTC → `etf_prices` 최신 `created`, cap-tracker 평일 23:30 UTC → `analyze_ranking` 새 `snapshot_date`. 실패하면 GitHub Secrets의 키가 anon이라는 뜻이니 `sb_secret_` 키로 바꾼다(정책을 되살리지 않는다).
-
-이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
+없음. 첫 운영 배포 뒤 확인(RLS 정리 뒤 배치 쓰기)은 `done.md` 「[RLS 정리](done.md#rls)」. 이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
 
 ## 📦 보류 (착수 미정)
 
