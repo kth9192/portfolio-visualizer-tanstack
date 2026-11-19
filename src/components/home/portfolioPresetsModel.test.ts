@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RiskType } from '#/interface/enum/riskType'
+import { MAX_PORTFOLIO_ASSETS } from '#/interface/schema/portfolio'
 import { PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
 import { readFileSync } from 'node:fs'
 import { PIE_COLOR_KEYS } from '#/components/backtesting/portfolioBuilderModel'
@@ -99,6 +100,23 @@ describe('데이터 방어 (9.4)', () => {
       const { level } = riskDisplay(preset.riskType)
       expect(level, preset.name).toBeGreaterThanOrEqual(1)
       expect(level, preset.name).toBeLessThanOrEqual(5)
+    }
+  })
+
+  it('D4: 프리셋 안에 같은 종목이 두 번 나오지 않는다', () => {
+    for (const preset of PORTFOLIO_PRESETS) {
+      const symbols = preset.assets.map((asset) => asset.symbol)
+      expect(new Set(symbols).size, preset.name).toBe(preset.assets.length)
+    }
+  })
+
+  it('D5: 비중은 0 초과 1 이하이고 종목 수는 MAX_PORTFOLIO_ASSETS 이하다', () => {
+    for (const preset of PORTFOLIO_PRESETS) {
+      for (const asset of preset.assets) {
+        expect(asset.weight, `${preset.name} ${asset.symbol}`).toBeGreaterThan(0)
+        expect(asset.weight, `${preset.name} ${asset.symbol}`).toBeLessThanOrEqual(1)
+      }
+      expect(preset.assets.length, preset.name).toBeLessThanOrEqual(MAX_PORTFOLIO_ASSETS)
     }
   })
 })
