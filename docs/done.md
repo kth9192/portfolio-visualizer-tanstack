@@ -242,3 +242,13 @@ H-4에서 화면이 약속한 「24시간 후 삭제」를 앱 코드가 하지 
 - **착수 근거**: 2026-11-10 보류 이유는 질문이 Gemini 무료 하루 한도를 빨리 쓴다는 것이었다. 배포(11-11) 뒤 `ai_daily_usage`가 11-09·11·12 하루 1건씩, 이후 0건이라 사용자가 재개했다. 규칙·기각안은 `research.md` 「AI 분석」.
 - **DB**: `prisma migrate diff --from-config-datasource --to-schema`가 두 열 추가만 냈고(다른 차이 없음), 한 트랜잭션으로 실행한 뒤 다시 돌린 diff는 빈 마이그레이션이었다. 로컬과 운영이 같은 DB라 운영에도 들어가 있다 — 열 추가라 배포된 코드는 그대로 동작한다. 되돌리기는 두 열 `DROP COLUMN`.
 - **검증(로컬 3000·테스트 게스트, 3펀드)**: 분석 뒤 「남은 질문 5/5」 → 질문 「BND 30%면 MDD?」에 약 2초 만에 답(「현재 자료로는 알 수 없다」, 규칙대로), DB에 1건·잠금 null·하루 카운터 +1, 새로고침해도 유지. 관계없는 질문(「저녁 메뉴」)은 「이 포트폴리오에 대한 질문만 받을 수 있습니다」로 답했고 1개로 셌다. 잠금 SQL을 두 연결로 동시에 보내면 하나만 통과했고, 5개를 넣은 상태(롤백한 트랜잭션)에서는 잡히지 않았다. 5개를 잠깐 채운 화면은 「0/5」·입력칸 없음·안내 문구였고, 원래 목록으로 되돌렸다. 끊긴 답(MAX_TOKENS)은 재현하지 못해 `streamGemini`를 공유하는 기존 단위 테스트로만 본다.
+
+<a id="db-pool"></a>
+
+## 운영 배포와 DB 연결 고갈 (2026-11-20)
+
+- **배포**: dev를 master로 fast-forward(`0ce832c..08a55e3`). 30초 안에 운영 번들 이름이 로컬 빌드와 같은 `index-CN-zRVyP.js`로 바뀌어 Vercel 운영 브랜치가 master임을 확인했다.
+- **장애**: 게스트로 저장·AI 분석까지는 됐고, 비중 바꾸는 후속 질문은 「답을 받지 못했습니다」. 콘솔 `(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15`. 로컬 스크립트도 5432로는 2분 넘게 같은 오류였다. 6543으로 본 `pg_stat_activity`: `Supavisor` 연결 15개가 모두 `idle`, 07:03:06~07:04:17 UTC(운영 테스트 시각)에 열려 5분 넘게 유지. 로컬에 DB에 붙은 프로세스는 없었다. 07:42 UTC에 다시 봤을 때는 풀려 있었다(정확히 언제 풀렸는지는 모름).
+- **조치**: 앱 `DATABASE_URL`만 Transaction pooler(6543)로 바꿨다(로컬 `.env.local`은 Claude, Vercel 운영 값·재배포는 사용자). 코드는 바꾸지 않았다. 기각: 풀 크기 축소·`@vercel/functions` 유휴 정리 — 세션 모드 한도 15개 아래로 맞추는 방식이라 인스턴스가 늘면 다시 막힌다.
+- **검증**: 로컬(6543) 게스트 생성·백테스트·저장·분석·후속 질문(비교표·링크, 남은 질문 5→4), `pnpm check` 통과. 운영(재배포 뒤) 같은 포트폴리오에 후속 질문 → 비교표·링크, 새 탭 콘솔 오류 없음, `ai_daily_usage` 4→6, `Supavisor` 연결 2개.
+- **곁가지**: 로컬 `NITRO_PRESET=vercel pnpm build`가 남긴 `.vercel/output` 번들을 ESLint가 검사해 오류 53개 → `eslint.config.js` ignores에 `.vercel/**` 추가.

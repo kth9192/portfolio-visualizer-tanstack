@@ -140,7 +140,8 @@ pnpm install
 | `AI_DAILY_LIMIT`                             |      | 하루 AI 분석 횟수 상한 (0 이상 정수, `0`은 중지). 없으면 AI 분석 차단 |
 | `GOOGLE_CLIENT_ID`<br>`GOOGLE_CLIENT_SECRET` |      | 개발 환경 Google 로그인용. 없어도 게스트로 사용 가능                  |
 
-- Supabase 직결 호스트(`db.<ref>.supabase.co`)는 IPv6 전용 → IPv6가 안 되는 네트워크에서는 두 연결 문자열 모두 Session pooler 주소 사용
+- `DATABASE_URL`은 Supabase Transaction pooler(포트 `6543`), `DIRECT_URL`은 Session pooler(포트 `5432`) 주소 사용 — 세션 모드는 동시 연결 15개 한도라 앱이 금방 채운다
+- Supabase 직결 호스트(`db.<ref>.supabase.co`)는 IPv6 전용이라 IPv6가 안 되는 네트워크에서는 쓸 수 없다
 
 ### 3. DB 준비
 

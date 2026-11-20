@@ -26,6 +26,7 @@
 - **배포는 Vercel, nitro `vercel` 프리셋.** Vercel 빌드 환경을 nitro가 감지해 `.vercel/output`(Build Output API)을 만든다. 로컬 재현은 `NITRO_PRESET=vercel pnpm build`. 이 저장소는 Next.js에서 옮겨 왔고, 재배포 때 "Vulnerable version of Next.js" 경고가 떴다. 코드에 `next`는 없으므로 *가설*: Vercel 프로젝트의 Framework Preset이 Next.js로 남아 있었다. Preset은 `Other`로 둔다.
 - 환경 변수 이름은 `.env.local`이 정본(값은 커밋하지 않음). `DATABASE_URL`(앱)과 `DIRECT_URL`(마이그레이션용)이 분리돼 있다.
 - **Supabase 직결 호스트 `db.<ref>.supabase.co`는 IPv6 주소(AAAA)만 있다.** IPv6가 없는 네트워크에서는 `ENOTFOUND`로 붙지 못한다(2026-11-06, 포맷 후 로컬). 그때는 두 값 모두 Session pooler(`aws-0-ap-northeast-2.pooler.supabase.com:5432`, 사용자 `postgres.<ref>`)로 둔다 — 같은 날 읽기 쿼리·앱 화면(게스트 로그인·저장·AI 분석)으로 확인했다.
+- **앱 `DATABASE_URL`은 Transaction pooler(같은 호스트 `:6543`), `DIRECT_URL`은 Session pooler(`:5432`)다**(2026-11-20, 운영·로컬 모두). 세션 모드는 클라이언트 연결마다 DB 연결을 붙잡고 한도가 15개라, 운영에서 화면 하나의 동시 요청만으로 `EMAXCONNSESSION`이 났고 유휴 연결이 몇 분간 풀리지 않았다(멈춘 Vercel 인스턴스가 유휴 연결을 못 닫는 것으로 본다 — *가설*). 트랜잭션 모드에서도 node-pg(`@prisma/adapter-pg`)는 저장·분석·후속 질문·조건부 UPDATE가 그대로 돈다. 마이그레이션(Prisma CLI)은 세션 모드 `DIRECT_URL`을 쓴다. 경위는 `done.md` 「[운영 DB 연결 고갈](done.md#db-pool)」.
 - Prisma CLI는 `prisma.config.ts`가 `.env.local`을 직접 로드하고 `DIRECT_URL`(없으면 `DATABASE_URL`)로 붙는다. `db:*` 스크립트의 `dotenv -e .env.local` 래퍼는 이와 중복이다.
 - 시드 스크립트는 없다 — 템플릿 잔재(`todo` 모델 참조)라 2026-10-19 삭제했다.
 - **라우트 컴포넌트 테스트는 `Component.preload()`를 `beforeAll`(제한 30초)에서 부른다.** 라우터 플러그인이 컴포넌트를 지연 로딩으로 바꿔 첫 로딩이 모듈 트리 전체를 불러온다. 부하가 걸리면 vitest 기본 hook 제한 10초를 넘겨 첫 테스트가 간헐적으로 실패했다(2026-10-29, vitest 3개 동시 실행으로 매번 재현).

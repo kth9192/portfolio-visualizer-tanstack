@@ -15,6 +15,7 @@ export default [
     },
   },
   {
-    ignores: ['eslint.config.js', 'prettier.config.js'],
+    // .vercel: 로컬 `NITRO_PRESET=vercel pnpm build` 산출물(번들 JS)
+    ignores: ['eslint.config.js', 'prettier.config.js', '.vercel/**'],
   },
 ]
