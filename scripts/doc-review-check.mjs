@@ -53,13 +53,22 @@ function checkReport(state) {
   const raw = readFileSync(reportFile);
   const report = JSON.parse(raw);
   if (report.fingerprint !== state.fingerprint) throw new Error("검토 이후 파일이 바뀌었습니다. --snapshot부터 다시 검토하세요.");
+  checkFields(report, state);
+  return hash(raw);
+}
+
+// 검토 근거와 files 목록을 본다. 목록이 어긋나면 무엇을 고칠지 함께 알려 snapshot 재호출을 줄인다.
+function checkFields(report, state) {
   for (const field of ["scope", "evidence", "authorization", "duplication", "limitations"]) {
     if (typeof report[field] !== "string" || !report[field].trim()) throw new Error(`검토 기록의 ${field} 근거가 필요합니다.`);
   }
-  if (!Array.isArray(report.files) || JSON.stringify([...new Set(report.files)].sort()) !== JSON.stringify(state.changed)) {
-    throw new Error("검토한 files가 현재 변경 파일 목록과 다릅니다.");
+  if (!Array.isArray(report.files)) throw new Error(`검토 기록의 files 배열이 필요합니다. 현재 변경: ${JSON.stringify(state.changed)}`);
+  const files = new Set(report.files);
+  const missing = state.changed.filter((file) => !files.has(file));
+  const extra = [...files].filter((file) => !state.changed.includes(file));
+  if (missing.length || extra.length) {
+    throw new Error(`검토한 files가 현재 변경 파일 목록과 다릅니다. 빠짐: ${JSON.stringify(missing)} 남음: ${JSON.stringify(extra)}`);
   }
-  return hash(raw);
 }
 
 // 현재 내용이 이미 검증된 상태인지만 본다. 없거나 어긋나면 false, 판단은 호출부가 한다.
@@ -115,7 +124,7 @@ function checks() {
 }
 
 async function main() {
-  if (!["--snapshot", "--verify", "--stop", "--start", "--touch"].includes(mode)) throw new Error("사용법: node scripts/doc-review-check.mjs --snapshot|--verify|--stop|--start|--touch");
+  if (!["--snapshot", "--verify", "--record", "--stop", "--start", "--touch"].includes(mode)) throw new Error("사용법: node scripts/doc-review-check.mjs --snapshot|--record|--verify|--stop|--start|--touch");
   if (mode === "--touch") {
     // 편집 훅이 남기는 표식. 이 표식이 있어야 Stop이 완료 게이트를 건다.
     //
@@ -151,9 +160,36 @@ async function main() {
     }, null, 2));
     if (!existsSync(path.join(local, "baseline.json"))) throw new Error("초기 기준이 없습니다. 새 작업본에서는 편집·커밋 전에 --start로 기준을 기록해야 합니다. 이미 커밋했다면 이번 변경의 시작점을 먼저 확인하세요.");
   }
+  // 검토 기록 작성 + verify를 한 번에. fingerprint는 기록 시점의 snapshot으로 채운다.
+  // files는 호출자가 직접 적게 해, 변경 파일을 빠짐없이 검토했는지는 계속 목록 대조로 막는다.
+  let record = null;
+  if (mode === "--record") {
+    if (process.stdin.isTTY) throw new Error("--record는 검토 기록 JSON을 표준 입력으로 받습니다.");
+    let raw = "";
+    for await (const chunk of process.stdin) raw += chunk;
+    try {
+      record = JSON.parse(raw);
+    } catch (error) {
+      throw new Error(`--record 입력이 JSON이 아닙니다: ${error.message}`);
+    }
+    if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error("--record 입력은 JSON 객체여야 합니다.");
+  }
   const state = snapshot();
   if (mode === "--snapshot") {
     console.log(JSON.stringify(state, null, 2));
+    return;
+  }
+  if (mode === "--record") {
+    const report = { ...record, fingerprint: state.fingerprint };
+    checkFields(report, state);
+    checks();
+    if (snapshot().fingerprint !== state.fingerprint) throw new Error("검사 도중 파일이 바뀌었습니다. 다시 검토하세요.");
+    mkdirSync(local, { recursive: true });
+    const raw = JSON.stringify(report, null, 2);
+    writeFileSync(reportFile, raw);
+    writeFileSync(receiptFile, JSON.stringify({ fingerprint: state.fingerprint, head: state.head, reportHash: hash(raw), at: new Date().toISOString() }, null, 2));
+    if (existsSync(touchFile)) rmSync(touchFile);
+    console.log(`문서 검토 기록(${state.changed.length}건)과 정적 검사 통과. 이후 수정하면 재검증이 필요합니다.`);
     return;
   }
   if (mode === "--stop" && state.changed.length === 0) {
@@ -182,11 +218,11 @@ async function main() {
     console.log("문서 검토 기록과 정적 검사 통과. 이후 수정하면 재검증이 필요합니다.");
     return;
   }
-  if (!verified(state)) throw new Error("현재 변경에 대한 검증 기록이 없습니다. --verify를 실행하세요.");
+  if (!verified(state)) throw new Error(`현재 변경에 대한 검증 기록이 없습니다. 현재 변경: ${JSON.stringify(state.changed)}`);
   console.log("{}");
 }
 
 main().catch((error) => {
-  console.error(`[문서 완료 게이트] ${error.message}\n.agents/skills/doc-review/SKILL.md를 읽고 현재 diff를 검토한 뒤 .doc-review/review.json을 작성하세요.\nnode scripts/doc-review-check.mjs --snapshot → --verify. 해결할 수 없는 실패는 숨기거나 훅을 끄지 말고 사용자에게 알려야 합니다.`);
+  console.error(`[문서 완료 게이트] ${error.message}\n.agents/skills/doc-review/SKILL.md를 읽고 현재 diff를 검토한 뒤 검토 기록을 남기세요.\nnode scripts/doc-review-check.mjs --record < 검토 기록 JSON. 해결할 수 없는 실패는 숨기거나 훅을 끄지 말고 사용자에게 알려야 합니다.`);
   process.exitCode = 2;
 });

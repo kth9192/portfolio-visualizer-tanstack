@@ -42,7 +42,8 @@ ode.exe` 전체 경로는 「액세스 거부」였다. 파일 쓰기(UTF-8, BOM
 
 ### 문서 검토 게이트
 
-- `scripts/doc-review-check.mjs`는 snipcut `scripts/doc-review-kit`에서 가져온 사본이다(2026-10-19). 정본은 snipcut 루트본이라 **게이트 로직을 고치면 양쪽에 반영**해야 한다. 이 저장소에서 다른 것은 `CHECKS` 배열 하나다(`design-check.mjs` 등록).
+- `scripts/doc-review-check.mjs`는 snipcut `scripts/doc-review-kit`에서 가져온 사본이다(2026-10-19). 정본은 snipcut 루트본이라 **게이트 로직을 고치면 양쪽에 반영**해야 한다. 이 저장소에서 다른 것은 `CHECKS` 배열(`design-check.mjs` 등록)과, 2026-11-23에 더한 `--record` 모드·files 불일치 메시지(빠짐·남음 표시)다. 후자는 snipcut 정본에 아직 반영하지 않았다.
+- `--record`를 더한 이유: 2026-11-06~23 세션 기록에서 검토 한 번이 `--snapshot` → review.json 작성 → `--verify`로 보통 3~5회 호출이었고, verify 실패 7회 중 6회가 fingerprint·files를 옮겨 적는 단계에서 났다(나머지 1회는 명령 시간 초과). `--record`는 fingerprint를 기록 시점 snapshot으로 채우므로 "검토한 그 내용"의 증명은 그만큼 약해진다 — files 목록 대조는 그대로다.
 - 기준 커밋은 `.doc-review/baseline.json`(최초 `--start`), 이후는 마지막 receipt의 HEAD. 변경 목록은 그 커밋 대비 staged·unstaged·미추적을 합친다.
 - **한계**: 편집 훅(`Edit|Write`)을 거치지 않은 셸 편집은 게이트를 세우지 않고 알림만 남긴다. 내용의 진위는 보증하지 않는다 — 기록이 현재 파일 해시와 맞는지만 본다.
 
