@@ -249,20 +249,6 @@ export interface PortfolioCreateDTO {
   metrics: PortfolioMetricsReqDTO
 }
 
-export const createPortfolioReqDTO = (portfolioData: PortfolioCreateDTO) => {
-  return {
-    name: portfolioData.name,
-    initialAmount: portfolioData.initialAmount,
-    monthlyContribution: portfolioData.monthlyContribution,
-    description: portfolioData.description,
-    user_id: portfolioData.user_id,
-    portfolio_id: portfolioData.portfolio_id,
-    assets: portfolioData.assets,
-    setting: portfolioData.setting,
-    metrics: portfolioData.metrics,
-  }
-}
-
 export interface PortfolioAssetReqDTO {
   symbol: string
   weight: number

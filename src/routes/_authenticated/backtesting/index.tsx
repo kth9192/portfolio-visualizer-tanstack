@@ -33,6 +33,7 @@ import {
 import type { ReadinessKey } from '#/components/backtesting/backtestingReadinessModel'
 import { titleDisplay } from '#/components/home/titleModel'
 import { Info } from 'lucide-react'
+import { AI_ANALYSIS_ANCHOR } from '#/components/portfolio/aiAnalysisSection'
 import {
   createRunInput,
   DEFAULT_PERIOD_PRESET,
@@ -55,6 +56,9 @@ const searchSchema = z.object({
 })
 
 // 비중 검색 인자 → 폼 종목. 저장된 포트폴리오·프리셋이 있으면 그쪽이 우선한다
+/** 저장 뒤 갈 곳: 목록, 또는 상세의 AI 분석 */
+type SaveTarget = 'list' | 'ai'
+
 const weightsToAssets = (weights: string) =>
   parseWeightsParam(weights)?.map((asset) => ({ ...asset, shares: 0 })) ?? null
 
@@ -89,7 +93,9 @@ function RouteComponent() {
   // 지연 로딩된 이 화면이 서버 HTML(세션 없음)과 다르게 그려져 hydration 오류가 났다(2026-10-29)
   const { session } = Route.useRouteContext()
   const { isGuest } = titleDisplay(session.user)
-  const [isSaving, setIsSaving] = useState(false)
+  // 어느 버튼으로 저장 중인지. 누른 버튼에만 「저장 중」을 보인다
+  const [savingTarget, setSavingTarget] = useState<SaveTarget | null>(null)
+  const isSaving = savingTarget !== null
 
   // 프리셋은 로컬 데이터라 첫 렌더의 기본값으로 바로 채운다(effect로 채우면 빈 폼이 먼저 보인다, M-5).
   // useForm은 첫 렌더의 기본값만 쓰므로, 화면을 연 채 다른 프리셋으로 바뀌는 경우는 아래 effect가 맡는다
@@ -174,7 +180,7 @@ function RouteComponent() {
     id: portfolioId,
     options: { enabled: !!portfolioId },
   })
-  // 원본을 불러온 경우에만 수정으로 본다(못 불러오면 저장을 막는다, handleSave)
+  // 원본을 불러온 경우에만 수정으로 본다(못 불러오면 저장을 막는다, saveThen)
   const isEditing = !!portfolioId && !!portfolioData
 
   // 백테스트는 월별 가격만 쓴다(일별 조회는 계산에 쓰이지 않아 없앴다, docs/done.md 「lib 정리·데이터 결함 수정」)
@@ -277,78 +283,91 @@ function RouteComponent() {
 
   // handleSubmit은 폼 전체가 스키마를 통과해야 이 함수를 부른다. 여기서 formState.isValid를 다시 보면
   // 비중 링크로 연 폼에서 isValid가 아직 갱신되지 않아 저장이 막혔다(2026-11-20 확인)
-  const handleSave = handleSubmit(async () => {
-    // 수정 중인데 원본을 불러오지 못했으면 빈 값으로 덮어쓰지 않는다
-    if (portfolioId && !portfolioData) {
-      showToast.error('불러오지 못한 포트폴리오는 저장할 수 없습니다')
-      return
-    }
+  const saveThen = (target: SaveTarget) =>
+    handleSubmit(async () => {
+      // 수정 중인데 원본을 불러오지 못했으면 빈 값으로 덮어쓰지 않는다
+      if (portfolioId && !portfolioData) {
+        showToast.error('불러오지 못한 포트폴리오는 저장할 수 없습니다')
+        return
+      }
 
-    const lastItem = portfolioSimulationMonthlyData.at(-1)
-    if (!canSaveBacktest || !lastItem) {
-      showToast.error(
-        '분석 가능한 백테스트 결과가 없어 저장할 수 없습니다',
-        '기간을 확인하고 백테스트를 다시 실행해 주세요.',
-      )
-      return
-    }
+      const lastItem = portfolioSimulationMonthlyData.at(-1)
+      if (!canSaveBacktest || !lastItem) {
+        showToast.error(
+          '분석 가능한 백테스트 결과가 없어 저장할 수 없습니다',
+          '기간을 확인하고 백테스트를 다시 실행해 주세요.',
+        )
+        return
+      }
 
-    if (savingRef.current) return
-    savingRef.current = true
-    setIsSaving(true)
+      if (savingRef.current) return
+      savingRef.current = true
+      setSavingTarget(target)
 
-    // 화면의 성과 지표와 같은 함수·같은 데이터로 계산해 저장한다(이전에는 0으로 고정, docs/done.md 「lib 정리·데이터 결함 수정」).
-    // 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수
-    const { cagr, mdd, volatility, sharpRatio } =
-      calculateMonthlyPortfolioMetrics(
-        portfolioSimulationMonthlyData.map((item) => 1 + item.cumulativeReturn),
-      )
+      // 화면의 성과 지표와 같은 함수·같은 데이터로 계산해 저장한다(이전에는 0으로 고정, docs/done.md 「lib 정리·데이터 결함 수정」).
+      // 단위: totalReturn은 퍼센트, cagr·mdd·volatility는 비율(0~1), sharpRatio는 배수
+      const { cagr, mdd, volatility, sharpRatio } =
+        calculateMonthlyPortfolioMetrics(
+          portfolioSimulationMonthlyData.map((item) => 1 + item.cumulativeReturn),
+        )
 
-    // 저장이 실패하면 알리고 이동하지 않는다(서버가 오류를 던진다)
-    try {
-      await savePortfolioMutation.mutateAsync({
-        name: watch('name'),
-        initialAmount: watch('initialAmount'),
-        monthlyContribution: watch('monthlyContribution'),
-        description: watch('description'),
-        assets: watch('assets').map((asset) => ({
-          symbol: asset.symbol,
-          weight: asset.weight,
-          shares: asset.shares,
-        })),
-        setting: {
-          // 「최대」·상장 전 기간이 섞이면 입력 시작일과 실제 계산 시작 달이 다르다. 실제 달을 저장한다
-          startDate: getActualStartDate(
-            portfolioSimulationMonthlyData,
-            watch('setting.startDate'),
-          ),
-          endDate: watch('setting.endDate'),
-          rebalanceFrequency: watch('setting.rebalanceFrequency'),
-        },
-        metrics: {
-          totalReturn: lastItem.cumulativeReturnsPercent,
-          cagr,
-          mdd,
-          volatility,
-          sharpRatio,
-          finalAmount: lastItem.portfolioValue,
-        },
-        ...(portfolioId ? { portfolio_id: portfolioId } : {}),
-      })
-    } catch {
-      savingRef.current = false
-      setIsSaving(false)
-      showToast.error(
-        '포트폴리오를 저장하지 못했습니다',
-        '잠시 후 다시 시도해 주세요.',
-      )
-      return
-    }
+      // 저장이 실패하면 알리고 이동하지 않는다(서버가 오류를 던진다)
+      let savedId: string
+      try {
+        const saved = await savePortfolioMutation.mutateAsync({
+          name: watch('name'),
+          initialAmount: watch('initialAmount'),
+          monthlyContribution: watch('monthlyContribution'),
+          description: watch('description'),
+          assets: watch('assets').map((asset) => ({
+            symbol: asset.symbol,
+            weight: asset.weight,
+            shares: asset.shares,
+          })),
+          setting: {
+            // 「최대」·상장 전 기간이 섞이면 입력 시작일과 실제 계산 시작 달이 다르다. 실제 달을 저장한다
+            startDate: getActualStartDate(
+              portfolioSimulationMonthlyData,
+              watch('setting.startDate'),
+            ),
+            endDate: watch('setting.endDate'),
+            rebalanceFrequency: watch('setting.rebalanceFrequency'),
+          },
+          metrics: {
+            totalReturn: lastItem.cumulativeReturnsPercent,
+            cagr,
+            mdd,
+            volatility,
+            sharpRatio,
+            finalAmount: lastItem.portfolioValue,
+          },
+          ...(portfolioId ? { portfolio_id: portfolioId } : {}),
+        })
+        savedId = saved.id
+      } catch {
+        savingRef.current = false
+        setSavingTarget(null)
+        showToast.error(
+          '포트폴리오를 저장하지 못했습니다',
+          '잠시 후 다시 시도해 주세요.',
+        )
+        return
+      }
 
-    // 성공하면 목록으로 이동하므로 저장 중 상태를 풀지 않는다(이동 전 다시 누르지 못하게)
-    showToast.success('포트폴리오가 저장되었습니다')
-    await navigate({ to: '/portfolio' })
-  })
+      // 성공하면 목록으로 이동하므로 저장 중 상태를 풀지 않는다(이동 전 다시 누르지 못하게)
+      showToast.success('포트폴리오가 저장되었습니다')
+      if (target === 'ai') {
+        // AI 분석은 저장된 포트폴리오에만 붙는다. 분석 시작은 상세의 버튼에 맡긴다(눌러야 Gemini를 부른다)
+        await navigate({
+          to: '/portfolio/$id',
+          params: { id: savedId },
+          search: { tab: 'composition' },
+          hash: AI_ANALYSIS_ANCHOR,
+        })
+        return
+      }
+      await navigate({ to: '/portfolio' })
+    })
 
   return (
     <section className="flex flex-col w-full gap-10 p-6">
@@ -367,8 +386,8 @@ function RouteComponent() {
         )}
       </div>
       <FormProvider {...method}>
-        <form onSubmit={handleSave} className="flex flex-col gap-6 min-h-0">
-          {/* 저장된 포트폴리오를 못 불러오면 토스트와 함께 화면에도 남긴다. 저장은 handleSave에서 막는다(M-5) */}
+        <form onSubmit={saveThen('list')} className="flex flex-col gap-6 min-h-0">
+          {/* 저장된 포트폴리오를 못 불러오면 토스트와 함께 화면에도 남긴다. 저장은 saveThen에서 막는다(M-5) */}
           {portfolioId && portfolioLoadError && (
             <div
               role="alert"
@@ -450,12 +469,27 @@ function RouteComponent() {
               disabled={!canSaveBacktest || isSaving}
               aria-describedby="save-hint"
             >
-              {isSaving && <ButtonSpinner />}
-              {isSaving
+              {savingTarget === 'list' && <ButtonSpinner />}
+              {savingTarget === 'list'
                 ? '저장 중…'
                 : isEditing
                   ? '변경 내용 저장'
                   : '저장하기'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-auto min-h-12 whitespace-normal py-3"
+              disabled={!canSaveBacktest || isSaving}
+              aria-describedby="save-hint"
+              onClick={saveThen('ai')}
+            >
+              {savingTarget === 'ai' && <ButtonSpinner />}
+              {savingTarget === 'ai'
+                ? '저장 중…'
+                : isEditing
+                  ? '변경 내용 저장하고 AI 분석'
+                  : '저장하고 AI 분석'}
             </Button>
             <p
               id="save-hint"

@@ -23,6 +23,7 @@ const query = vi.hoisted(() => ({
   isFetching: false,
   points: [] as unknown[],
   save: vi.fn(),
+  navigate: vi.fn(),
   backtestArgs: undefined as
     | { req: { ticker: string[] }; options?: { enabled?: boolean } }
     | undefined,
@@ -38,7 +39,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
     useSearch: () => query.search,
     useRouteContext: () => ({ session: { user: { isGuest: query.isGuest } } }),
   }),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => query.navigate,
 }))
 vi.mock('#/lib/hooks/query/usePortfolio', () => ({
   default: () => ({
@@ -121,6 +122,7 @@ beforeEach(() => {
   query.isFetching = false
   query.points = []
   query.save = vi.fn()
+  query.navigate = vi.fn()
   query.isGuest = false
   query.portfolioLoading = false
   query.portfolioError = false
@@ -255,6 +257,43 @@ describe('백테스트 폼 초기 검증', () => {
       screen.getByRole<HTMLButtonElement>('button', { name: '저장 중…' })
         .disabled,
     ).toBe(true)
+  })
+
+  it('「저장하고 AI 분석」은 저장한 포트폴리오 상세의 AI 분석으로 간다', async () => {
+    query.search = { id: '', presetId: 'three-fund' }
+    query.monthly = []
+    query.points = [
+      {
+        yearMonth: '2025-01',
+        portfolioValue: 10000,
+        cumulativeReturn: 0,
+        cumulativeReturnsPercent: 0,
+        monthlyReturn: 0,
+      },
+      {
+        yearMonth: '2025-02',
+        portfolioValue: 11000,
+        cumulativeReturn: 0.1,
+        cumulativeReturnsPercent: 10,
+        monthlyReturn: 0.1,
+      },
+    ]
+    query.save = vi.fn(() => Promise.resolve({ id: 'new-id' }))
+    render(<Component />)
+    fireEvent.click(
+      await screen.findByRole('button', { name: '백테스트 실행' }),
+    )
+    fireEvent.click(
+      await screen.findByRole('button', { name: '저장하고 AI 분석' }),
+    )
+    await vi.waitFor(() => expect(query.navigate).toHaveBeenCalled())
+    expect(query.save).toHaveBeenCalledOnce()
+    expect(query.navigate).toHaveBeenCalledWith({
+      to: '/portfolio/$id',
+      params: { id: 'new-id' },
+      search: { tab: 'composition' },
+      hash: 'ai-analysis',
+    })
   })
 
   it('저장된 포트폴리오를 열면 수정 중임을 보이고 저장 버튼을 「변경 내용 저장」으로 바꾼다', async () => {

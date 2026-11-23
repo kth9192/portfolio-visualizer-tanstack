@@ -6,11 +6,14 @@ import { analyzePortfolioFn, getPortfolioAnalysisFn } from '#/lib/server/functio
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { Info, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import AiFollowupPanel from './aiFollowupPanel'
 
 // limit: 서비스 전체 일일 상한에 걸림(재시도해도 같은 결과라 오류와 나눈다)
 type RunStatus = 'idle' | 'streaming' | 'error' | 'limit'
+
+// 백테스트 화면의 「저장하고 AI 분석」이 이 주소 조각(#)으로 상세를 연다
+export const AI_ANALYSIS_ANCHOR = 'ai-analysis'
 
 // 상세 화면의 AI 분석. 버튼을 눌렀을 때만 실행하고, 서버가 끝까지 받은 결과를 저장해 다음에 다시 보여 준다.
 // 포트폴리오당 한 번만 분석한다(서버가 막는다). 수정하면 분석이 지워져 다시 받을 수 있다
@@ -35,6 +38,38 @@ function AiAnalysisSection({
   })
   const [status, setStatus] = useState<RunStatus>('idle')
   const [streamingText, setStreamingText] = useState('')
+  const sectionRef = useRef<HTMLElement>(null)
+
+  // 상세는 데이터를 받은 뒤에 이 섹션을 그리므로 라우터의 # 이동으로는 닿지 않는다. 직접 스크롤한다.
+  // 위 카드(구성·배당)가 늦게 그려지며 섹션을 밀어내므로(2026-11-23 관측: 611px 아래로 밀림)
+  // 3초 동안 자리가 바뀌면 다시 맞춘다. 사용자가 스크롤을 건드리면 멈춘다
+  useEffect(() => {
+    if (window.location.hash !== `#${AI_ANALYSIS_ANCHOR}`) return
+    const until = performance.now() + 3000
+    let frame = 0
+    let settledTop: number | undefined
+    const stop = () => cancelAnimationFrame(frame)
+    const follow = () => {
+      const section = sectionRef.current
+      // 맞춘 뒤 자리가 바뀌었을 때만 다시 맞춘다
+      if (
+        section &&
+        (settledTop === undefined ||
+          Math.abs(section.getBoundingClientRect().top - settledTop) > 1)
+      ) {
+        section.scrollIntoView({ block: 'start' })
+        settledTop = section.getBoundingClientRect().top
+      }
+      if (performance.now() < until) frame = requestAnimationFrame(follow)
+    }
+    follow()
+    const events = ['wheel', 'touchstart', 'keydown'] as const
+    events.forEach((e) => window.addEventListener(e, stop, { once: true }))
+    return () => {
+      stop()
+      events.forEach((e) => window.removeEventListener(e, stop))
+    }
+  }, [])
 
   const run = async () => {
     setStatus('streaming')
@@ -65,7 +100,11 @@ function AiAnalysisSection({
   const content = streaming ? streamingText : saved.data?.content
 
   return (
-    <section className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6">
+    <section
+      ref={sectionRef}
+      id={AI_ANALYSIS_ANCHOR}
+      className="flex flex-col gap-4 bg-card rounded-xl border border-border p-6 scroll-mt-6"
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="flex items-center gap-2 text-lg font-medium tracking-tight">

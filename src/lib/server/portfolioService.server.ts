@@ -12,7 +12,6 @@ import {
   createPortfolioDTO,
   createPortfolioMetricsDTO,
   createPortfolioSettingDTO,
-  createPortfolioReqDTO,
 } from '#/interface/dto/portfolio'
 import type { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 
@@ -23,7 +22,6 @@ type PortfolioRow = Prisma.portfoliosGetPayload<{
     portfolio_metrics: true
   }
 }>
-
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -114,7 +112,7 @@ export class PortfolioService {
 
   async savePortfolio(
     portfolioData: PortfolioCreateDTO & { portfolio_id?: string },
-  ): Promise<PortfolioCreateDTO | null> {
+  ): Promise<{ id: string }> {
     try {
       // 소유자는 클라이언트 값이 아니라 세션에서 정한다.
       // 이전에는 user_id가 비어 저장돼, 세션 사용자로 거르는 목록(getPortfolios)에 나오지 않았다
@@ -124,7 +122,8 @@ export class PortfolioService {
       if (!session) throw new Error('Unauthorized')
       const userId = session.user.id
 
-      await this.prisma.$transaction(async (tx) => {
+      // 저장 뒤 화면이 그 포트폴리오(상세·AI 분석)로 갈 수 있게 id를 돌려준다
+      const { portfolio: saved } = await this.prisma.$transaction(async (tx) => {
         let portfolio
         if (portfolioData.portfolio_id) {
           // 다른 사용자의 포트폴리오는 수정하지 않는다
@@ -223,7 +222,7 @@ export class PortfolioService {
         }
       })
 
-      return createPortfolioReqDTO({ ...portfolioData })
+      return { id: saved.id }
     } catch (error) {
       console.error('portfolio service save error', error)
       throw error
