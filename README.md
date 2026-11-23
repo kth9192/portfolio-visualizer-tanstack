@@ -68,6 +68,15 @@ flowchart LR
 
 - 처음엔 Next.js로 만들었으나 TanStack 생태계(Start·Router·Query)를 학습해보기 위해 TanStack Start로 이관
 
+## 계산 검증
+
+- 기준 포트폴리오 5개를 [Portfolio Visualizer](https://www.portfoliovisualizer.com/backtest-portfolio)와 같은 조건(2017-01 ~ 2025-12, 배당 재투자)으로 대조
+  - 차이는 CAGR 최대 0.04%p, MDD 최대 0.11%p, 변동성 최대 0.01%p
+  - 같은 가격을 고정해 테스트로 유지(`src/lib/finance/pvReference.test.ts`)
+- 정의가 다른 두 가지
+  - 샤프 비율은 무위험 수익률 0 기준이라 단기국채 수익률을 빼는 PV보다 높게 나옴
+  - 시작 달은 그달 말에 매수하므로, PV의 2017-01 시작이 앱의 2016-12 시작과 같음
+
 ## 설계에서 고민한 점
 
 - 운용보수는 따로 빼지 않음
