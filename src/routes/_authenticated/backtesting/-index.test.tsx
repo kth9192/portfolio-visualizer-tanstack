@@ -98,6 +98,7 @@ const saved: PortfolioCreateSchemaType = {
   name: '저장된 포트폴리오',
   description: '불러오기 검증',
   initialAmount: 20000,
+  monthlyContribution: 0,
   assets: [{ symbol: 'VTI', weight: 1, shares: 0 }],
   setting: {
     startDate: new Date(2023, 9, 1),
@@ -196,7 +197,7 @@ describe('백테스트 폼 초기 검증', () => {
       name: '백테스트 실행',
     })
     expect(execute.disabled).toBe(false)
-    expect(screen.getByText('종료 월이 시작 월보다 늦음')).toBeTruthy()
+    expect(screen.getByText('종료 날짜가 시작 날짜보다 늦음')).toBeTruthy()
     expect(document.getElementById('run-hint')?.textContent).toBe('')
     expect(
       screen.getByRole<HTMLInputElement>('textbox', {

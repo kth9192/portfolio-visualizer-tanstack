@@ -15,6 +15,7 @@ const base = {
     { symbol: 'BND', weight: 0.4, shares: 0 },
   ],
   initialAmount: 10000,
+  monthlyContribution: 0,
   setting: {
     startDate: new Date(2023, 9, 1),
     endDate: new Date(2026, 8, 1),
@@ -133,4 +134,10 @@ describe('고를 수 있는 마지막 달', () => {
       getLastSelectableMonth(today),
     )
   })
+})
+
+it('적립액이 다르면 다른 입력이다', () => {
+  const run = createRunInput({ ...base, monthlyContribution: 100 })
+  expect(run.monthlyContribution).toBe(100)
+  expect(isSameRunInput(run, createRunInput({ ...base, monthlyContribution: 200 }))).toBe(false)
 })

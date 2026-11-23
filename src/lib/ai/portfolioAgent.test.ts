@@ -28,6 +28,7 @@ const portfolio = {
 } as unknown as PortfolioDTO
 
 const context: AnalysisContext = {
+  contribution: null,
   assets: [{ symbol: 'VTI', name: 'Vanguard Total Stock Market ETF', category: 'Large Blend' }],
   yearlyReturns: [
     { year: '2011', return: 0.0123, months: 11 },
@@ -111,4 +112,27 @@ describe('buildFollowupContents', () => {
       '새 질문',
     ])
   })
+})
+
+it('적립 요약이 있을 때만 성과 지표 뒤에 적립식 블록을 넣는다', () => {
+  const contribution = {
+    monthly: 500,
+    months: 2,
+    invested: 11000,
+    finalValue: 12100,
+    gain: 1100,
+    gainRate: 0.1,
+    irr: 0.12,
+  }
+  const prompt = buildAnalysisPrompt(portfolio, { ...context, contribution })
+  expect(buildAnalysisPrompt(portfolio, context)).not.toContain('[적립식]')
+  expect(prompt).toContain('매달 $500.00 적립(첫 달을 뺀 매달 말, 목표 비중대로 매수, 2회)')
+  expect(prompt).toContain('넣은 원금: $11000.00 / 평가 금액: $12100.00 / 원금 대비: +10.00%')
+  expect(prompt).toContain('투자자 수익률(IRR, 연): 12.00%')
+  expect(prompt.indexOf('[적립식]')).toBeGreaterThan(prompt.indexOf('[성과 지표]'))
+  expect(prompt.indexOf('[적립식]')).toBeLessThan(prompt.indexOf('[최대 낙폭 구간]'))
+  expect(buildAnalysisPrompt(portfolio, {
+    ...context,
+    contribution: { ...contribution, irr: null },
+  })).toContain('투자자 수익률(IRR, 연): 계산 불가')
 })

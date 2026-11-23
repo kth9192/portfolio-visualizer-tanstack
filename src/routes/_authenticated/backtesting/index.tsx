@@ -5,7 +5,7 @@ import {
   portfolioSaveSchema,
 } from '#/interface/schema/portfolio'
 import { INITIAL_AMOUNT, PORTFOLIO_PRESETS } from '#/lib/data/portfolioPreset'
-import { parsePeriodParams, parseWeightsParam } from '#/lib/altBacktest'
+import { parseContributionParam, parsePeriodParams, parseWeightsParam } from '#/lib/altBacktest'
 import useSavePortfolio from '#/lib/hooks/mutation/useSavePortfolio'
 import useBacktestingMonthly from '#/lib/hooks/query/useBacktestingMonthly'
 import usePortfolio from '#/lib/hooks/query/usePortfolio'
@@ -50,6 +50,8 @@ const searchSchema = z.object({
   start: z.string().optional(),
   end: z.string().optional(),
   rebalance: z.string().optional(),
+  // 매달 적립액은 weights 링크와 함께 올 때만 쓴다. 라우터가 검색 인자를 JSON으로 읽어 손으로 친 「500」은 숫자로 온다
+  contribution: z.union([z.string(), z.number()]).optional(),
 })
 
 // 비중 검색 인자 → 폼 종목. 저장된 포트폴리오·프리셋이 있으면 그쪽이 우선한다
@@ -71,6 +73,7 @@ function RouteComponent() {
     start,
     end,
     rebalance,
+    contribution,
   } = Route.useSearch()
   // 비중 링크로 열 때만 그 기간을 쓴다(저장된 포트폴리오·프리셋은 각자의 값을 쓴다)
   const linkedPeriod =
@@ -95,6 +98,10 @@ function RouteComponent() {
     return {
       name: preset?.name ?? '',
       initialAmount: INITIAL_AMOUNT,
+      monthlyContribution:
+        !portfolioId && !presetId && parseWeightsParam(weights)
+          ? parseContributionParam(contribution)
+          : 0,
       assets:
         preset?.assets ?? (portfolioId ? null : weightsToAssets(weights)) ?? [],
       // 열자마자 실행할 수 있게 기본 기간 프리셋(3년)으로 시작한다
@@ -106,7 +113,7 @@ function RouteComponent() {
       description: preset?.description ?? '',
     }
     // linkedPeriod는 렌더마다 새 객체라 그 재료(검색 인자)를 의존성으로 둔다
-  }, [presetId, portfolioId, weights, start, end, rebalance])
+  }, [presetId, portfolioId, weights, start, end, rebalance, contribution])
 
   const method = useForm<PortfolioCreateSchemaType>({
     mode: 'onChange',
@@ -118,6 +125,7 @@ function RouteComponent() {
 
   const assetsWatch = useWatch({ control, name: 'assets' })
   const initialAmountWatch = useWatch({ control, name: 'initialAmount' })
+  const monthlyContributionWatch = useWatch({ control, name: 'monthlyContribution' })
   const settingWatch = useWatch({ control, name: 'setting' })
   const nameWatch = useWatch({ control, name: 'name' })
   const descriptionWatch = useWatch({ control, name: 'description' })
@@ -126,6 +134,7 @@ function RouteComponent() {
   const readinessItems = getReadinessItems({
     name: nameWatch,
     initialAmount: initialAmountWatch,
+    monthlyContribution: monthlyContributionWatch,
     description: descriptionWatch,
     assets: assetsWatch,
     setting: settingWatch,
@@ -136,6 +145,7 @@ function RouteComponent() {
     [
       formState.errors.name && 'name',
       formState.errors.initialAmount && 'initialAmount',
+      formState.errors.monthlyContribution && 'monthlyContribution',
       formState.errors.description && 'description',
       formState.errors.assets && 'assetCount',
       formState.errors.assets && 'assetWeight',
@@ -150,6 +160,7 @@ function RouteComponent() {
   const currentInput: BacktestingRunInput = {
     assets: assetsWatch,
     initialAmount: initialAmountWatch,
+    monthlyContribution: monthlyContributionWatch,
     setting: settingWatch,
   }
   const isStale = runInput !== null && !isSameRunInput(runInput, currentInput)
@@ -185,6 +196,7 @@ function RouteComponent() {
   const portfolioSimulationMonthlyData = usePortfolioSimulationMonthly({
     data: runInput ? monthlyPortfolioData : undefined,
     initialAmount: runInput?.initialAmount ?? 0,
+    monthlyContribution: runInput?.monthlyContribution ?? 0,
     setting: (runInput ?? currentInput).setting,
     assets: runInput?.assets ?? [],
   })
@@ -211,6 +223,7 @@ function RouteComponent() {
       setValue('assets', portfolioData.assets)
       setValue('setting', portfolioData.setting)
       setValue('initialAmount', portfolioData.initialAmount)
+      setValue('monthlyContribution', portfolioData.monthlyContribution)
       void trigger()
       return
     }
@@ -225,6 +238,7 @@ function RouteComponent() {
         rebalanceFrequency: preset.rebalanceFrequency,
       })
       setValue('initialAmount', INITIAL_AMOUNT)
+      setValue('monthlyContribution', 0)
       void trigger()
       return
     }
@@ -232,11 +246,12 @@ function RouteComponent() {
     const weightAssets = portfolioId ? null : weightsToAssets(weights)
     if (weightAssets) {
       setValue('assets', weightAssets)
+      setValue('monthlyContribution', parseContributionParam(contribution))
       const period = parsePeriodParams({ start, end, rebalance })
       if (period) setValue('setting', period)
       void trigger()
     }
-  }, [portfolioId, portfolioData, presetId, weights, start, end, rebalance, setValue, trigger])
+  }, [portfolioId, portfolioData, presetId, weights, start, end, rebalance, contribution, setValue, trigger])
 
   useEffect(() => {
     if (portfolioLoadError) {
@@ -260,12 +275,9 @@ function RouteComponent() {
     setRunId((id) => id + 1)
   }, [canRun, currentInput, executeMonthlyBacktest, runInput])
 
+  // handleSubmit은 폼 전체가 스키마를 통과해야 이 함수를 부른다. 여기서 formState.isValid를 다시 보면
+  // 비중 링크로 연 폼에서 isValid가 아직 갱신되지 않아 저장이 막혔다(2026-11-20 확인)
   const handleSave = handleSubmit(async () => {
-    if (!formState.isValid) {
-      showToast.error('포트폴리오가 유효하지 않습니다')
-      return
-    }
-
     // 수정 중인데 원본을 불러오지 못했으면 빈 값으로 덮어쓰지 않는다
     if (portfolioId && !portfolioData) {
       showToast.error('불러오지 못한 포트폴리오는 저장할 수 없습니다')
@@ -297,6 +309,7 @@ function RouteComponent() {
       await savePortfolioMutation.mutateAsync({
         name: watch('name'),
         initialAmount: watch('initialAmount'),
+        monthlyContribution: watch('monthlyContribution'),
         description: watch('description'),
         assets: watch('assets').map((asset) => ({
           symbol: asset.symbol,
@@ -423,7 +436,7 @@ function RouteComponent() {
             >
               <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <p>
-                <span className="font-medium">게스트 계정입니다.</span> 만든 지
+                <span className="font-medium">게스트 계정입니다.</span> 생성한 뒤
                 하루가 지나면 그다음 새벽 3시에 저장한 포트폴리오와 함께 자동
                 삭제됩니다.
               </p>

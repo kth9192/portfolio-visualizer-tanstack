@@ -92,7 +92,7 @@ function PrivacyPage() {
 
         <Section title="3. 보관 기간과 파기">
           <p>
-            게스트 계정은 만든 지 하루가 지나면 그다음 새벽 3시(한국 시간)에
+            게스트 계정은 생성한 뒤 하루가 지나면 그다음 새벽 3시(한국 시간)에
             세션·포트폴리오·AI 분석 결과와 함께 자동으로 삭제됩니다. 삭제된
             정보는 되살릴 수 없습니다.
           </p>
@@ -160,7 +160,7 @@ function PrivacyPage() {
 
         <Section title="8. 방침의 변경">
           <p>내용이 바뀌면 이 페이지에 바로 반영하고 아래 시행일을 고칩니다.</p>
-          <p className="text-muted-foreground">시행일: 2026년 11월 11일</p>
+          <p className="text-muted-foreground">시행일: 2026년 11월 23일</p>
         </Section>
       </article>
     </main>

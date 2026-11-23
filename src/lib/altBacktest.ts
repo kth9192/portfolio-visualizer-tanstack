@@ -6,7 +6,7 @@ import type { MonthlyPriceMap, SimulationAsset } from '#/lib/finance/simulation'
 import { simulateMonthlyPortfolio } from '#/lib/finance/simulation'
 
 // 후속 질문의 대안 백테스트(AI가 run_backtest 도구로 요청한다). 서버가 계산하고 화면이 비교표로 그린다.
-// 기간·시작 금액·리밸런싱은 원래 포트폴리오와 같게 두고 비중만 바꾼다(docs/research.md 「AI 분석」)
+// 기간·시작 금액·리밸런싱·적립액은 원래 포트폴리오와 같게 두고 비중만 바꾼다(docs/research.md 「AI 분석」)
 
 // 도구 호출 한 번에 계산할 대안 수
 export const MAX_ALTERNATIVES = 3
@@ -108,12 +108,14 @@ export function runAlternative({
   priceMap,
   assets,
   initialAmount,
+  monthlyContribution,
   rebalanceFrequency,
   months,
 }: {
   priceMap: MonthlyPriceMap
   assets: SimulationAsset[]
   initialAmount: number
+  monthlyContribution: number
   rebalanceFrequency: RebalanceFrequency
   // 원래 포트폴리오가 계산된 달(오름차순)
   months: string[]
@@ -132,8 +134,8 @@ export function runAlternative({
   }
   // 원래 기간의 달만 남긴 가격으로 돌린다(다른 달이 섞이지 않게)
   const scoped: MonthlyPriceMap = Object.fromEntries(months.map((month) => [month, priceMap[month]]))
-  const points = simulateMonthlyPortfolio({ priceMap: scoped, assets, initialAmount, rebalanceFrequency })
-  return { metrics: metricsFromValues(points.map((point) => point.portfolioValue)) }
+  const points = simulateMonthlyPortfolio({ priceMap: scoped, assets, initialAmount, monthlyContribution, rebalanceFrequency })
+  return { metrics: metricsFromValues(points.map((point) => point.performanceValue ?? point.portfolioValue)) }
 }
 
 // 백테스트 화면의 비중 검색 인자: 「VTI:40,BND:30.5」(퍼센트)
@@ -227,4 +229,15 @@ export function parsePeriodParams(params: {
   if (!startDate || !endDate || !(startDate < endDate)) return null
   if (rebalance === undefined || !REBALANCE_VALUES.includes(rebalance)) return null
   return { startDate, endDate, rebalanceFrequency: rebalance as RebalanceFrequency }
+}
+
+// 백테스트 화면의 매달 적립액 검색 인자. 0이면 넣지 않는다(일시불 링크는 지금과 같다)
+export function formatContributionParam(value: number): string | undefined {
+  return value <= 0 ? undefined : String(value)
+}
+
+// 라우터가 검색 인자를 JSON으로 읽어 문자열·숫자 둘 다 온다. 틀리거나 범위 밖이면 0(일시불)
+export function parseContributionParam(raw: string | number | undefined): number {
+  const value = Number(raw)
+  return Number.isFinite(value) && value >= 0 && value <= 10000000 ? value : 0
 }

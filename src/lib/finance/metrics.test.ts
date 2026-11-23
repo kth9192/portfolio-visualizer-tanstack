@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   calculateCAGR,
   calculateMaximumDrawdown,
+  calculateMoneyWeightedReturn,
   calculateRiskRatios,
   downsideDeviation,
   annualizedReturnAndRisk,
@@ -121,6 +122,57 @@ describe('calculateRiskRatios', () => {
 
   it('하락한 달·낙폭이 없으면 둘 다 null', () => {
     expect(calculateRiskRatios([100, 110, 121])).toEqual({ sortino: null, calmar: null })
+  })
+})
+
+describe('calculateMoneyWeightedReturn', () => {
+  it('I1 12개월 동안 100이 110이 되면 연 수익률은 0.1이다', () => {
+    const points = Array.from({ length: 13 }, (_, i) => ({
+      contribution: i === 0 ? 100 : 0,
+      portfolioValue: i === 12 ? 110 : 100,
+    }))
+    expect(calculateMoneyWeightedReturn(points)).toBeCloseTo(0.1, 9)
+  })
+
+  it('I2 일시불의 금액가중수익률은 CAGR과 같다', () => {
+    const values = [1000, 1500, 1250]
+    const points = values.map((portfolioValue, i) => ({
+      contribution: i === 0 ? 1000 : 0,
+      portfolioValue,
+    }))
+    expect(calculateMoneyWeightedReturn(points)).toBeCloseTo(
+      calculateMonthlyPortfolioMetrics(values).cagr,
+      9,
+    )
+  })
+
+  it('I4 240개월 동안 매달 넣은 돈이 모두 월 1%로 불어나면 연 1.01^12 - 1', () => {
+    // 긴 기간에서 (1 + r) ** t가 넘치지 않는지(구간 하한 -0.99에서 -100%가 나왔던 결함)
+    const months = 240
+    const contributions = Array.from({ length: months + 1 }, (_, t) =>
+      t === 0 ? 1000 : 100,
+    )
+    const finalValue = contributions.reduce(
+      (sum, amount, t) => sum + amount * 1.01 ** (months - t),
+      0,
+    )
+    const points = contributions.map((contribution, t) => ({
+      contribution,
+      portfolioValue: t === months ? finalValue : 0,
+    }))
+    expect(calculateMoneyWeightedReturn(points)).toBeCloseTo(1.01 ** 12 - 1, 9)
+  })
+
+  it('I3 점이 1개이거나 마지막 가치가 0이라 해가 없으면 null', () => {
+    expect(
+      calculateMoneyWeightedReturn([{ contribution: 100, portfolioValue: 100 }]),
+    ).toBeNull()
+    expect(
+      calculateMoneyWeightedReturn([
+        { contribution: 100, portfolioValue: 100 },
+        { contribution: 0, portfolioValue: 0 },
+      ]),
+    ).toBeNull()
   })
 })
 

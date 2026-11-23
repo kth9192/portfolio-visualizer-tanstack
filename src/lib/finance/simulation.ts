@@ -6,6 +6,7 @@ import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 // - 소수 주로 비중대로 정확히 투자한다(현금 0). 수정 종가가 배당 재투자를 전제하기 때문이다
 // - 첫 달 월말 가격으로 매수하고, 리밸런싱 달에는 그달 가격으로 목표 비중에 다시 맞춘다
 // - 모든 자산의 가격이 있는 달만 쓴다
+// - 적립액은 첫 달을 뺀 매달 그달 월말 가격으로 목표 비중대로 산다. 지표는 performanceValue로 잰다
 
 /** year_month → symbol → 가격(수정 종가) */
 export type MonthlyPriceMap = Record<string, Record<string, number>>
@@ -83,13 +84,21 @@ export const simulateMonthlyPortfolio = ({
   assets,
   initialAmount,
   rebalanceFrequency,
+  monthlyContribution = 0,
 }: {
   priceMap: MonthlyPriceMap
   assets: SimulationAsset[]
   initialAmount: number
   rebalanceFrequency: RebalanceFrequency
+  monthlyContribution?: number
 }): PortfolioSimulationMonthData[] => {
-  if (!assets.length || !(initialAmount > 0)) return []
+  if (
+    !assets.length ||
+    !(initialAmount > 0) ||
+    !Number.isFinite(monthlyContribution) ||
+    monthlyContribution < 0
+  )
+    return []
   const months = getCommonMonths(
     priceMap,
     assets.map((a) => a.symbol),
@@ -97,12 +106,31 @@ export const simulateMonthlyPortfolio = ({
   if (!months.length) return []
 
   let shares = sharesAtTarget(assets, initialAmount, priceMap[months[0]])
+  let units = initialAmount
+  let invested = 0
   let prevValue = initialAmount
   const result: PortfolioSimulationMonthData[] = []
 
   months.forEach((yearMonth, index) => {
     const prices = priceMap[yearMonth]
-    const portfolioValue = valueOf(assets, shares, prices)
+    const valueBefore = valueOf(assets, shares, prices)
+    const unitsBefore = units
+    const contribution = index === 0 ? initialAmount : monthlyContribution
+    const hasContribution = index > 0 && monthlyContribution > 0
+    if (hasContribution) {
+      units += (monthlyContribution * unitsBefore) / valueBefore
+      for (const a of assets) {
+        shares.set(
+          a.symbol,
+          (shares.get(a.symbol) ?? 0) +
+            (a.weight * monthlyContribution) / prices[a.symbol],
+        )
+      }
+    }
+    invested += contribution
+    const portfolioValue = hasContribution
+      ? valueOf(assets, shares, prices)
+      : valueBefore
 
     // 그달 가격으로 평가한 뒤 목표 비중으로 다시 나눈다(가치는 그대로다)
     if (shouldRebalance(yearMonth, index, rebalanceFrequency)) {
@@ -116,14 +144,18 @@ export const simulateMonthlyPortfolio = ({
       ]),
     )
 
-    const cumulativeReturn = portfolioValue / initialAmount - 1
+    const performanceValue = valueBefore * (initialAmount / unitsBefore)
+    const cumulativeReturn = performanceValue / initialAmount - 1
     result.push({
       yearMonth,
       cumulativeReturn,
       cumulativeReturnsPercent: cumulativeReturn * 100,
       portfolioValue,
-      monthlyReturn: index === 0 ? 0 : portfolioValue / prevValue - 1,
+      monthlyReturn: index === 0 ? 0 : valueBefore / prevValue - 1,
       holdingValues,
+      contribution,
+      invested,
+      performanceValue,
     })
     prevValue = portfolioValue
   })

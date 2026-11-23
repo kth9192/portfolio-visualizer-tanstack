@@ -322,3 +322,33 @@ describe('marketSensitivity', () => {
     expect(marketSensitivity(short, market)).toBeNull()
   })
 })
+
+describe('입금 효과를 뺀 성과', () => {
+  const data = points([
+    ['2023-11', 100],
+    ['2023-12', 200],
+    ['2024-01', 300],
+    ['2024-02', 400],
+    ['2024-03', 500],
+  ]).map((point, index) => ({
+    ...point,
+    performanceValue: [100, 120, 90, 110, 132][index],
+  }))
+
+  it('연도별 수익률의 시작·직전 연말 기준을 performanceValue로 계산한다', () => {
+    expect(yearlyReturns(data)).toEqual([
+      { year: '2023', return: expect.closeTo(0.2), months: 1 },
+      { year: '2024', return: expect.closeTo(0.1), months: 3 },
+    ])
+  })
+
+  it('평가액이 올라도 성과가 내린 달의 낙폭과 회복을 찾는다', () => {
+    expect(maxDrawdown(data)).toEqual({
+      depth: expect.closeTo(-0.25),
+      peakMonth: '2023-12',
+      troughMonth: '2024-01',
+      recoveryMonth: '2024-03',
+    })
+    expect(maxDrawdown(data.slice(0, 4))?.recoveryMonth).toBeNull()
+  })
+})

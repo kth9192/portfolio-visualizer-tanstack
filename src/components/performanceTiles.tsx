@@ -51,9 +51,11 @@ const formatRatio = (value: number | null) =>
 function PerformanceTiles({
   texts,
   riskRatios,
+  withContribution,
 }: {
   texts: PerformanceTexts
   riskRatios?: RiskRatios | null
+  withContribution?: boolean
 }) {
   const withRatios = riskRatios !== undefined
   return (
@@ -64,7 +66,11 @@ function PerformanceTiles({
     >
       <MetricTile
         name="누적 수익률"
-        description="시작 금액 대비 마지막 달까지의 수익률"
+        description={
+          withContribution
+            ? '입금 효과를 뺀 마지막 달까지의 수익률'
+            : '시작 금액 대비 마지막 달까지의 수익률'
+        }
         value={texts.totalReturn}
         valueClass={DIRECTION_TEXT_CLASS[directionOf(texts.totalReturn)]}
       />

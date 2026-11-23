@@ -55,6 +55,13 @@ describe('formatPortfolioPeriod (P)', () => {
 })
 
 describe('initialAmountLabel (I)', () => {
+  it('유한한 양수 적립액을 시작 금액 뒤에 보인다', () => {
+    expect(initialAmountLabel(10000, 500)).toBe('초기 $10,000.00 · 매달 $500.00')
+    for (const monthly of [0, -1, NaN, Infinity]) {
+      expect(initialAmountLabel(10000, monthly)).toBe('초기 $10,000.00')
+    }
+  })
+
   it.each([
     ['I1', 10000, '초기 $10,000.00'],
     ['I2', 1000000000, '초기 $1,000,000,000.00'],

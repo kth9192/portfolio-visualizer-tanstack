@@ -29,7 +29,7 @@ function PortfolioListItem({ portfolio }: PortfolioListItemProps) {
   const name = portfolioDisplayName(portfolio.name)
   const display = portfolioMetricsDisplay(portfolio.metrics)
   const DirectionIcon = DIRECTION_ICON[display.direction]
-  const initialLabel = initialAmountLabel(portfolio.initialAmount)
+  const initialLabel = initialAmountLabel(portfolio.initialAmount, portfolio.monthlyContribution)
   const period = formatPortfolioPeriod(portfolio.setting.startDate, portfolio.setting.endDate)
 
   return (

@@ -40,6 +40,7 @@ export class PortfolioService {
       id: portfolio.id,
       name: portfolio.name,
       initialAmount: portfolio.initial_amount.toNumber(),
+      monthlyContribution: portfolio.monthly_contribution.toNumber(),
       created: portfolio.created,
       updated: portfolio.updated,
       description: portfolio.description || '',
@@ -141,6 +142,7 @@ export class PortfolioService {
             data: {
               name: portfolioData.name,
               initial_amount: portfolioData.initialAmount,
+              monthly_contribution: portfolioData.monthlyContribution,
               description: portfolioData.description,
               user_id: userId,
               // DB 기본값은 생성 때만 들어간다
@@ -156,6 +158,7 @@ export class PortfolioService {
             data: {
               name: portfolioData.name,
               initial_amount: portfolioData.initialAmount,
+              monthly_contribution: portfolioData.monthlyContribution,
               description: portfolioData.description,
               user_id: userId,
             },

@@ -14,6 +14,7 @@ import {
 interface UsePortfolioSimulationMonthlyProps {
   data: EtfPriceMonthlyDTO[] | undefined
   initialAmount: number
+  monthlyContribution?: number
   setting: PortfolioSettingReqDTO
   assets: PortfolioAssetReqDTO[]
 }
@@ -22,6 +23,7 @@ interface UsePortfolioSimulationMonthlyProps {
 function usePortfolioSimulationMonthly({
   data,
   initialAmount,
+  monthlyContribution = 0,
   setting,
   assets,
 }: UsePortfolioSimulationMonthlyProps): PortfolioSimulationMonthData[] {
@@ -31,9 +33,10 @@ function usePortfolioSimulationMonthly({
       priceMap: buildMonthlyPriceMap(data),
       assets,
       initialAmount,
+      monthlyContribution,
       rebalanceFrequency: setting.rebalanceFrequency,
     })
-  }, [data, initialAmount, setting, assets])
+  }, [data, initialAmount, monthlyContribution, setting, assets])
 }
 
 export default usePortfolioSimulationMonthly

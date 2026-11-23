@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { RebalanceFrequency } from '#/interface/enum/rebalanceFrequency'
 import { parseFollowups } from '#/lib/aiFollowup'
 import {
+  formatContributionParam,
+  parseContributionParam,
   formatPeriodParams,
   formatWeightsParam,
   metricsFromValues,
@@ -71,7 +73,7 @@ const months = ['2024-01', '2024-02', '2024-03']
 describe('runAlternative', () => {
   it('원래 기간과 같은 달로 계산하고, 상세 화면 시뮬레이션과 같은 값을 낸다', () => {
     const assets = [{ symbol: 'VTI', weight: 0.5 }, { symbol: 'BND', weight: 0.5 }]
-    const run = runAlternative({ priceMap, assets, initialAmount: 10000, rebalanceFrequency: RebalanceFrequency.MONTHLY, months })
+    const run = runAlternative({ priceMap, assets, initialAmount: 10000, monthlyContribution: 0, rebalanceFrequency: RebalanceFrequency.MONTHLY, months })
     const points = simulateMonthlyPortfolio({ priceMap, assets, initialAmount: 10000, rebalanceFrequency: RebalanceFrequency.MONTHLY })
     expect(run).toEqual({ metrics: metricsFromValues(points.map((p) => p.portfolioValue)) })
   })
@@ -81,6 +83,7 @@ describe('runAlternative', () => {
       priceMap,
       assets: [{ symbol: 'VTI', weight: 0.5 }, { symbol: 'BIL', weight: 0.5 }],
       initialAmount: 10000,
+      monthlyContribution: 0,
       rebalanceFrequency: RebalanceFrequency.MONTHLY,
       months,
     })
@@ -90,7 +93,7 @@ describe('runAlternative', () => {
   it('원래 기간 밖의 달은 쓰지 않는다', () => {
     const wider: MonthlyPriceMap = { ...priceMap, '2024-04': { VTI: 200, BND: 200 } }
     const assets = [{ symbol: 'VTI', weight: 1 }]
-    const args = { assets, initialAmount: 10000, rebalanceFrequency: RebalanceFrequency.MONTHLY, months }
+    const args = { assets, initialAmount: 10000, monthlyContribution: 0, rebalanceFrequency: RebalanceFrequency.MONTHLY, months }
     expect(runAlternative({ ...args, priceMap: wider })).toEqual(runAlternative({ ...args, priceMap }))
   })
 })
@@ -162,5 +165,36 @@ describe('기간·리밸런싱 검색 인자', () => {
     expect(parsePeriodParams({ ...ok, start: '2023-13' })).toBeNull()
     expect(parsePeriodParams({ ...ok, end: '2023-10' })).toBeNull()
     expect(parsePeriodParams({ ...ok, rebalance: 'weekly' })).toBeNull()
+  })
+})
+
+it('같은 비중의 대안은 적립액이 있어도 원래 운용 성과 지표와 같다', () => {
+  const args = {
+    priceMap,
+    assets: [{ symbol: 'VTI', weight: 0.5 }, { symbol: 'BND', weight: 0.5 }],
+    initialAmount: 10000,
+    monthlyContribution: 500,
+    rebalanceFrequency: RebalanceFrequency.ANNUALLY,
+    months,
+  }
+  const points = simulateMonthlyPortfolio(args)
+  expect(runAlternative(args)).toEqual({
+    metrics: metricsFromValues(points.map((p) => p.performanceValue ?? p.portfolioValue)),
+  })
+})
+
+describe('적립액 검색 인자', () => {
+  it('0 이하는 생략하고 양수는 문자열로 쓴다', () => {
+    expect(formatContributionParam(0)).toBeUndefined()
+    expect(formatContributionParam(-1)).toBeUndefined()
+    expect(formatContributionParam(500.25)).toBe('500.25')
+  })
+
+  it('범위 안 숫자를 읽고 잘못된 값은 0으로 읽는다', () => {
+    expect(parseContributionParam('500.25')).toBe(500.25)
+    expect(parseContributionParam('10000000')).toBe(10000000)
+    for (const raw of [undefined, '', 'abc', 'NaN', 'Infinity', '-1', '10000001']) {
+      expect(parseContributionParam(raw)).toBe(0)
+    }
   })
 })

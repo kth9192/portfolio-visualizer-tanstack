@@ -276,6 +276,8 @@ model portfolios {
   name                  String
   description           String?
   initial_amount        Decimal                @default(10000) @db.Decimal(15, 2)
+  // 매달 적립액($). 0이면 일시불. 첫 달을 뺀 매달 월말 가격으로 목표 비중대로 산다
+  monthly_contribution  Decimal                @default(0) @db.Decimal(15, 2)
   user_id               String?
   portfolio_assets      portfolio_assets[]
   portfolio_metrics     portfolio_metrics?

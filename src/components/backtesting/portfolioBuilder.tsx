@@ -228,6 +228,42 @@ function PortfolioBuilder() {
               error={errors.initialAmount}
             />
           </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="monthlyContribution" className={LABEL_CLASS}>
+              매달 적립액
+            </label>
+            <div className="relative">
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-muted-foreground"
+              >
+                $
+              </span>
+              <Input
+                id="monthlyContribution"
+                type="number"
+                className="pl-8"
+                aria-invalid={!!errors.monthlyContribution}
+                aria-describedby={
+                  errors.monthlyContribution
+                    ? 'monthlyContribution-error monthlyContribution-help'
+                    : 'monthlyContribution-help'
+                }
+                defaultValue={getValues('monthlyContribution')}
+                {...register('monthlyContribution', { valueAsNumber: true })}
+              />
+            </div>
+            <p
+              id="monthlyContribution-help"
+              className="text-sm text-muted-foreground"
+            >
+              매달 말 목표 비중대로 추가로 삽니다. 없으면 0 · 최대 $10,000,000
+            </p>
+            <FieldErrorText
+              id="monthlyContribution-error"
+              error={errors.monthlyContribution}
+            />
+          </div>
           <div className="flex flex-col gap-2 md:col-span-2">
             <label htmlFor="description" className={LABEL_CLASS}>
               설명

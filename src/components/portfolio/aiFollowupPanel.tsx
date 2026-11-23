@@ -23,6 +23,7 @@ interface Props {
   followups: Followup[]
   currentAssets: { symbol: string; weight: number }[]
   period: BacktestPeriod
+  monthlyContribution: number
   // 서버가 답을 붙였거나 거절했을 때 저장본을 다시 읽는다
   onSettled: () => Promise<void>
 }
@@ -39,7 +40,7 @@ const answerClass =
   'rounded-lg bg-muted p-4 text-sm leading-relaxed text-foreground whitespace-pre-wrap break-keep'
 
 // 분석 아래의 후속 질문. 분석 하나당 FOLLOWUP_LIMIT개, 한 번에 하나씩 묻는다(서버가 막는다)
-function AiFollowupPanel({ portfolioId, followups, currentAssets, period, onSettled }: Props) {
+function AiFollowupPanel({ portfolioId, followups, currentAssets, period, monthlyContribution, onSettled }: Props) {
   const inputId = useId()
   const [question, setQuestion] = useState('')
   const [pending, setPending] = useState<string | null>(null)
@@ -106,6 +107,7 @@ function AiFollowupPanel({ portfolioId, followups, currentAssets, period, onSett
               backtests={item.backtests}
               currentAssets={currentAssets}
               period={period}
+              monthlyContribution={monthlyContribution}
             />
           )}
         </div>

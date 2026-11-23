@@ -26,7 +26,7 @@ export const portfolioReturns = (
   toMonthlyReturns(
     points.map((point) => ({
       yearMonth: point.yearMonth,
-      value: point.portfolioValue,
+      value: point.performanceValue ?? point.portfolioValue,
     })),
   )
 

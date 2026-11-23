@@ -16,6 +16,8 @@ import {
   portfolioDisplayName,
 } from '#/components/home/portfolioListModel'
 import PerformanceTiles from '#/components/performanceTiles'
+import ContributionSummary from '#/components/contributionSummary'
+import { buildContributionSummary } from '#/lib/finance/contribution'
 import SectionTitle from '#/components/sectionTitle'
 import { calculateRiskRatios } from '#/lib/finance/metrics'
 import PortfolioAssetChips from '#/components/portfolio/portfolioAssetChips'
@@ -157,6 +159,7 @@ function RouteComponent() {
   const simulation = usePortfolioSimulationMonthly({
     data: monthlyPortfolioData,
     initialAmount: portfolioData?.initialAmount ?? 0,
+    monthlyContribution: portfolioData?.monthlyContribution ?? 0,
     setting: portfolioData?.setting ?? {
       startDate: new Date(),
       endDate: new Date(),
@@ -187,13 +190,20 @@ function RouteComponent() {
   const riskRatios = useMemo(
     () =>
       simulation.length >= 2
-        ? calculateRiskRatios(simulation.map((point) => point.portfolioValue))
+        ? calculateRiskRatios(
+            simulation.map((point) => point.performanceValue ?? point.portfolioValue),
+          )
         : null,
     [simulation],
   )
   const apexSeries = useMemo(
     () => series.map((item) => ({ name: item.name, data: item.data })),
     [series],
+  )
+  const contribution = useMemo(
+    () =>
+      buildContributionSummary(simulation, portfolioData?.monthlyContribution ?? 0),
+    [simulation, portfolioData?.monthlyContribution],
   )
 
   if (portfolioLoading) {
@@ -226,7 +236,7 @@ function RouteComponent() {
       <StateCard title="포트폴리오를 찾을 수 없습니다">
         <p className="text-sm text-muted-foreground">
           삭제되었거나 접근할 수 없는 포트폴리오입니다.
-          {isGuest && ' 게스트 계정은 만든 지 하루가 지나면 자동 삭제됩니다.'}
+          {isGuest && ' 게스트 계정은 생성한 뒤 하루가 지나면 자동 삭제됩니다.'}
         </p>
         <Button asChild size="sm" variant="outline">
           <Link to="/portfolio">내 포트폴리오로</Link>
@@ -247,7 +257,10 @@ function RouteComponent() {
     mdd: saved.mddText,
     cagr: saved.cagrText,
     finalAmount: formatUsd(portfolioData.metrics.finalAmount),
-    initialAmount: formatUsd(portfolioData.initialAmount),
+    initialAmount:
+      portfolioData.monthlyContribution > 0
+        ? `${formatUsd(portfolioData.initialAmount)} + 매달 ${formatUsd(portfolioData.monthlyContribution)}`
+        : formatUsd(portfolioData.initialAmount),
     volatility: saved.volatilityText,
     sharpe: saved.sharpeText,
   }
@@ -313,6 +326,9 @@ function RouteComponent() {
               {rebalanceFrequencyToKorean(portfolioData.setting.rebalanceFrequency)} 리밸런싱
             </span>
             <span>초기 {formatUsd(portfolioData.initialAmount)}</span>
+            {portfolioData.monthlyContribution > 0 && (
+              <span>매달 {formatUsd(portfolioData.monthlyContribution)}</span>
+            )}
             <span>생성 {format(portfolioData.created, 'yyyy.MM.dd')}</span>
           </p>
           <PortfolioAssetChips assets={portfolioData.assets} linkToEtf />
@@ -337,7 +353,12 @@ function RouteComponent() {
             </p>
           )}
           <div className="@container">
-            <PerformanceTiles texts={metricTexts} riskRatios={riskRatios} />
+            <PerformanceTiles
+              texts={metricTexts}
+              riskRatios={riskRatios}
+              withContribution={!!contribution}
+            />
+            {contribution && <ContributionSummary summary={contribution} />}
           </div>
         </section>
 
@@ -476,6 +497,7 @@ function RouteComponent() {
               portfolioId={id}
               assets={portfolioData.assets}
               setting={portfolioData.setting}
+              monthlyContribution={portfolioData.monthlyContribution}
             />
           </TabsContent>
         </Tabs>

@@ -111,7 +111,7 @@ export function yearlyReturns(
   points: PortfolioSimulationMonthData[],
 ): YearlyReturn[] {
   const result: YearlyReturn[] = []
-  let base = points[0]?.portfolioValue
+  let base = points[0]?.performanceValue ?? points[0]?.portfolioValue
   points.forEach((point, index) => {
     const year = point.yearMonth.slice(0, 4)
     const next = points.at(index + 1)
@@ -120,9 +120,13 @@ export function yearlyReturns(
       (p, i) => i > 0 && p.yearMonth.startsWith(year),
     ).length
     if (base && base > 0 && months > 0) {
-      result.push({ year, return: point.portfolioValue / base - 1, months })
+      result.push({
+        year,
+        return: (point.performanceValue ?? point.portfolioValue) / base - 1,
+        months,
+      })
     }
-    base = point.portfolioValue
+    base = point.performanceValue ?? point.portfolioValue
   })
   return result
 }
@@ -136,10 +140,11 @@ export function maxDrawdown(
   let p = 0
   let t = 0
   for (let i = 0; i < points.length; i++) {
-    if (points[i].portfolioValue > points[peakIndex].portfolioValue)
+    const value = points[i].performanceValue ?? points[i].portfolioValue
+    if (value > (points[peakIndex].performanceValue ?? points[peakIndex].portfolioValue))
       peakIndex = i
-    const peak = points[peakIndex].portfolioValue
-    const current = peak > 0 ? points[i].portfolioValue / peak - 1 : 0
+    const peak = points[peakIndex].performanceValue ?? points[peakIndex].portfolioValue
+    const current = peak > 0 ? value / peak - 1 : 0
     if (current < depth) {
       depth = current
       p = peakIndex
@@ -147,10 +152,10 @@ export function maxDrawdown(
     }
   }
   if (depth === 0) return null
-  const peakValue = points[p].portfolioValue
+  const peakValue = points[p].performanceValue ?? points[p].portfolioValue
   const recovery = points
     .slice(t + 1)
-    .find((point) => point.portfolioValue >= peakValue)
+    .find((point) => (point.performanceValue ?? point.portfolioValue) >= peakValue)
   return {
     depth,
     peakMonth: points[p].yearMonth,

@@ -82,7 +82,7 @@ describe('PortfolioBuilder 버튼', () => {
       screen
         .getAllByRole<HTMLInputElement>('spinbutton')
         // 시작 금액 입력은 빼고 종목별 비중 입력만 본다
-        .filter((input) => input.id !== 'initialAmount')
+        .filter((input) => !['initialAmount', 'monthlyContribution'].includes(input.id))
         .map((input) => input.value),
     ).toEqual(['34', '33', '33'])
     expect(

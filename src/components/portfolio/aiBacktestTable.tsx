@@ -1,6 +1,6 @@
 import { formatWeightPercent } from '#/components/home/portfolioPresetsModel'
 import type { BacktestPeriod, FollowupBacktests } from '#/lib/altBacktest'
-import { formatMetrics, formatPeriodParams, formatWeightsParam } from '#/lib/altBacktest'
+import { formatContributionParam, formatMetrics, formatPeriodParams, formatWeightsParam } from '#/lib/altBacktest'
 import { Link } from '@tanstack/react-router'
 import { Fragment } from 'react'
 
@@ -36,18 +36,20 @@ function AiBacktestTable({
   backtests,
   currentAssets,
   period,
+  monthlyContribution,
 }: {
   backtests: FollowupBacktests
   currentAssets: { symbol: string; weight: number }[]
   // 링크로 넘겨 백테스트 화면에서 같은 기간·리밸런싱으로 다시 돌릴 수 있게 한다
   period: BacktestPeriod
+  monthlyContribution: number
 }) {
   const original = formatMetrics(backtests.original)
   const periodParams = formatPeriodParams(period)
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
-        같은 기간·시작 금액·리밸런싱으로 앱이 계산한 값입니다. 매매 수수료·세금은 반영하지 않습니다.
+        같은 기간·시작 금액·리밸런싱·적립액으로 앱이 계산한 값입니다. 매매 수수료·세금은 반영하지 않습니다.
       </p>
       <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
@@ -87,7 +89,11 @@ function AiBacktestTable({
                     {metrics && (
                       <Link
                         to="/backtesting"
-                        search={{ weights: formatWeightsParam(alt.assets), ...periodParams }}
+                        search={{
+                          weights: formatWeightsParam(alt.assets),
+                          ...periodParams,
+                          contribution: formatContributionParam(monthlyContribution),
+                        }}
                         className="whitespace-nowrap text-xs text-foreground underline underline-offset-2"
                         aria-label={`${label} 비중으로 백테스트 열기`}
                       >

@@ -28,7 +28,7 @@ const chunks = (finishReason?: FinishReason) =>
 
 const collect = async () => {
   let text = ''
-  for await (const part of analyzePortfolioStream(portfolio, { assets: [], yearlyReturns: [], drawdown: null, benchmarks: [], lookThrough: null, riskRatios: { sortino: null, calmar: null } })) text += part
+  for await (const part of analyzePortfolioStream(portfolio, { contribution: null, assets: [], yearlyReturns: [], drawdown: null, benchmarks: [], lookThrough: null, riskRatios: { sortino: null, calmar: null } })) text += part
   return text
 }
 

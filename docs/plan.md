@@ -14,7 +14,7 @@
 
 ## 열린 작업
 
-없음. 운영 배포(2026-11-20)와 DB 연결 고갈 수정은 `done.md` 「[운영 DB 연결 고갈](done.md#db-pool)」, 대안 백테스트는 `done.md` 「[AI 대안 백테스트](done.md#ai-alt-backtest)」, AI 후속 질문은 `done.md` 「[AI 후속 질문](done.md#ai-followup)」, 첫 운영 배포 뒤 확인(RLS 정리 뒤 배치 쓰기)은 `done.md` 「[RLS 정리](done.md#rls)」. 이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
+없음. 적립식은 `done.md` 「[적립식](done.md#recurring)」, 운영 배포(2026-11-20)와 DB 연결 고갈 수정은 `done.md` 「[운영 DB 연결 고갈](done.md#db-pool)」, 대안 백테스트는 `done.md` 「[AI 대안 백테스트](done.md#ai-alt-backtest)」, AI 후속 질문은 `done.md` 「[AI 후속 질문](done.md#ai-followup)」, 첫 운영 배포 뒤 확인(RLS 정리 뒤 배치 쓰기)은 `done.md` 「[RLS 정리](done.md#rls)」. 이전 작업 기록: 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
 
 ## 📦 보류 (착수 미정)
 

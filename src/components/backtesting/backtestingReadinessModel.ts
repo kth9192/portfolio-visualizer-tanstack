@@ -11,6 +11,7 @@ import { isFullyAllocated } from './portfolioBuilderModel'
 export type ReadinessKey =
   | 'name'
   | 'initialAmount'
+  | 'monthlyContribution'
   | 'description'
   | 'assetCount'
   | 'assetWeight'
@@ -27,7 +28,7 @@ export interface ReadinessItem {
 
 type ReadinessInput = Pick<
   PortfolioCreateSchemaType,
-  'name' | 'initialAmount' | 'description' | 'assets' | 'setting'
+  'name' | 'initialAmount' | 'monthlyContribution' | 'description' | 'assets' | 'setting'
 >
 
 const shape = portfolioSaveSchema.shape
@@ -57,6 +58,13 @@ export function getReadinessItems(values: ReadinessInput): ReadinessItem[] {
       met: shape.initialAmount.safeParse(values.initialAmount).success,
       hint: '시작 금액을 $10,000 ~ $1,000,000,000 사이로 입력하면 실행할 수 있습니다',
       alwaysShown: true,
+    },
+    {
+      key: 'monthlyContribution',
+      label: '매달 적립액 $0 ~ $10,000,000',
+      met: shape.monthlyContribution.safeParse(values.monthlyContribution).success,
+      hint: '매달 적립액을 $0 ~ $10,000,000 사이로 입력하면(없으면 0) 실행할 수 있습니다',
+      alwaysShown: false,
     },
     {
       key: 'description',
@@ -96,14 +104,14 @@ export function getReadinessItems(values: ReadinessInput): ReadinessItem[] {
     },
     {
       key: 'setting',
-      label: '종료 월이 시작 월보다 늦음',
+      label: '종료 날짜가 시작 날짜보다 늦음',
       met: shape.setting.safeParse(values.setting).success,
-      hint: '종료 월을 시작 월보다 늦게 고르면 실행할 수 있습니다',
+      hint: '종료 날짜를 시작 날짜보다 늦게 고르면 실행할 수 있습니다',
       alwaysShown: true,
     },
   ]
 
-  // 설명·종목별 비중은 깨졌을 때만 줄로 보인다
+  // 적립액·설명·종목별 비중은 깨졌을 때만 줄로 보인다
   return items
     .filter((item) => item.alwaysShown || !item.met)
     .map(({ key, label, met, hint }) => ({ key, label, met, hint }))

@@ -19,10 +19,12 @@ function AiAnalysisSection({
   portfolioId,
   assets,
   setting,
+  monthlyContribution,
 }: {
   portfolioId: string
   assets: { symbol: string; weight: number }[]
   setting: BacktestPeriod
+  monthlyContribution: number
 }) {
   const queryClient = useQueryClient()
   const queryKey = queryKeys.portfolios.analysis(portfolioId)
@@ -148,6 +150,7 @@ function AiAnalysisSection({
           followups={saved.data.followups}
           currentAssets={assets}
           period={setting}
+          monthlyContribution={monthlyContribution}
           onSettled={() => queryClient.invalidateQueries({ queryKey })}
         />
       )}

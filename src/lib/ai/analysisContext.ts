@@ -1,5 +1,6 @@
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import type { BenchmarkData } from '#/interface/dto/benchmark'
+import type { ContributionSummary } from '#/lib/finance/contribution'
 import type { RiskRatios } from '#/lib/finance/metrics'
 import { calculateMonthlyPortfolioMetrics, calculateRiskRatios } from '#/lib/finance/metrics'
 import type { Drawdown, LookThrough, YearlyReturn } from '#/lib/finance/analysis'
@@ -21,6 +22,7 @@ export interface BenchmarkSummary extends RiskRatios {
 }
 
 export interface AnalysisContext {
+  contribution: ContributionSummary | null
   assets: AssetInfo[]
   yearlyReturns: YearlyReturn[]
   drawdown: Drawdown | null

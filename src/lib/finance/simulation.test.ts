@@ -117,6 +117,139 @@ describe('simulateMonthlyPortfolio', () => {
   })
 })
 
+describe('simulateMonthlyPortfolio 적립식', () => {
+  const priceMap = buildMonthlyPriceMap([
+    row('2024-01', 'A', 100),
+    row('2024-01', 'B', 100),
+    row('2024-02', 'A', 200),
+    row('2024-02', 'B', 100),
+    row('2024-03', 'A', 200),
+    row('2024-03', 'B', 50),
+  ])
+  const assets = [
+    { symbol: 'A', weight: 0.5 },
+    { symbol: 'B', weight: 0.5 },
+  ]
+
+  it.each([
+    RebalanceFrequency.MONTHLY,
+    RebalanceFrequency.QUARTERLY,
+    RebalanceFrequency.SEMIANNUALLY,
+    RebalanceFrequency.ANNUALLY,
+  ])('D1 %s: 적립액 생략과 0은 정확히 같다', (rebalanceFrequency) => {
+    const options = { priceMap, assets, initialAmount: 1000, rebalanceFrequency }
+    const omitted = simulateMonthlyPortfolio(options)
+    const zero = simulateMonthlyPortfolio({ ...options, monthlyContribution: 0 })
+    expect(zero).toEqual(omitted)
+    const existingFields = (points: typeof omitted) =>
+      points.map((point) => ({
+        yearMonth: point.yearMonth,
+        cumulativeReturn: point.cumulativeReturn,
+        cumulativeReturnsPercent: point.cumulativeReturnsPercent,
+        portfolioValue: point.portfolioValue,
+        monthlyReturn: point.monthlyReturn,
+        holdingValues: point.holdingValues,
+      }))
+    expect(existingFields(zero)).toEqual(existingFields(omitted))
+  })
+
+  it('D2 리밸런싱 없이 매달 100을 넣은 손계산과 같다', () => {
+    const result = simulateMonthlyPortfolio({
+      priceMap,
+      assets,
+      initialAmount: 1000,
+      rebalanceFrequency: RebalanceFrequency.ANNUALLY,
+      monthlyContribution: 100,
+    })
+    const expected = [
+      {
+        portfolioValue: 1000,
+        invested: 1000,
+        contribution: 1000,
+        performanceValue: 1000,
+        cumulativeReturn: 0,
+        monthlyReturn: 0,
+      },
+      {
+        portfolioValue: 1600,
+        invested: 1100,
+        contribution: 100,
+        performanceValue: 1500,
+        cumulativeReturn: 0.5,
+        monthlyReturn: 0.5,
+      },
+      {
+        portfolioValue: 1425,
+        invested: 1200,
+        contribution: 100,
+        performanceValue: 1242.1875,
+        cumulativeReturn: 0.2421875,
+        monthlyReturn: -0.171875,
+      },
+    ]
+    expect(result).toHaveLength(expected.length)
+    expected.forEach((point, i) => {
+      for (const key of Object.keys(point) as (keyof typeof point)[]) {
+        expect(result[i][key]).toBeCloseTo(point[key], 9)
+      }
+    })
+  })
+
+  const longAssets = [
+    { symbol: 'A', weight: 0.6 },
+    { symbol: 'B', weight: 0.3 },
+    { symbol: 'C', weight: 0.1 },
+  ]
+  const longPriceMap = buildMonthlyPriceMap(
+    Array.from({ length: 24 }, (_, i) => {
+      const yearMonth = `${2024 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`
+      return longAssets.map((asset, k) =>
+        row(yearMonth, asset.symbol, 100 * (1 + 0.03 * Math.sin(i + k))),
+      )
+    }).flat(),
+  )
+
+  it.each([
+    { name: '2종목·3개월', priceMap, assets },
+    { name: '3종목·24개월', priceMap: longPriceMap, assets: longAssets },
+  ])('D3 $name: 매월 리밸런싱 성과는 일시불과 같다', (scenario) => {
+    const initialAmount = 1000
+    const options = {
+      priceMap: scenario.priceMap,
+      assets: scenario.assets,
+      initialAmount,
+      rebalanceFrequency: RebalanceFrequency.MONTHLY,
+    }
+    const lumpSum = simulateMonthlyPortfolio(options)
+    const recurring = simulateMonthlyPortfolio({
+      ...options,
+      monthlyContribution: 500,
+    })
+    expect(recurring).toHaveLength(lumpSum.length)
+    recurring.forEach((point, i) => {
+      expect(point.performanceValue).toBeDefined()
+      expect(
+        Math.abs(
+          (point.performanceValue ?? NaN) / initialAmount -
+            lumpSum[i].portfolioValue / initialAmount,
+        ),
+      ).toBeLessThanOrEqual(1e-12)
+    })
+  })
+
+  it.each([-1, NaN])('D4 적립액 %s이면 빈 배열', (monthlyContribution) => {
+    expect(
+      simulateMonthlyPortfolio({
+        priceMap,
+        assets,
+        initialAmount: 1000,
+        rebalanceFrequency: RebalanceFrequency.MONTHLY,
+        monthlyContribution,
+      }),
+    ).toEqual([])
+  })
+})
+
 describe('assetMonthlyReturns', () => {
   it('이어지는 달끼리의 수익률', () => {
     const map = buildMonthlyPriceMap([

@@ -65,12 +65,19 @@ export interface PortfolioSimulationMonthData {
   monthlyReturn: number
   // 그달 말 리밸런싱 뒤 종목별 보유 금액(symbol → $). 시뮬레이션이 채운다(배당 금액 계산용)
   holdingValues?: Record<string, number>
+  // 그달 들어온 돈. 첫 달은 initialAmount, 이후는 매달 적립액
+  contribution?: number
+  // 그달까지 넣은 원금 합계
+  invested?: number
+  // 입금 효과를 뺀 가치(시작 금액 기준). 지표(CAGR·MDD 등)는 이 값으로 계산해야 한다
+  performanceValue?: number
 }
 
 export interface PortfolioDTO {
   id: string
   name: string
   initialAmount: number
+  monthlyContribution: number
   created: Date
   updated: Date
   description?: string
@@ -85,6 +92,7 @@ export const createPortfolioDTO = (portfolioData: PortfolioDTO) => {
     id: portfolioData.id,
     name: portfolioData.name,
     initialAmount: portfolioData.initialAmount,
+    monthlyContribution: portfolioData.monthlyContribution,
     created: portfolioData.created,
     updated: portfolioData.updated,
     description: portfolioData.description,
@@ -232,6 +240,7 @@ export const createPortfolioMetricsReqDTO = (
 export interface PortfolioCreateDTO {
   name: string
   initialAmount: number
+  monthlyContribution: number
   description?: string
   user_id?: string
   portfolio_id?: string
@@ -244,6 +253,7 @@ export const createPortfolioReqDTO = (portfolioData: PortfolioCreateDTO) => {
   return {
     name: portfolioData.name,
     initialAmount: portfolioData.initialAmount,
+    monthlyContribution: portfolioData.monthlyContribution,
     description: portfolioData.description,
     user_id: portfolioData.user_id,
     portfolio_id: portfolioData.portfolio_id,

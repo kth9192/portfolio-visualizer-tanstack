@@ -40,6 +40,7 @@ describe('ETF 비중 검증', () => {
     const result = portfolioSaveSchema.safeParse({
       name: '비중 검증',
       initialAmount: 10000,
+      monthlyContribution: 0,
       assets: assets([1.2, -0.2]),
       setting: {
         startDate: new Date(2025, 0, 1),

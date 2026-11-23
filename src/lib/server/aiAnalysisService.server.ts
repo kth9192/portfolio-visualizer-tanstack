@@ -13,6 +13,7 @@ import {
   toToolResponse,
   validateAlternative,
 } from '#/lib/altBacktest'
+import { buildContributionSummary } from '#/lib/finance/contribution'
 import type { AnalysisContext } from '#/lib/ai/analysisContext'
 import { summarizeBenchmarks } from '#/lib/ai/analysisContext'
 import { lookThrough, maxDrawdown, yearlyReturns } from '#/lib/finance/analysis'
@@ -310,7 +311,7 @@ export class AiAnalysisService {
     )
     const months = points.map((point) => point.yearMonth)
     return {
-      original: metricsFromValues(points.map((point) => point.portfolioValue)),
+      original: metricsFromValues(points.map((point) => point.performanceValue ?? point.portfolioValue)),
       alternatives: validated.map(({ alt, result }) => {
         if (!result.ok) {
           // 거절한 대안은 AI가 보낸 비중(퍼센트)을 0~1로만 바꿔 남긴다
@@ -321,6 +322,7 @@ export class AiAnalysisService {
           priceMap,
           assets: result.assets,
           initialAmount: portfolio.initialAmount,
+          monthlyContribution: portfolio.monthlyContribution,
           rebalanceFrequency,
           months,
         })
@@ -350,9 +352,11 @@ export class AiAnalysisService {
       priceMap: buildMonthlyPriceMap(prices),
       assets: portfolio.assets,
       initialAmount: portfolio.initialAmount,
+      monthlyContribution: portfolio.monthlyContribution,
       rebalanceFrequency,
     })
     const context: AnalysisContext = {
+      contribution: buildContributionSummary(points, portfolio.monthlyContribution),
       assets: infos.map((info) => ({
         symbol: info.symbol,
         name: info.long_name ?? info.short_name,
@@ -361,7 +365,7 @@ export class AiAnalysisService {
       yearlyReturns: yearlyReturns(points),
       drawdown: maxDrawdown(points),
       benchmarks: summarizeBenchmarks(benchmarks, points),
-      riskRatios: calculateRiskRatios(points.map((point) => point.portfolioValue)),
+      riskRatios: calculateRiskRatios(points.map((point) => point.performanceValue ?? point.portfolioValue)),
       lookThrough: lookThrough(portfolio.assets, composition.sectors, composition.holdings),
     }
     return { context, points }

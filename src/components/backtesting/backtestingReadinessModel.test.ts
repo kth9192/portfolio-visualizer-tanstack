@@ -10,6 +10,7 @@ import {
 const valid = {
   name: '3펀드',
   initialAmount: 10000,
+  monthlyContribution: 0,
   description: '',
   assets: [
     { symbol: 'VTI', weight: 0.6, shares: 0 },
@@ -57,6 +58,12 @@ const cases = {
 }
 
 describe('실행 준비 체크리스트', () => {
+  it('적립액이 음수면 실행 불가', () => {
+    const items = getReadinessItems({ ...valid, monthlyContribution: -1 })
+    expect(isReady(items)).toBe(false)
+    expect(items.find((item) => item.key === 'monthlyContribution')?.met).toBe(false)
+  })
+
   it.each(Object.entries(cases))(
     '%s: 모든 줄 충족 여부가 저장 스키마 통과와 같다',
     (_, values) => {

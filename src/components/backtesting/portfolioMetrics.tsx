@@ -1,6 +1,7 @@
 'use client'
 
 import LineChart from '#/components/chart/lineChart'
+import ContributionSummary from '#/components/contributionSummary'
 import PerformanceTiles, {
   formatSharpe,
   formatVolatility,
@@ -8,6 +9,7 @@ import PerformanceTiles, {
 import { Button } from '#/components/ui/button'
 import type { PortfolioSimulationMonthData } from '#/interface/dto/portfolio'
 import type { PortfolioCreateSchemaType } from '#/interface/schema/portfolio'
+import { buildContributionSummary } from '#/lib/finance/contribution'
 import { calculateMonthlyPortfolioMetrics } from '#/lib/finance/metrics'
 import useBenchmarks from '#/lib/hooks/query/useBenchmarks'
 import { formatSignedPercent, formatUsd } from '#/lib/utils'
@@ -63,6 +65,12 @@ function PortfolioMetrics({
   const startDate = runInput?.setting.startDate ?? formSetting.startDate
   const endDate = runInput?.setting.endDate ?? formSetting.endDate
   const initialAmount = runInput?.initialAmount ?? formInitialAmount
+  const monthly = runInput?.monthlyContribution ?? 0
+  const contribution = useMemo(
+    () =>
+      hasResult ? buildContributionSummary(portfolioSimulationData, monthly) : null,
+    [hasResult, portfolioSimulationData, monthly],
+  )
   const rebalanceFrequency =
     runInput?.setting.rebalanceFrequency ?? formSetting.rebalanceFrequency
 
@@ -142,7 +150,10 @@ function PortfolioMetrics({
     mdd: formatSignedPercent(metrics.mdd * 100),
     cagr: formatSignedPercent(metrics.cagr * 100),
     finalAmount: formatUsd(metrics.finalAmount),
-    initialAmount: formatUsd(initialAmount),
+    initialAmount:
+      monthly > 0
+        ? `${formatUsd(initialAmount)} + 매달 ${formatUsd(monthly)}`
+        : formatUsd(initialAmount),
     volatility: formatVolatility(metrics.volatility),
     sharpe: formatSharpe(metrics.sharpRatio),
   }
@@ -274,7 +285,8 @@ function PortfolioMetrics({
         <section className="bg-card rounded-xl border border-border p-6">
           <h2 className="text-lg font-medium tracking-tight mb-4">성과 지표</h2>
 
-          <PerformanceTiles texts={metricTexts} />
+          <PerformanceTiles texts={metricTexts} withContribution={!!contribution} />
+          {contribution && <ContributionSummary summary={contribution} />}
         </section>
       )}
     </div>

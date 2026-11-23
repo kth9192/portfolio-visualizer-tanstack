@@ -76,7 +76,10 @@ function PortfolioList() {
           const display = portfolioMetricsDisplay(portfolio.metrics)
           const direction = RETURN_DIRECTION_STYLE[display.direction]
           const DirectionIcon = direction.Icon
-          const initialLabel = initialAmountLabel(portfolio.initialAmount)
+          const initialLabel = initialAmountLabel(
+            portfolio.initialAmount,
+            portfolio.monthlyContribution,
+          )
           const period = formatPortfolioPeriod(
             portfolio.setting.startDate,
             portfolio.setting.endDate,

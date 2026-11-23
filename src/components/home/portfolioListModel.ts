@@ -66,8 +66,10 @@ export const formatPortfolioPeriod = (start: DateInput, end: DateInput) => {
   return `${formatYearMonth(startDate)} ~ ${formatYearMonth(endDate)}`
 }
 
-export const initialAmountLabel = (value: number | null | undefined) =>
-  isFiniteNumber(value) ? `초기 ${formatUsd(value)}` : ''
+export const initialAmountLabel = (value: number | null | undefined, monthly?: number) =>
+  isFiniteNumber(value)
+    ? `초기 ${formatUsd(value)}${isFiniteNumber(monthly) && monthly > 0 ? ` · 매달 ${formatUsd(monthly)}` : ''}`
+    : ''
 
 export const portfolioDisplayName = (name: string | null | undefined) =>
   name?.trim() || '이름 없음'

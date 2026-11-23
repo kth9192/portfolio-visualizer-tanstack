@@ -38,6 +38,10 @@ export const portfolioSaveSchema = z.object({
     .number({ error: "시작 금액을 입력해 주세요" })
     .min(10000, "시작 금액은 $10,000 이상이어야 합니다")
     .max(1000000000, "시작 금액은 $1,000,000,000 이하여야 합니다"),
+  monthlyContribution: z
+    .number({ error: "매달 적립액을 입력해 주세요(없으면 0)" })
+    .min(0, "매달 적립액은 0 이상이어야 합니다")
+    .max(10000000, "매달 적립액은 $10,000,000 이하여야 합니다"),
   description: z.string().max(500, "설명은 500자 이하여야 합니다.").optional(),
   portfolio_id: z.string().optional(),
   assets: portfolioAssetsSchema,
@@ -53,7 +57,7 @@ export const portfolioSaveSchema = z.object({
       },
       {
         // 연·월 선택이라 항상 1일이다. 같은 달이면 오류다
-        message: "종료 월이 시작 월보다 늦어야 합니다",
+        message: "종료 날짜가 시작 날짜보다 늦어야 합니다",
         path: [],
       },
     ),

@@ -18,7 +18,7 @@ function GuestNotice() {
     >
       <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <p>
-        <span className="font-medium">게스트 계정입니다.</span> 만든 지 하루가
+        <span className="font-medium">게스트 계정입니다.</span> 생성한 뒤 하루가
         지나면 그다음 새벽 3시에 저장한 포트폴리오와 함께 자동 삭제됩니다.
         로그아웃하거나 브라우저 데이터를 지워도 다시 볼 수 없습니다.
       </p>

@@ -42,7 +42,7 @@ function backtestTool(etfs: { symbol: string; name: string | null }[]): Tool {
       {
         name: RUN_BACKTEST,
         description:
-          '이 포트폴리오와 같은 기간·시작 금액·리밸런싱으로 비중만 바꾼 대안을 백테스트하고, 원래 포트폴리오와 함께 지표(총 수익률, CAGR, MDD, 변동성, 샤프·소르티노·칼마)를 돌려준다. ' +
+          '이 포트폴리오와 같은 기간·시작 금액·리밸런싱·적립액으로 비중만 바꾼 대안을 백테스트하고, 원래 포트폴리오와 함께 지표(총 수익률, CAGR, MDD, 변동성, 샤프·소르티노·칼마)를 돌려준다. ' +
           `고를 수 있는 ETF: ${etfs.map((etf) => (etf.name ? `${etf.symbol}(${etf.name})` : etf.symbol)).join(', ')}`,
         parametersJsonSchema: {
           type: 'object',
@@ -120,6 +120,14 @@ export function buildAnalysisPrompt(portfolio: PortfolioDTO, context: AnalysisCo
     )
     .join('\n')
   const lookThroughText = buildLookThroughText(context.lookThrough)
+  const { contribution } = context
+  const contributionText = contribution
+    ? `\n\n[적립식]
+매달 $${contribution.monthly.toFixed(2)} 적립(첫 달을 뺀 매달 말, 목표 비중대로 매수, ${contribution.months}회)
+넣은 원금: $${contribution.invested.toFixed(2)} / 평가 금액: $${contribution.finalValue.toFixed(2)} / 원금 대비: ${contribution.gainRate >= 0 ? '+' : ''}${percent(contribution.gainRate)}
+투자자 수익률(IRR, 연): ${contribution.irr === null ? '계산 불가' : percent(contribution.irr)}
+위 성과 지표(CAGR·MDD·변동성·비율·총 수익률)는 입금 효과를 뺀 운용 성과다. 원금 대비 수익률과 섞지 말 것.`
+    : ''
 
   return `
 다음 포트폴리오 백테스팅 결과를 분석해주세요.
@@ -139,7 +147,7 @@ MDD(최대 낙폭): ${percent(metrics.mdd)}
 소르티노 비율(CAGR ÷ 하락 변동성, 무위험 수익률 0 기준): ${ratio(context.riskRatios.sortino)}
 칼마 비율(CAGR ÷ |MDD|): ${ratio(context.riskRatios.calmar)}
 총 수익률: ${metrics.totalReturn.toFixed(2)}%
-최종 금액: $${metrics.finalAmount.toFixed(2)}
+최종 금액: $${metrics.finalAmount.toFixed(2)}${contributionText}
 
 [최대 낙폭 구간]
 ${drawdownText}

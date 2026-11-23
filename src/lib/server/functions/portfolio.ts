@@ -22,6 +22,7 @@ export const getPortfolioByIdFn = createServerFn({ method: 'GET' })
 const savePortfolioSchema = z.object({
   name: z.string(),
   initialAmount: z.number(),
+  monthlyContribution: z.number().min(0).max(10000000).default(0),
   description: z.string().optional(),
   user_id: z.string().optional(),
   portfolio_id: z.string().optional(),

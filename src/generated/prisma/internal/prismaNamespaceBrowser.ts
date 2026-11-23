@@ -323,6 +323,7 @@ export const PortfoliosScalarFieldEnum = {
   name: 'name',
   description: 'description',
   initial_amount: 'initial_amount',
+  monthly_contribution: 'monthly_contribution',
   user_id: 'user_id'
 } as const
 

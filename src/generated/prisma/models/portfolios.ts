@@ -29,10 +29,12 @@ export type AggregatePortfolios = {
 
 export type PortfoliosAvgAggregateOutputType = {
   initial_amount: runtime.Decimal | null
+  monthly_contribution: runtime.Decimal | null
 }
 
 export type PortfoliosSumAggregateOutputType = {
   initial_amount: runtime.Decimal | null
+  monthly_contribution: runtime.Decimal | null
 }
 
 export type PortfoliosMinAggregateOutputType = {
@@ -42,6 +44,7 @@ export type PortfoliosMinAggregateOutputType = {
   name: string | null
   description: string | null
   initial_amount: runtime.Decimal | null
+  monthly_contribution: runtime.Decimal | null
   user_id: string | null
 }
 
@@ -52,6 +55,7 @@ export type PortfoliosMaxAggregateOutputType = {
   name: string | null
   description: string | null
   initial_amount: runtime.Decimal | null
+  monthly_contribution: runtime.Decimal | null
   user_id: string | null
 }
 
@@ -62,6 +66,7 @@ export type PortfoliosCountAggregateOutputType = {
   name: number
   description: number
   initial_amount: number
+  monthly_contribution: number
   user_id: number
   _all: number
 }
@@ -69,10 +74,12 @@ export type PortfoliosCountAggregateOutputType = {
 
 export type PortfoliosAvgAggregateInputType = {
   initial_amount?: true
+  monthly_contribution?: true
 }
 
 export type PortfoliosSumAggregateInputType = {
   initial_amount?: true
+  monthly_contribution?: true
 }
 
 export type PortfoliosMinAggregateInputType = {
@@ -82,6 +89,7 @@ export type PortfoliosMinAggregateInputType = {
   name?: true
   description?: true
   initial_amount?: true
+  monthly_contribution?: true
   user_id?: true
 }
 
@@ -92,6 +100,7 @@ export type PortfoliosMaxAggregateInputType = {
   name?: true
   description?: true
   initial_amount?: true
+  monthly_contribution?: true
   user_id?: true
 }
 
@@ -102,6 +111,7 @@ export type PortfoliosCountAggregateInputType = {
   name?: true
   description?: true
   initial_amount?: true
+  monthly_contribution?: true
   user_id?: true
   _all?: true
 }
@@ -199,6 +209,7 @@ export type PortfoliosGroupByOutputType = {
   name: string
   description: string | null
   initial_amount: runtime.Decimal
+  monthly_contribution: runtime.Decimal
   user_id: string | null
   _count: PortfoliosCountAggregateOutputType | null
   _avg: PortfoliosAvgAggregateOutputType | null
@@ -232,6 +243,7 @@ export type portfoliosWhereInput = {
   name?: Prisma.StringFilter<"portfolios"> | string
   description?: Prisma.StringNullableFilter<"portfolios"> | string | null
   initial_amount?: Prisma.DecimalFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.StringNullableFilter<"portfolios"> | string | null
   portfolio_assets?: Prisma.Portfolio_assetsListRelationFilter
   portfolio_metrics?: Prisma.XOR<Prisma.Portfolio_metricsNullableScalarRelationFilter, Prisma.portfolio_metricsWhereInput> | null
@@ -247,6 +259,7 @@ export type portfoliosOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   initial_amount?: Prisma.SortOrder
+  monthly_contribution?: Prisma.SortOrder
   user_id?: Prisma.SortOrderInput | Prisma.SortOrder
   portfolio_assets?: Prisma.portfolio_assetsOrderByRelationAggregateInput
   portfolio_metrics?: Prisma.portfolio_metricsOrderByWithRelationInput
@@ -265,6 +278,7 @@ export type portfoliosWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"portfolios"> | string
   description?: Prisma.StringNullableFilter<"portfolios"> | string | null
   initial_amount?: Prisma.DecimalFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.StringNullableFilter<"portfolios"> | string | null
   portfolio_assets?: Prisma.Portfolio_assetsListRelationFilter
   portfolio_metrics?: Prisma.XOR<Prisma.Portfolio_metricsNullableScalarRelationFilter, Prisma.portfolio_metricsWhereInput> | null
@@ -280,6 +294,7 @@ export type portfoliosOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   initial_amount?: Prisma.SortOrder
+  monthly_contribution?: Prisma.SortOrder
   user_id?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.portfoliosCountOrderByAggregateInput
   _avg?: Prisma.portfoliosAvgOrderByAggregateInput
@@ -298,6 +313,7 @@ export type portfoliosScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"portfolios"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"portfolios"> | string | null
   initial_amount?: Prisma.DecimalWithAggregatesFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalWithAggregatesFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.StringNullableWithAggregatesFilter<"portfolios"> | string | null
 }
 
@@ -308,6 +324,7 @@ export type portfoliosCreateInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
@@ -322,6 +339,7 @@ export type portfoliosUncheckedCreateInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
@@ -336,6 +354,7 @@ export type portfoliosUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
@@ -350,6 +369,7 @@ export type portfoliosUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
@@ -364,6 +384,7 @@ export type portfoliosCreateManyInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: string | null
 }
 
@@ -374,6 +395,7 @@ export type portfoliosUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
 export type portfoliosUncheckedUpdateManyInput = {
@@ -383,6 +405,7 @@ export type portfoliosUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -398,11 +421,13 @@ export type portfoliosCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   initial_amount?: Prisma.SortOrder
+  monthly_contribution?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
 }
 
 export type portfoliosAvgOrderByAggregateInput = {
   initial_amount?: Prisma.SortOrder
+  monthly_contribution?: Prisma.SortOrder
 }
 
 export type portfoliosMaxOrderByAggregateInput = {
@@ -412,6 +437,7 @@ export type portfoliosMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   initial_amount?: Prisma.SortOrder
+  monthly_contribution?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
 }
 
@@ -422,11 +448,13 @@ export type portfoliosMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   initial_amount?: Prisma.SortOrder
+  monthly_contribution?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
 }
 
 export type portfoliosSumOrderByAggregateInput = {
   initial_amount?: Prisma.SortOrder
+  monthly_contribution?: Prisma.SortOrder
 }
 
 export type PortfoliosListRelationFilter = {
@@ -544,6 +572,7 @@ export type portfoliosCreateWithoutPortfolio_ai_analysesInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
@@ -557,6 +586,7 @@ export type portfoliosUncheckedCreateWithoutPortfolio_ai_analysesInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
@@ -586,6 +616,7 @@ export type portfoliosUpdateWithoutPortfolio_ai_analysesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
@@ -599,6 +630,7 @@ export type portfoliosUncheckedUpdateWithoutPortfolio_ai_analysesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
@@ -612,6 +644,7 @@ export type portfoliosCreateWithoutPortfolio_assetsInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
   portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
@@ -625,6 +658,7 @@ export type portfoliosUncheckedCreateWithoutPortfolio_assetsInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: string | null
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
@@ -654,6 +688,7 @@ export type portfoliosUpdateWithoutPortfolio_assetsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
   portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
@@ -667,6 +702,7 @@ export type portfoliosUncheckedUpdateWithoutPortfolio_assetsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
@@ -680,6 +716,7 @@ export type portfoliosCreateWithoutPortfolio_metricsInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
   portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
@@ -693,6 +730,7 @@ export type portfoliosUncheckedCreateWithoutPortfolio_metricsInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
@@ -722,6 +760,7 @@ export type portfoliosUpdateWithoutPortfolio_metricsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
   portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
@@ -735,6 +774,7 @@ export type portfoliosUncheckedUpdateWithoutPortfolio_metricsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
@@ -748,6 +788,7 @@ export type portfoliosCreateWithoutPortfolio_settingsInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_ai_analyses?: Prisma.portfolio_ai_analysesCreateNestedOneWithoutPortfoliosInput
@@ -761,6 +802,7 @@ export type portfoliosUncheckedCreateWithoutPortfolio_settingsInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
@@ -790,6 +832,7 @@ export type portfoliosUpdateWithoutPortfolio_settingsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_ai_analyses?: Prisma.portfolio_ai_analysesUpdateOneWithoutPortfoliosNestedInput
@@ -803,6 +846,7 @@ export type portfoliosUncheckedUpdateWithoutPortfolio_settingsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
@@ -816,6 +860,7 @@ export type portfoliosCreateWithoutUserInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsCreateNestedOneWithoutPortfoliosInput
@@ -829,6 +874,7 @@ export type portfoliosUncheckedCreateWithoutUserInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUncheckedCreateNestedManyWithoutPortfoliosInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedCreateNestedOneWithoutPortfoliosInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedCreateNestedOneWithoutPortfoliosInput
@@ -871,6 +917,7 @@ export type portfoliosScalarWhereInput = {
   name?: Prisma.StringFilter<"portfolios"> | string
   description?: Prisma.StringNullableFilter<"portfolios"> | string | null
   initial_amount?: Prisma.DecimalFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFilter<"portfolios"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   user_id?: Prisma.StringNullableFilter<"portfolios"> | string | null
 }
 
@@ -881,6 +928,7 @@ export type portfoliosCreateManyUserInput = {
   name: string
   description?: string | null
   initial_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
 export type portfoliosUpdateWithoutUserInput = {
@@ -890,6 +938,7 @@ export type portfoliosUpdateWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUpdateOneWithoutPortfoliosNestedInput
@@ -903,6 +952,7 @@ export type portfoliosUncheckedUpdateWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   portfolio_assets?: Prisma.portfolio_assetsUncheckedUpdateManyWithoutPortfoliosNestedInput
   portfolio_metrics?: Prisma.portfolio_metricsUncheckedUpdateOneWithoutPortfoliosNestedInput
   portfolio_settings?: Prisma.portfolio_settingsUncheckedUpdateOneWithoutPortfoliosNestedInput
@@ -916,6 +966,7 @@ export type portfoliosUncheckedUpdateManyWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initial_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  monthly_contribution?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
 
@@ -956,6 +1007,7 @@ export type portfoliosSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   name?: boolean
   description?: boolean
   initial_amount?: boolean
+  monthly_contribution?: boolean
   user_id?: boolean
   portfolio_assets?: boolean | Prisma.portfolios$portfolio_assetsArgs<ExtArgs>
   portfolio_metrics?: boolean | Prisma.portfolios$portfolio_metricsArgs<ExtArgs>
@@ -972,6 +1024,7 @@ export type portfoliosSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   name?: boolean
   description?: boolean
   initial_amount?: boolean
+  monthly_contribution?: boolean
   user_id?: boolean
   user?: boolean | Prisma.portfolios$userArgs<ExtArgs>
 }, ExtArgs["result"]["portfolios"]>
@@ -983,6 +1036,7 @@ export type portfoliosSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   name?: boolean
   description?: boolean
   initial_amount?: boolean
+  monthly_contribution?: boolean
   user_id?: boolean
   user?: boolean | Prisma.portfolios$userArgs<ExtArgs>
 }, ExtArgs["result"]["portfolios"]>
@@ -994,10 +1048,11 @@ export type portfoliosSelectScalar = {
   name?: boolean
   description?: boolean
   initial_amount?: boolean
+  monthly_contribution?: boolean
   user_id?: boolean
 }
 
-export type portfoliosOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "created" | "updated" | "name" | "description" | "initial_amount" | "user_id", ExtArgs["result"]["portfolios"]>
+export type portfoliosOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "created" | "updated" | "name" | "description" | "initial_amount" | "monthly_contribution" | "user_id", ExtArgs["result"]["portfolios"]>
 export type portfoliosInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   portfolio_assets?: boolean | Prisma.portfolios$portfolio_assetsArgs<ExtArgs>
   portfolio_metrics?: boolean | Prisma.portfolios$portfolio_metricsArgs<ExtArgs>
@@ -1029,6 +1084,7 @@ export type $portfoliosPayload<ExtArgs extends runtime.Types.Extensions.Internal
     name: string
     description: string | null
     initial_amount: runtime.Decimal
+    monthly_contribution: runtime.Decimal
     user_id: string | null
   }, ExtArgs["result"]["portfolios"]>
   composites: {}
@@ -1464,6 +1520,7 @@ export interface portfoliosFieldRefs {
   readonly name: Prisma.FieldRef<"portfolios", 'String'>
   readonly description: Prisma.FieldRef<"portfolios", 'String'>
   readonly initial_amount: Prisma.FieldRef<"portfolios", 'Decimal'>
+  readonly monthly_contribution: Prisma.FieldRef<"portfolios", 'Decimal'>
   readonly user_id: Prisma.FieldRef<"portfolios", 'String'>
 }
     

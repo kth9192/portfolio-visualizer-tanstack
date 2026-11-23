@@ -6,6 +6,7 @@ import { format, startOfMonth, subMonths, subYears } from 'date-fns'
 export interface BacktestingRunInput {
   assets: Array<{ symbol: string; weight: number; shares: number }>
   initialAmount: number
+  monthlyContribution: number
   setting: {
     startDate: Date
     endDate: Date
@@ -19,6 +20,7 @@ export function createRunInput(
   return {
     assets: values.assets.map((asset) => ({ ...asset })),
     initialAmount: values.initialAmount,
+    monthlyContribution: values.monthlyContribution,
     setting: {
       startDate: new Date(values.setting.startDate),
       endDate: new Date(values.setting.endDate),
@@ -33,6 +35,7 @@ export function isSameRunInput(
 ): boolean {
   return (
     a.initialAmount === b.initialAmount &&
+    a.monthlyContribution === b.monthlyContribution &&
     a.setting.rebalanceFrequency === b.setting.rebalanceFrequency &&
     a.setting.startDate.getTime() === b.setting.startDate.getTime() &&
     a.setting.endDate.getTime() === b.setting.endDate.getTime() &&

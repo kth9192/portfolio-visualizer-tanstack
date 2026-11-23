@@ -93,6 +93,45 @@ export const calculateRiskRatios = (values: number[]): RiskRatios => {
   }
 }
 
+/**
+ * 금액가중수익률(IRR, 연환산). 달마다 contribution을 넣고 마지막 달 portfolioValue로 끝났다고 보고
+ * 월 IRR을 이분법으로 풀어 연환산한다. 점이 2개 미만이거나 해가 구간 안에 없으면 null
+ */
+export const calculateMoneyWeightedReturn = (
+  points: readonly { contribution: number; portfolioValue: number }[],
+): number | null => {
+  if (points.length < 2) return null
+  const flows = points.map((point) => -point.contribution)
+  flows[flows.length - 1] += points[points.length - 1].portfolioValue
+  const npv = (r: number) =>
+    flows.reduce((sum, flow, t) => sum + flow / (1 + r) ** t, 0)
+
+  // 월 수익률 구간. 연 -99.98% ~ +4,000%. 더 넓히면 긴 기간(200개월+)에서 (1 + r) ** t가 0·∞로 넘쳐
+  // NPV가 NaN이 되고 이분법이 하한으로 끌려간다(-0.99에서 실측, 2026-11-20)
+  let lo = -0.5
+  let hi = 1
+  let npvLo = npv(lo)
+  const npvHi = npv(hi)
+  if (!Number.isFinite(npvLo) || !Number.isFinite(npvHi)) return null
+  if (npvLo === 0) return (1 + lo) ** MONTHS_PER_YEAR - 1
+  if (npvHi === 0) return (1 + hi) ** MONTHS_PER_YEAR - 1
+  if (Math.sign(npvLo) === Math.sign(npvHi)) return null
+
+  for (let i = 0; i < 200 && hi - lo >= 1e-12; i++) {
+    const mid = (lo + hi) / 2
+    const npvMid = npv(mid)
+    if (npvMid === 0) return (1 + mid) ** MONTHS_PER_YEAR - 1
+    if (Math.sign(npvMid) === Math.sign(npvLo)) {
+      lo = mid
+      npvLo = npvMid
+    } else {
+      hi = mid
+    }
+  }
+  const r = (lo + hi) / 2
+  return (1 + r) ** MONTHS_PER_YEAR - 1
+}
+
 /** 분석 기간 표기. 35 → '2년 11개월', 24 → '2년', 5 → '5개월', 0 → '-' */
 export const formatPeriodMonths = (months: number): string => {
   if (!Number.isFinite(months) || months <= 0) return '-'
