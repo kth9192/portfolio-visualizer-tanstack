@@ -1,3 +1,4 @@
+import BrandMark from '#/components/brandMark'
 import GoogleSignInButton from '#/components/button/googleLoginBtn'
 import CustomSpinner from '#/components/spinner/customSpinner'
 import { showToast } from '#/components/toast/customToast'
@@ -40,20 +41,7 @@ function LoginPage() {
       <div className="flex flex-col w-full max-w-sm mx-auto px-6">
         {/* 브랜드 */}
         <div className="mb-16">
-          {/* 파비콘(public/favicon.svg)과 같은 마크. 이 화면은 다크 고정이라 primary가 흰색이므로
-              바탕은 브랜드색이 유지되는 chart-1, 선은 흰색인 foreground를 쓴다 */}
-          <svg aria-hidden="true" viewBox="0 0 32 32" className="w-8 h-8 mb-8">
-            <rect width="32" height="32" rx="7" className="fill-chart-1" />
-            <polyline
-              points="6.5,22 12.5,15.5 17.5,19 25,10"
-              fill="none"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="stroke-foreground"
-            />
-            <circle cx="25" cy="10" r="2.2" className="fill-foreground" />
-          </svg>
+          <BrandMark className="mb-8 text-foreground" />
           <h1 className="text-4xl font-medium text-foreground tracking-tight leading-tight mb-3">
             Portfolio
             <br />

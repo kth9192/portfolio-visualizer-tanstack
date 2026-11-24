@@ -19,6 +19,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Button } from './ui/button'
+import BrandMark from './brandMark'
 import {
   Dialog,
   DialogClose,
@@ -127,11 +128,12 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
             to="/"
             onClick={onNavigate}
             className={twMerge(
-              'rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight truncate',
+              'flex min-w-0 items-center gap-2 rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight',
               FOCUS_RING,
             )}
           >
-            Portfolio Visualizer
+            <BrandMark className="size-6" />
+            <span className="truncate">Portfolio Visualizer</span>
           </Link>
         )}
         {toggleButton}
@@ -289,11 +291,12 @@ function Gnb() {
           <Link
             to="/"
             className={twMerge(
-              'rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight truncate',
+              'flex min-w-0 items-center gap-2 rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight',
               FOCUS_RING,
             )}
           >
-            Portfolio Visualizer
+            <BrandMark className="size-6" />
+            <span className="truncate">Portfolio Visualizer</span>
           </Link>
         </header>
         <DialogPortal>
