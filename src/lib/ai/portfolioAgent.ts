@@ -241,6 +241,8 @@ export interface FollowupTools {
   etfs: { symbol: string; name: string | null }[]
   // 도구 호출 인자를 받아 계산하고 모델에 돌려줄 결과를 낸다. 던지면 질문 전체가 실패한다
   runBacktest: (args: unknown) => Promise<Record<string, unknown>>
+  // 두 번째 Gemini 호출 직전에 한 번 부른다(하루 상한을 센다). 도구 이름과 상관없이 부르고, 던지면 계산·호출 없이 끝난다
+  beforeSecondCall: () => Promise<void>
 }
 
 // 후속 질문의 답. 첫 호출에 도구를 붙인다. 바로 글로 답하면 그대로 끝(호출 1회),
@@ -283,6 +285,7 @@ export async function* askFollowupStream(
   }
   const calls = modelParts.flatMap((part) => (part.functionCall ? [part.functionCall] : []))
   if (calls.length === 0) return
+  await tools.beforeSecondCall()
 
   // 한 번에 여러 호출이 와도 첫 호출만 계산한다(나머지도 거절로 답해야 모델이 대화를 잇는다)
   const responses: Part[] = []

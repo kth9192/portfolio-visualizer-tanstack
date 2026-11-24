@@ -173,7 +173,7 @@ export class AiAnalysisService {
   }
 
   // 후속 질문. 분석과 같은 순서다: 잠금 → 자료 → 하루 상한 → 스트림.
-  // AI가 대안 백테스트 도구를 부르면 두 번째 Gemini 호출 몫으로 하루 상한을 1 더 센다(못 세면 질문 전체가 상한 초과로 끝난다).
+  // AI가 도구를 부르면(이름이 run_backtest가 아니어도) 두 번째 Gemini 호출 몫으로 하루 상한을 1 더 센다(못 세면 질문 전체가 상한 초과로 끝난다).
   // 끝까지 받으면 목록에 붙이고(계산 결과 포함), 실패·취소하면 잠금만 푼다(질문 수에 세지 않는다)
   async streamFollowup(portfolioId: string, question: string): Promise<ReadableStream<string>> {
     const portfolio = await this.portfolios.getPortfolioById(portfolioId)
@@ -195,8 +195,8 @@ export class AiAnalysisService {
       await this.takeQuotaOrThrow()
       chunks = askFollowupStream(portfolio, context, claim.analysis, claim.history, question, {
         etfs: etfs.map((etf) => ({ symbol: etf.symbol, name: etf.long_name ?? etf.short_name })),
+        beforeSecondCall: () => this.takeQuotaOrThrow(),
         runBacktest: async (args) => {
-          await this.takeQuotaOrThrow()
           const known = new Set(etfs.map((etf) => etf.symbol))
           backtests = await this.runAlternatives(portfolio, points, args, known)
           return backtests ? toToolResponse(backtests) : { error: '도구 인자 형식이 틀렸습니다' }
