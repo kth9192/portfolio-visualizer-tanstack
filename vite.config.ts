@@ -21,6 +21,12 @@ const config = defineConfig(({ command }) => ({
     tailwindcss(),
     tanstackStart({
       server: { entry: './entry-server.ts' },
+      serverFns: {
+        // 게스트 생성 주소를 /_serverFn/guest-login으로 고정한다. Vercel Firewall 속도 제한 규칙이
+        // 이 경로를 본다(docs/research.md 게스트). 나머지는 기본(sha256)으로 둔다
+        generateFunctionId: ({ functionName }) =>
+          functionName === 'guestLoginFn_createServerFn_handler' ? 'guest-login' : undefined,
+      },
     }),
     ...(command === 'build' ? [nitro()] : []),
     viteReact(),
