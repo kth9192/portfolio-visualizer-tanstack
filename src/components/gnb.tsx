@@ -120,22 +120,25 @@ function SidebarBody({ isOpen, toggleButton, onNavigate }: SidebarBodyProps) {
       <div
         className={twMerge(
           'flex h-fit items-center mb-8 px-4',
-          isOpen ? 'justify-between' : 'justify-center',
+          // 접힌 상태(폭 64px)에서는 마크와 펼치기 버튼이 한 줄에 안 들어가 위아래로 쌓는다
+          isOpen ? 'justify-between' : 'flex-col justify-center gap-3',
         )}
       >
-        {isOpen && (
-          <Link
-            to="/"
-            onClick={onNavigate}
-            className={twMerge(
-              'flex min-w-0 items-center gap-2 rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight',
-              FOCUS_RING,
-            )}
-          >
-            <BrandMark className="size-6" />
+        <Link
+          to="/"
+          onClick={onNavigate}
+          className={twMerge(
+            'flex min-w-0 items-center gap-2 rounded-sm text-sm font-semibold text-sidebar-foreground tracking-tight',
+            FOCUS_RING,
+          )}
+        >
+          <BrandMark className="size-6" />
+          {isOpen ? (
             <span className="truncate">Portfolio Visualizer</span>
-          </Link>
-        )}
+          ) : (
+            <span className="sr-only">Portfolio Visualizer</span>
+          )}
+        </Link>
         {toggleButton}
       </div>
 
