@@ -40,6 +40,19 @@ const cases = [
     rebalance: RebalanceFrequency.SEMIANNUALLY,
     pv: { cagr: 6.36, mdd: -23.29, volatility: 9.38 },
   },
+  // 2026-11-24 추가한 ETF. PV 조회도 같은 날
+  {
+    name: 'VTI 40 · TLT 30 · GLD 15 · TIP 15, 연간',
+    assets: { VTI: 0.4, TLT: 0.3, GLD: 0.15, TIP: 0.15 },
+    rebalance: RebalanceFrequency.ANNUALLY,
+    pv: { cagr: 8.57, mdd: -22.41, volatility: 9.44 },
+  },
+  {
+    name: 'SCHD 60 · VNQ 20 · BND 20, 분기',
+    assets: { SCHD: 0.6, VNQ: 0.2, BND: 0.2 },
+    rebalance: RebalanceFrequency.QUARTERLY,
+    pv: { cagr: 8.16, mdd: -18.28, volatility: 12.67 },
+  },
 ]
 
 const prices = fixture.prices as Record<string, number[]>
