@@ -70,8 +70,8 @@ flowchart LR
 
 ## 계산 검증
 
-- 기준 포트폴리오 5개를 [Portfolio Visualizer](https://www.portfoliovisualizer.com/backtest-portfolio)와 같은 조건(2017-01 ~ 2025-12, 배당 재투자)으로 대조
-  - 차이는 CAGR 최대 0.04%p, MDD 최대 0.11%p, 변동성 최대 0.01%p
+- 기준 포트폴리오 7개를 [Portfolio Visualizer](https://www.portfoliovisualizer.com/backtest-portfolio)와 같은 조건(2017-01 ~ 2025-12, 배당 재투자)으로 대조
+  - 차이는 CAGR 최대 0.05%p, MDD 최대 0.21%p, 변동성 최대 0.04%p
   - 같은 가격을 고정해 테스트로 유지(`src/lib/finance/pvReference.test.ts`)
 - 정의가 다른 두 가지
   - 샤프 비율은 무위험 수익률 0 기준이라 단기국채 수익률을 빼는 PV보다 높게 나옴
@@ -115,8 +115,8 @@ flowchart LR
 - 매매 수수료·세금 미반영
   - ETF 매매 수수료가 거의 0이라 결과 차이가 작다고 보고 화면 문구로 안내
 - 월말 가격 기준 시뮬레이션이라 한 달 안의 등락은 MDD·변동성에 안 잡힘
-- 데이터양을 통제하기 위해 고를 수 있는 ETF가 8개로 제한적 (VTI·VOO·QQQ·VXUS·BND·TLT·IEF·BIL)
-- 섹터·보유 종목은 주식 ETF 4개(VTI·VOO·QQQ·VXUS)에만 있고 "현재 구성" 기준
+- 데이터양을 통제하기 위해 고를 수 있는 ETF가 12개로 제한적 (VTI·VOO·QQQ·VXUS·SCHD·VNQ·BND·TLT·IEF·TIP·BIL·GLD)
+- 섹터·보유 종목은 주식·리츠 ETF 6개(VTI·VOO·QQQ·VXUS·SCHD·VNQ)에만 있고 "현재 구성" 기준
   - 과거 구성 변화는 반영되지 않음
 - 개인정보 취급 문제로 게스트 계정은 하루가 지나면 포트폴리오와 함께 삭제
 
