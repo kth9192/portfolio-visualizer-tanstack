@@ -14,11 +14,7 @@
 
 ## 열린 작업
 
-### ETF 4개 추가: GLD·VNQ·SCHD·TIP (2026-11-24, **정기 실행 확인만 남음**)
-
-적재·앱 확인·외부 대조는 끝났다(`done.md` 「[ETF 4개 추가](done.md#etf-add)」). 남은 것: 다음 정기 실행(00:00 UTC) 1회가 12개 모두 쓰는지와 실행 시간 — `etf_prices.created`가 그날 12건인지 본다. 확인되면 이 항목을 닫는다.
-
-이전 작업 기록: 적립식은 `done.md` 「[적립식](done.md#recurring)」, 운영 배포(2026-11-20)와 DB 연결 고갈 수정은 `done.md` 「[운영 DB 연결 고갈](done.md#db-pool)」, 대안 백테스트는 `done.md` 「[AI 대안 백테스트](done.md#ai-alt-backtest)」, AI 후속 질문은 `done.md` 「[AI 후속 질문](done.md#ai-followup)」, 첫 운영 배포 뒤 확인(RLS 정리 뒤 배치 쓰기)은 `done.md` 「[RLS 정리](done.md#rls)」, 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
+이전 작업 기록: ETF 4개 추가(GLD·VNQ·SCHD·TIP)는 `done.md` 「[ETF 4개 추가](done.md#etf-add)」, 적립식은 `done.md` 「[적립식](done.md#recurring)」, 운영 배포(2026-11-20)와 DB 연결 고갈 수정은 `done.md` 「[운영 DB 연결 고갈](done.md#db-pool)」, 대안 백테스트는 `done.md` 「[AI 대안 백테스트](done.md#ai-alt-backtest)」, AI 후속 질문은 `done.md` 「[AI 후속 질문](done.md#ai-followup)」, 첫 운영 배포 뒤 확인(RLS 정리 뒤 배치 쓰기)은 `done.md` 「[RLS 정리](done.md#rls)」, 1~11번의 검증·관측은 `done.md` 「[lib 정리·데이터 결함 수정](done.md#fixes-1021)」, 6번은 「[게스트 만료 정리](done.md#guest-expiry)」, AI 분석 재연결은 「[AI 분석 재연결](done.md#ai-analysis)」.
 
 ## 📦 보류 (착수 미정)
 
