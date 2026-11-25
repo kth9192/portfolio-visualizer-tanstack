@@ -12,6 +12,11 @@ export default [
       '@typescript-eslint/array-type': 'off',
       '@typescript-eslint/require-await': 'off',
       'pnpm/json-enforce-catalog': 'off',
+      // 복잡도 상한. 기존 위반은 eslint-suppressions.json에 묶어 두고 새 위반만 막는다.
+      // 기존 함수를 고쳐 위반이 사라지면 `pnpm exec eslint . --prune-suppressions`로 목록을 줄인다.
+      complexity: ['error', 15],
+      'max-depth': ['error', 4],
+      'max-params': ['error', 4],
     },
   },
   {
