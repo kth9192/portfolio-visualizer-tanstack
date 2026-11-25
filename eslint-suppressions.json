@@ -1,0 +1,75 @@
+{
+  "scripts/doc-review-check.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/backtesting/portfolioBuilder.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/backtesting/portfolioMetrics.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/home/benchmarkCharts.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/home/portfolioListModel.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/components/portfolio/aiAnalysisSection.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/ai/portfolioAgent.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 2
+    }
+  },
+  "src/lib/finance/metrics.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/lib/horizontalScroll.test.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "src/lib/server/portfolioService.server.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/routes/_authenticated/backtesting/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/routes/_authenticated/etf/$symbol.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/routes/_authenticated/market/index.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/routes/_authenticated/portfolio/$id.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}
